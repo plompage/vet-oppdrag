@@ -1482,15 +1482,12 @@ function lagreVare(nr){
 }
 function lastNedVarefil(){
   if(!window.XLSX){ toast('Excel-biblioteket er ikke lastet. Sjekk nettet.'); return; }
-  const H=SEED.vareHdr, D=SEED.vareDef, col=n=>H.indexOf(n);
+  // Bare feltene appen har. Kolonner som ikke er med, endres ikke i Duett, og kontoer og avgiftskoder
+  // som ikke sendes, får standardverdiene fra firmaoppsettet i Duett.
+  const H=['Varenummer','Varenavn*','Varetype','Enhet','Salgspris 1','Avgift ved salg','Konto for varesalg mva høy sats','Varen er aktiv'];
   const rows=[['[Vare]'], H];
-  S.varer.slice().sort((a,b)=>a.nr-b.nr).forEach(v=>{
-    const r=D.slice(); r[col('EAN')]=null; r[col('Beskrivelse')]=null; r[col('Tilknytninger')]=null;
-    r[col('Varenummer')]=v.nr; r[col('Varenavn*')]=v.navn; r[col('Varetype')]=v.type||'Normal'; r[col('Enhet')]=v.enhet||null;
-    r[col('Salgspris 1')]= v.pris==null ? null : v.pris; r[col('Avgift ved salg')]='Høy'; r[col('Avgift ved kjøp')]='Høy';
-    r[col('Konto for varesalg mva høy sats')]=v.konto||3020; r[col('Varen er aktiv')]= v.aktiv===false?'Nei':'Ja';
-    rows.push(r);
-  });
+  S.varer.slice().sort((a,b)=>a.nr-b.nr).forEach(v=> rows.push([v.nr, v.navn, v.type||'Normal', v.enhet||null,
+    v.pris==null ? null : v.pris, 'Høy', v.konto||3020, v.aktiv===false?'Nei':'Ja']));
   const wb=XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(rows), 'Vare');
   lastNedBlob(new Blob([XLSX.write(wb,{bookType:'xlsx',type:'array'})],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}), `Duett_varer_${TODAY}.xlsx`);
   toast('Varefilen er lastet ned');
@@ -1509,7 +1506,8 @@ function fakturaData(){
   return {os, per};
 }
 function fakturaLinjer(o){
-  const l=o.linjer.map(x=>({varenr:x.varenr,navn:x.navn,antall:+x.antall||0,pris:+x.pris||0}));
+  // Linjer med antall 0 (for eksempel kjøring vakt uten km) tas ikke med på fakturaen eller i ordrefilen
+  const l=o.linjer.map(x=>({varenr:x.varenr,navn:x.navn,antall:+x.antall||0,pris:+x.pris||0})).filter(x=>x.antall!==0);
   const ms=Math.round(medSum(o)*100)/100; if(ms>0) l.push({varenr:medVare().nr,navn:'Medisiner',antall:1,pris:ms,belop:true});
   return l;
 }
@@ -1585,7 +1583,8 @@ function lastNedOrdrefil(bekreftet){
     const hode = () => { if(!forste) return ['','','','','','']; forste=false; return ['',+nr,'Vanlig',fmtNo(l.at(-1).dato),notat,'Giro']; };
     l.forEach(o=>{
       rows.push([...hode(),'Tekst','',oppdragTekst(o),'','']);
-      fakturaLinjer(o).forEach(x=> rows.push([...hode(),'',x.varenr,'',x.pris,x.belop?'':x.antall]));
+      // Antall 1 på medisinlinjen: Duett ignorerer antall for beløpsvarer, men krever det hvis varen er satt opp som normal vare
+      fakturaLinjer(o).forEach(x=> rows.push([...hode(),'',x.varenr,'',x.pris,x.belop?1:x.antall]));
       rows.push([...hode(),'Bruddsum','','Sum '+oNr(o).toLowerCase(),'','']);
     });
   });
