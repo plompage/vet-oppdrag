@@ -261,6 +261,23 @@ img,table{max-width:100%}
 .avtaletekst p{margin:6px 0}.avtaletekst ul,.avtaletekst ol{padding-left:20px;margin:6px 0}.avtaletekst ul.oppgaver{list-style:none;padding-left:4px}
 .mdtabell{overflow-x:auto;margin:8px 0}.mdtabell table{border-collapse:collapse;width:100%;font-size:13px}
 .mdtabell th,.mdtabell td{border:1px solid var(--line);padding:5px 7px;text-align:left;vertical-align:top}.mdtabell th{background:var(--grey-2)}
+
+/* Mer */
+.mrad .mi{width:34px;height:34px;flex:none;border-radius:9px;background:var(--brand-2);color:var(--brand);display:flex;align-items:center;justify-content:center}
+.mrad .mi svg{width:20px;height:20px}
+.mverdi{font-size:14px;color:var(--muted);white-space:nowrap;font-variant-numeric:tabular-nums}
+.mverdi.varsel{color:var(--warn);font-weight:600}
+.profil{padding:14px}
+.initialer{width:46px;height:46px;flex:none;border-radius:50%;background:var(--brand);color:#fff;font-weight:700;font-size:17px;display:flex;align-items:center;justify-content:center;letter-spacing:.5px}
+.profil-sync{display:flex;align-items:center;gap:8px;margin-top:12px;padding-top:10px;border-top:1px solid var(--line);font-size:13px;color:var(--muted)}
+.faq{border-top:1px solid var(--line)}
+.list0>.faq:first-child{border-top:0}
+.faq summary{list-style:none;cursor:pointer;min-height:52px;padding:14px 40px 14px 14px;font-weight:600;position:relative}
+.faq summary::-webkit-details-marker{display:none}
+.faq summary::after{content:'';position:absolute;right:18px;top:50%;width:8px;height:8px;border-right:2px solid var(--muted);border-bottom:2px solid var(--muted);transform:translateY(-70%) rotate(45deg);transition:transform .15s}
+.faq[open] summary::after{transform:translateY(-30%) rotate(-135deg)}
+.faq p{margin:0;padding:0 14px 14px;font-size:14px}
+.profil .sub{display:block;font-size:13px;color:var(--muted);margin-top:2px}
 </style>
 </head>
 <body>
@@ -544,7 +561,7 @@ function aktivFane(){
   if(v==='eksport') return isMia() ? 'meny' : 'eksport';
   if(v==='lonn') return isMia() ? 'meny' : 'lonn';
   if(v==='kalender') return isMia() ? 'kalender' : 'meny';
-  if(['dhp','maler','mal','varer','medisiner','kopi'].includes(v)) return 'meny';
+  if(['dhp','maler','mal','varer','medisiner','kopi','avtale','hjelp','om'].includes(v)) return 'meny';
   return v;
 }
 function renderFrame(){
@@ -560,7 +577,7 @@ function renderFrame(){
 }
 function setRole(r){ lagreNa(); UI.role=r; UI.view = r==='mia' ? 'idag' : 'eksport'; UI.current=null; UI.retur=null; render(); toast(r==='mia'?'Visning: veterinær':'Visning: fakturering (bare i test)'); }
 function go(v, fra){ lagreNa(); UI.view=v; UI.current=null; UI.dyrApen=null; UI.retur=fra||null; render(); window.scrollTo(0,0); }
-const FRA_NAVN = {idag:'I dag', kunde:'Kunden', kunder:'Kunder', kalender:'Kalender', sok:'Søk', eksport:'Fakturering', lonn:'Lønnsberegning', dhp:'Rapport', meny:'Mer', maler:'Maler', kopi:'Sikkerhetskopi', avtale:'Avtale'};
+const FRA_NAVN = {idag:'I dag', kunde:'Kunden', kunder:'Kunder', kalender:'Kalender', sok:'Søk', eksport:'Fakturering', lonn:'Lønnsberegning', dhp:'Rapport', meny:'Mer', hjelp:'Hjelp', om:'Om', maler:'Maler', kopi:'Sikkerhetskopi', avtale:'Avtale'};
 const fraNavn = v => v==='oppdrag' ? (isMia()?'Alle oppdrag':'Oppdrag') : (FRA_NAVN[v]||'Tilbake');
 const tilbakeKnapp = std => { const v=UI.retur||std; return `<div class="noprint tilbake"><button class="linkbtn" onclick="go('${v}')">← ${fraNavn(v)}</button></div>`; };
 const VIEWS = {};
@@ -1382,7 +1399,7 @@ function journalUtdrag(nr){
     <pre class="out">${esc(t)}</pre><div class="row" style="justify-content:flex-end;gap:8px;margin-top:10px"><button class="btn" onclick="closeModal()">Lukk</button><button class="btn primary" onclick="kopierTekst(UI._ju)">Kopier</button></div>`);
 }
 
-// ================= Mer =================
+// ================= Avtale og personvern =================
 VIEWS.avtale = () => {
   const st=AVTALE;
   if(!st || !st.siste) return `${tilbakeKnapp('meny')}<h1 style="margin-top:2px">Avtale og personvern</h1><div class="card">Avtalen kunne ikke hentes nå. Prøv igjen når du har nett.</div>`;
@@ -1396,35 +1413,126 @@ VIEWS.avtale = () => {
     ${st.eier && !st.har_godtatt_siste?`<button class="btn sm primary" onclick="UI._avtaleSenere=false;visAvtale(AVTALE)">Les og godta versjon ${esc(v.versjon)}</button>`:''}</div></div>
   <div class="card avtaletekst">${mdTilHtml(v.tekst)}</div><div style="height:40px"></div>`;
 };
+// ================= Mer =================
+// Rekkefølge etter hvor ofte ting brukes. Hver rad har ikon, kort tittel og tall eller status til høyre.
+const MI = {
+  oppdrag:ICON.oppdrag, kalender:ICON.kalender, faktura:ICON.eksport, lonn:ICON.lonn,
+  sok:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg>',
+  dhp:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V2.8h6V4"/><path d="M8.5 12.5l2.5 2.5 4.5-5"/></svg>',
+  maler:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M7 3h7l4 4v14H7z"/><path d="M14 3v4h4"/><path d="M9.5 12h6M9.5 15.5h6"/></svg>',
+  medisin:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="7" y="7.5" width="10" height="13.5" rx="2"/><path d="M8.5 3.5h7v4h-7z"/><path d="M12 11.5v6M9 14.5h6"/></svg>',
+  varer:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3.5 12.5V4h8.5l9 9-8.5 8.5z"/><circle cx="8" cy="8.5" r="1.4"/></svg>',
+  kopi:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 4v11M7.5 10.5L12 15l4.5-4.5"/><path d="M4 16.5V20h16v-3.5"/></svg>',
+  nokkel:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="8" cy="15.5" r="4"/><path d="M11 12.5l9-9M16.5 7l3 3M14.5 9l2 2"/></svg>',
+  hjelp:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.4a2.5 2.5 0 1 1 3.4 2.4c-.6.3-1 .8-1 1.5v.6"/><path d="M12 16.8v.4"/></svg>',
+  avtale:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3l8 3v6c0 4.5-3.4 8-8 9-4.6-1-8-4.5-8-9V6z"/><path d="M8.5 12l2.5 2.5 4.5-5"/></svg>',
+  om:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M12 11v5.5M12 7.6v.4"/></svg>',
+  loggut:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M14 4h5v16h-5"/><path d="M9.5 8l-4 4 4 4M5.5 12H15"/></svg>'
+};
+const APP_VERSJON = '29.11.2026 21.39';
+// Supportadressen står ikke i koden, som er offentlig på GitHub. Den hentes fra avtalen (Del 1, punkt 7),
+// som bare innloggede brukere kan lese. Endres adressen i en ny avtaleversjon, følger appen med.
+function supportEpost(){
+  const t = AVTALE && AVTALE.siste && AVTALE.siste.tekst || '';
+  const m = t.match(/Support gis på e-post til\s+([^\s,;()]+@[^\s,;()]+)/i);
+  return m ? m[1].replace(/\.$/,'') : '';
+}
+const HVA_NYTT = [
+  ['29.11.2026', 'Mer er organisert på nytt, med Hjelp og kontakt og Om Vet-oppdrag. Naviger: på Android velger du kartapp, på iPhone og PC åpnes Google Maps. Avtalen ligger under Avtale og personvern.'],
+  ['29.11.2026', 'Ordrefilen og varefilen følger Duetts maler.'],
+  ['28.11.2026', 'Kundene importeres fra Duett under Kunder → «Importer kunder fra fil», så kundenumrene blir de samme som i Duett.'],
+  ['26.11.2026', 'Fakturering med filter på kunde, og Lønnsberegning.'],
+  ['25.11.2026', 'Arbeidsdagen: «Start besøk», «Flere dyr» med øremerker, sjekkliste før besøket fullføres, og knappene Ring og Naviger.']
+];
+const initialer = s => String(s||'').split(/[\s\-.@]+/).filter(Boolean).slice(0,2).map(w=>w[0].toUpperCase()).join('') || '?';
+function kopiStatus(){
+  const dager = SISTE_KOPI ? Math.floor((Date.now()-new Date(SISTE_KOPI).getTime())/864e5) : null;
+  // Fakturering tar kopiene, så bare den rollen får varsel. I testmodus varsles ingen.
+  const varsle = !isMia() && !!(ME.medlem && ME.medlem.live) && (dager===null || dager>=30);
+  return { tekst: SISTE_KOPI ? fmtKort(iso(new Date(SISTE_KOPI))) : 'Ingen ennå', varsle,
+    sub: varsle ? (dager===null ? 'Ta den første kopien nå' : `Siste kopi er ${dager} dager gammel`) : '' };
+}
+function merRad(onclick, ikon, tittel, o){
+  o=o||{};
+  const verdi = o.tall ? `<span class="tall" aria-label="${o.tall} ${esc(o.tallTekst||'')}">${o.tall}</span>`
+    : o.verdi!=null && o.verdi!=='' ? `<span class="mverdi${o.varsel?' varsel':''}">${esc(o.verdi)}</span>` : '';
+  return `<button class="rad mrad" onclick="${onclick}"><span class="mi" aria-hidden="true">${ikon}</span><span class="grow"><strong class="blk">${tittel}</strong>${o.sub?`<span class="sub${o.varsel?' varsel':''}">${esc(o.sub)}</span>`:''}</span>${verdi}${IK.pil}</button>`;
+}
+const merGruppe = (tittel, rader) => { const r=rader.filter(Boolean); return r.length ? `<h3>${tittel}</h3><div class="card list0">${r.join('')}</div>` : ''; };
+function profilKort(){
+  const m=ME.medlem||{}, epost=(ME.user&&ME.user.email)||'', navn=m.navn||epost;
+  const rolle=[isMia()?'Veterinær':'Fakturering', m.eier?'eier':''].filter(Boolean).join(' · ');
+  return `<div class="card profil"><div class="row" style="gap:12px;align-items:center">
+    <span class="initialer" aria-hidden="true">${esc(initialer(navn))}</span>
+    <span class="grow" style="min-width:0"><strong class="blk">${esc(navn)}</strong><span class="sub">${esc(rolle)}${ME.praksis?' · '+esc(ME.praksis):''}</span><span class="sub" style="overflow-wrap:anywhere">${esc(epost)}</span></span></div>
+</div>`;
+}
 VIEWS.meny = () => {
-  const rad=(onclick,t,sub)=>`<button class="rad" onclick="${onclick}"><span class="grow"><strong class="blk">${t}</strong><span class="sub">${sub}</span></span>${IK.pil}</button>`;
   const urap=S.oppdrag.filter(o=>!apen(o) && !o.dhpTs && harMed(o)).length;
-  let h=`<h1>Mer</h1>`;
+  const k=kopiStatus();
+  const kopiRad = merRad("go('kopi','meny')", MI.kopi, 'Sikkerhetskopi', {verdi:k.tekst, varsel:k.varsle, sub:k.sub});
+  const avtaleRad = AVTALE&&AVTALE.siste ? merRad("go('avtale','meny')", MI.avtale, 'Avtale og personvern',
+    AVTALE.har_godtatt_siste ? {verdi:'Versjon '+AVTALE.siste.versjon} : {verdi:'Ikke godtatt', varsel:true}) : '';
+  const hjelp = merGruppe('Hjelp og om', [
+    merRad("go('hjelp','meny')", MI.hjelp, 'Hjelp og kontakt'),
+    avtaleRad,
+    merRad("go('om','meny')", MI.om, 'Om Vet-oppdrag', {verdi:'Hva er nytt'})]);
+  let h=`<h1>Mer</h1>${profilKort()}`;
   if(isMia()){
-    h+=`<h3>Arbeid</h3><div class="card list0">
-      ${rad("go('oppdrag','meny')",'Alle oppdrag','Åpne og avsluttede oppdrag')}
-      ${rad("go('dhp','meny')",'Rapport til Dyrehelseportalen', urap?`${urap} oppdrag er ikke rapportert`:'Legemidler per dyr, klar til å kopieres')}
-      ${rad("go('eksport','meny')",'Fakturering','Lag ordrefil til Duett for en periode')}
-      ${rad("go('lonn','meny')",'Lønnsberegning','Hva du kan ta ut i lønn, og hva som settes av til skatt, mva og sparing')}
-      ${rad("go('sok','meny')",'Avansert søk','Søk på dato, status, vare eller journaltekst')}</div>
-    <h3>Oppsett</h3><div class="card list0">
-      ${rad("go('maler','meny')",'Journalmaler','Ferdige tekster, medisiner og resultat for vanlige tjenester')}
-      ${rad("go('medisiner','meny')",'Medisinliste','Se og endre medisiner og priser')}
-      ${rad("go('varer','meny')",'Varer og tjenester','Se og endre varer, og lag varefil til Duett')}</div>`;
+    h+=merGruppe('Oppdrag', [
+        merRad("go('oppdrag','meny')", MI.oppdrag, 'Alle oppdrag'),
+        merRad("go('sok','meny')", MI.sok, 'Avansert søk')])
+      + merGruppe('Økonomi og rapportering', [
+        merRad("go('dhp','meny')", MI.dhp, 'Rapport til Dyrehelseportalen', {tall:urap, tallTekst:'ikke rapportert'}),
+        merRad("go('eksport','meny')", MI.faktura, 'Fakturering'),
+        merRad("go('lonn','meny')", MI.lonn, 'Lønnsberegning')])
+      + merGruppe('Lister og maler', [
+        merRad("go('maler','meny')", MI.maler, 'Journalmaler', {verdi:String(S.maler.length)}),
+        merRad("go('medisiner','meny')", MI.medisin, 'Medisinliste', {verdi:String(S.medisiner.filter(x=>x.aktiv!==false).length)}),
+        merRad("go('varer','meny')", MI.varer, 'Varer og tjenester', {verdi:String(S.varer.length)})])
+      + merGruppe('Data og sikkerhet', [kopiRad,
+        kanSkrive() ? merRad('journalpassordDialog()', MI.nokkel, 'Journalpassord') : ''])
+      + hjelp;
   } else {
-    h+=`<div class="card list0">
-      ${rad("go('kalender','meny')",'Kalender','Oppdrag og vakter per dag')}
-      ${rad("go('sok','meny')",'Avansert søk','Søk på dato, status eller vare')}
-      ${rad("go('varer','meny')",'Varer og tjenester','Se varer og lag varefil til Duett')}</div>`;
+    h+=merGruppe('Data og sikkerhet', [kopiRad])
+      + merGruppe('Oppdrag', [
+        merRad("go('kalender','meny')", MI.kalender, 'Kalender'),
+        merRad("go('sok','meny')", MI.sok, 'Avansert søk')])
+      + merGruppe('Lister', [merRad("go('varer','meny')", MI.varer, 'Varer og tjenester', {verdi:String(S.varer.length)})])
+      + hjelp;
   }
-  h+=`<h3>Sikkerhet</h3><div class="card list0">
-      ${rad("go('kopi','meny')",'Sikkerhetskopi','Last ned en kopi av alle data'+(SISTE_KOPI?' · siste '+fmtTs(SISTE_KOPI):' · ingen kopi tatt ennå'))}
-      ${isMia()&&kanSkrive()?rad('journalpassordDialog()','Journalpassord','Bytt journalpassord eller lag ny gjenopprettingsnøkkel'):''}
-      ${AVTALE&&AVTALE.siste?rad("go('avtale','meny')",'Avtale og personvern',AVTALE.godtatt?`Versjon ${esc(AVTALE.godtatt.versjon)} godtatt ${fmtDateKort(String(AVTALE.godtatt.tid).slice(0,10))}`:'Ikke godtatt ennå'):''}</div>
-    <div class="card"><div class="small muted">Innlogget som ${esc(ME.user.email)}${ME.praksis?' · '+esc(ME.praksis):''}</div><button class="btn sm" style="margin-top:8px" onclick="loggUt()">Logg ut</button></div>
-    <div style="height:40px"></div>`;
+  h+=`<div class="card list0" style="margin-top:18px"><button class="rad mrad" onclick="loggUt()"><span class="mi" aria-hidden="true">${MI.loggut}</span><span class="grow"><strong class="blk">Logg ut</strong></span></button></div>
+    <div class="small muted" style="text-align:center;margin:14px 0 40px">Vet-oppdrag · versjon ${esc(APP_VERSJON)}</div>`;
   return h;
 };
+VIEWS.hjelp = () => {
+  const vet=isMia(), adr=supportEpost();
+  const emne=encodeURIComponent('Vet-oppdrag: spørsmål eller feil');
+  const kropp=encodeURIComponent(`Hva gjorde du, og hva skjedde?\n\n\nHva forventet du?\n\n\n(Ikke skriv kundenavn, journaltekst eller andre personopplysninger.)\n---\nVersjon: ${APP_VERSJON}\nRolle: ${vet?'veterinær':'fakturering'}\nEnhet: ${navigator.userAgent}`);
+  const sp=(q,a)=>`<details class="faq"><summary>${q}</summary><p>${a}</p></details>`;
+  const kontakt = adr
+    ? `<p class="small" style="margin:4px 0 12px">Send e-post til ${esc(adr)}. Du får normalt svar innen to virkedager.</p>
+       <a class="btn primary" href="mailto:${encodeURIComponent(adr).replace('%40','@')}?subject=${emne}&body=${kropp}">Skriv e-post</a>`
+    : `<p class="small" style="margin:4px 0 0">Send e-post til adressen i avtalen (Mer → Avtale og personvern, Del 1 punkt 7). Du får normalt svar innen to virkedager.</p>`;
+  return `${tilbakeKnapp('meny')}<h1 style="margin-top:2px">Hjelp og kontakt</h1>
+  <div class="card"><strong class="blk">Spørsmål eller feil?</strong>${kontakt}
+    <p class="small muted" style="margin:12px 0 0">E-post er ikke kryptert. Ikke skriv kundenavn, journaltekst eller andre personopplysninger. Beskriv heller hva du gjorde og hva som skjedde. Skjermbilder må ikke vise kundenavn eller journaltekst.</p></div>
+  <h3>Vanlige spørsmål</h3><div class="card list0">
+    ${sp('Kan jeg bruke appen uten nett?','Ja. Endringene lagres på enheten og sendes når nettet er tilbake. Kortet øverst i Mer viser om alt er lagret.')}
+    ${vet?sp('Jeg har glemt journalpassordet','Trykk «Glemt journalpassordet?» når appen ber om passordet, og skriv inn gjenopprettingsnøkkelen. Deretter lager du et nytt passord.'):''}
+    ${vet?sp('Gjenopprettingsnøkkelen kan ha kommet på avveie','Gå til Mer → Journalpassord og lag en ny gjenopprettingsnøkkel. Den gamle slutter da å virke. Oppbevar den nye trygt, og aldri sammen med sikkerhetskopiene.'):''}
+    ${sp('Jeg har fått ny telefon','Flytt autentiseringsappen til den nye telefonen først. Åpne så Vet-oppdrag og logg inn med e-post, passord og koden fra autentiseringsappen.'+(vet?' Til slutt skriver du journalpassordet.':''))}
+    ${vet?sp('Hvordan legger jeg inn en ny kunde?','Legg kunden inn i Duett, og eksporter kundelisten med alle kolonner. Importer den under Kunder → «Importer kunder fra fil». Da blir kundenummeret det samme som i Duett.'):''}
+    ${sp('Hvordan legger jeg appen på hjemskjermen?','På iPhone: åpne appen i Safari, trykk Del-knappen og velg «Legg til på Hjem-skjerm». På Android: åpne appen i Chrome, trykk menyen og velg «Installer app» eller «Legg til på startsiden».')}
+  </div><div style="height:40px"></div>`;
+};
+VIEWS.om = () => `${tilbakeKnapp('meny')}<h1 style="margin-top:2px">Om Vet-oppdrag</h1>
+  <div class="card"><div class="kv">
+    <div>Versjon</div><div>${esc(APP_VERSJON)}</div>
+    ${ME.praksis?`<div>Praksis</div><div>${esc(ME.praksis)}${ME.medlem&&!ME.medlem.live?' (test)':''}</div>`:''}
+    <div>Support</div><div>Se Hjelp og kontakt</div></div></div>
+  <h3>Hva er nytt</h3><div class="card list0">${HVA_NYTT.map(([d,t])=>`<div class="rad" style="align-items:flex-start"><span class="grow"><strong class="blk small">${esc(d)}</strong><span class="sub" style="color:var(--ink)">${esc(t)}</span></span></div>`).join('')}</div>
+  <div style="height:40px"></div>`;
 
 // ================= Medisinliste =================
 VIEWS.medisiner = () => {
@@ -2310,16 +2418,18 @@ async function sync(){
   finally{ SYNC.running=false; if(SYNC.again){ SYNC.again=false; setTimeout(()=>sync(),300); } }
 }
 const erIRedigering = () => { const a=document.activeElement; return (a && /INPUT|TEXTAREA|SELECT/.test(a.tagName)) || !!document.querySelector('#modal .modal'); };
+function syncStatus(){
+  if(SYNC.state==='busy') return {dot:'busy', txt:'Lagrer …'};
+  if(SYNC.state==='err') return {dot:'err', txt: navigator.onLine===false ? 'Uten nett – endringer lagres på enheten' : 'Kunne ikke lagre: '+esc(SYNC.feil)};
+  if(SYNC.dirty) return {dot:'busy', txt:'Venter med å lagre …'};
+  if(SYNC.last) return {dot:'ok', txt:'Alt er lagret, sist kl. '+SYNC.last.toLocaleTimeString('nb-NO',{hour:'2-digit',minute:'2-digit'})};
+  return {dot:'', txt:'Kobler til …'};
+}
+// Statuslinjen øverst viser bare om alt er lagret. Innlogget bruker og «Logg ut» står i Mer.
 function renderSync(){
   const el=document.getElementById('syncbar'); if(!el) return; if(!ME.user||!ME.medlem){ el.innerHTML=''; return; }
-  let dot='', txt='';
-  if(SYNC.state==='busy'){ dot='busy'; txt='Lagrer …'; }
-  else if(SYNC.state==='err'){ dot='err'; txt = navigator.onLine===false ? 'Uten nett – endringer lagres på enheten' : 'Kunne ikke lagre: '+esc(SYNC.feil); }
-  else if(SYNC.dirty){ dot='busy'; txt='Venter med å lagre …'; }
-  else if(SYNC.last){ dot='ok'; txt='Lagret kl. '+SYNC.last.toLocaleTimeString('nb-NO',{hour:'2-digit',minute:'2-digit'}); }
-  else txt='Kobler til …';
-  el.innerHTML=`<div class="syncbar"><span class="dot ${dot}"></span><span class="grow">${txt}</span>${SYNC.state==='err'?`<button class="linkbtn" onclick="sync()">Prøv igjen</button> · `:''}
-    <span class="small" title="${esc(ME.user.email)}">${esc(ME.medlem.navn||ME.user.email)}</span> · <button class="linkbtn" onclick="loggUt()">Logg ut</button></div>`;
+  const s=syncStatus();
+  el.innerHTML=`<div class="syncbar"><span class="dot ${s.dot}"></span><span class="grow">${s.txt}</span>${SYNC.state==='err'?`<button class="linkbtn" onclick="sync()">Prøv igjen</button>`:''}</div>`;
 }
 setInterval(()=>{ if(ME.medlem && document.visibilityState==='visible' && !SYNC.running && !erIRedigering()) sync(); }, 30000);
 document.addEventListener('visibilitychange',()=>{ if(ME.medlem && document.visibilityState==='visible') sync(); });
