@@ -2107,7 +2107,7 @@ async function fortsett(){
   // Startside: «I dag» for veterinæren, «Fakturering» for den som fakturerer
   if(!ME.medlem || UI.role!==rolle){ UI.view = rolle==='mia' ? 'idag' : 'eksport'; UI.current=null; UI.retur=null; }
   ME.medlem=m; ME.praksis=m.praksisNavn||''; UI.role = rolle;
-  if(!(await avtaleSjekk())) return;
+  AVTALE_TID=0; if(!(await avtaleSjekk())) return;
   if(m.rolle==='veterinaer' && !(await journalnokkel())) return;
   loginEl().style.display='none'; cacheLoad(); render(); sync();
 }
@@ -2121,34 +2121,47 @@ function visStengt(m){
     <p class="small muted">${data} Ta kontakt med den som leverer Vet-oppdrag til dere.</p>
     <button class="btn" onclick="fortsett()">Prøv igjen</button> <button class="btn" onclick="loggUtNa()">Logg ut</button>`);
 }
-let AVTALE = null;
-// Eieren må godta avtalen før praksisen tar i bruk Vet-oppdrag. En nyere versjon kan godtas nå eller senere.
-// Uten nett, eller før databasen er oppdatert, sperres ingen ute.
-async function avtaleSjekk(){
+let AVTALE = null, AVTALE_TID = 0, AVTALE_SPERRET = false;
+const AVTALE_SJEKK_MS = 15*60*1000;
+// Eieren må godta avtalen før praksisen tar i bruk Vet-oppdrag. En nyere versjon kan godtas senere, men bare til den trer i kraft.
+// Uten nett sperres ingen ute, men avtalen sjekkes før noe lagres på serveren (se sync), og deretter hvert kvarter.
+// Før databasen er oppdatert (funksjonen mangler) sperres ingen ute.
+async function avtaleSjekk(){ const ok=await avtaleSjekkInn(); AVTALE_SPERRET=!ok; return ok; }
+async function avtaleSjekkInn(){
   let st=null;
-  try{ const r=await sb.rpc('avtale_status'); if(r.error) return true; st=r.data; }catch(e){ return true; }
-  AVTALE=st;
+  try{ const r=await sb.rpc('avtale_status');
+    if(r.error){ if(r.error.code==='PGRST202' || /could not find the function/i.test(r.error.message||'')) AVTALE_TID=Date.now(); return true; }
+    st=r.data; }catch(e){ return true; }
+  AVTALE=st; AVTALE_TID=Date.now();
   if(!st || !st.siste || st.har_godtatt_siste) return true;
-  if(st.eier){ if(st.har_godtatt_noen && UI._avtaleSenere) return true; visAvtale(st); return false; }
-  if(!st.har_godtatt_noen){ visAvtaleVenter(st); return false; }
-  return true;
+  if(avtaleKanVente(st) && (!st.eier || UI._avtaleSenere)) return true;
+  if(st.eier) visAvtale(st); else visAvtaleVenter(st);
+  return false;
+}
+// En ny versjon kan vente til datoen den gjelder fra. Den første avtalen må alltid godtas først.
+const avtaleKanVente = st => !!(st && st.har_godtatt_noen && st.siste && st.siste.gjelder_fra && String(st.siste.gjelder_fra).slice(0,10) > iso(new Date()));
+function avtaleLoggUt(b){
+  if(SYNC.dirty && !b.dataset.ok){ b.dataset.ok='1'; b.textContent='Logg ut og slett endringene';
+    return loginErr('Noen endringer er bare lagret på denne enheten. De lagres på serveren når avtalen er godtatt. Logger du ut nå, slettes de.'); }
+  loggUtNa();
 }
 function visAvtale(st){
-  const v=st.siste, ny=st.har_godtatt_noen;
+  const v=st.siste, ny=st.har_godtatt_noen, vent=avtaleKanVente(st);
   loginBody(`<p><strong>${ny?'Oppdaterte vilkår for Vet-oppdrag':'Avtale før dere tar i bruk Vet-oppdrag'}</strong></p>
-    <p class="small">${ny?`Dere har godtatt versjon ${esc(st.godtatt.versjon)}. Nå er versjon ${esc(v.versjon)} klar${v.gjelder_fra?', og den gjelder fra '+fmtDateKort(v.gjelder_fra):''}. Les gjennom og godta den, eller gjør det senere.`
+    <p class="small">${ny?`Dere har godtatt versjon ${esc(st.godtatt.versjon)}. Nå er versjon ${esc(v.versjon)} klar${v.gjelder_fra?', og den gjelder fra '+fmtDateKort(v.gjelder_fra):''}. ${vent?'Les gjennom og godta den, eller gjør det senere.':'Les gjennom og godta den for å fortsette å bruke Vet-oppdrag.'}`
       :`Les avtalen og godta den på vegne av ${esc(st.praksis_navn)}. Den inneholder databehandleravtalen som må være på plass før Vet-oppdrag lagrer opplysninger om kundene deres.`}</p>
     <div class="avtaletekst">${mdTilHtml(v.tekst)}</div>
     <p class="small muted" style="text-align:left">Versjon ${esc(v.versjon)} · fingeravtrykk ${esc(String(v.sha256).slice(0,16))} · <button class="linkbtn" onclick="lastNedAvtale()">Last ned avtalen</button></p>
     <label class="check" style="text-align:left"><input type="checkbox" id="av-ok" onchange="document.getElementById('av-b').disabled=!this.checked"> Jeg har lest avtalen og godtar den på vegne av ${esc(st.praksis_navn)}</label>
     <button class="btn primary" style="width:100%;margin-top:12px" id="av-b" disabled onclick="godtaAvtale()">Godta avtalen</button>
-    <div style="text-align:center;margin-top:10px">${ny?`<button class="linkbtn" onclick="UI._avtaleSenere=true;fortsett()">Senere</button>`:`<button class="linkbtn" onclick="loggUtNa()">Logg ut</button>`}</div>`);
+    <div style="text-align:center;margin-top:10px">${vent?`<button class="linkbtn" onclick="UI._avtaleSenere=true;fortsett()">Senere</button>`:`<button class="linkbtn" onclick="avtaleLoggUt(this)">Logg ut</button>`}</div>`);
   loginEl().classList.add('login-bred');
 }
 function visAvtaleVenter(st){
-  loginBody(`<p><strong>Avtalen er ikke godtatt ennå</strong></p>
-    <p class="small">${esc(st.eier_navn||'Eieren av praksisen')} må logge inn og godta avtalen for ${esc(st.praksis_navn)} før Vet-oppdrag kan tas i bruk.</p>
-    <button class="btn primary" onclick="fortsett()">Prøv igjen</button> <button class="btn" onclick="loggUtNa()">Logg ut</button>`);
+  const ny=st.har_godtatt_noen;
+  loginBody(`<p><strong>${ny?'De nye vilkårene er ikke godtatt ennå':'Avtalen er ikke godtatt ennå'}</strong></p>
+    <p class="small">${esc(st.eier_navn||'Eieren av praksisen')} må logge inn og godta ${ny?'de nye vilkårene':'avtalen'} for ${esc(st.praksis_navn)} før Vet-oppdrag kan ${ny?'brukes videre':'tas i bruk'}.</p>
+    <button class="btn primary" onclick="fortsett()">Prøv igjen</button> <button class="btn" onclick="avtaleLoggUt(this)">Logg ut</button>`);
 }
 async function godtaAvtale(){
   const b=document.getElementById('av-b'); b.disabled=true;
@@ -2227,8 +2240,14 @@ const fraVakt = r => ({id:r.id, fra:new Date(r.fra).toISOString(), til:new Date(
 
 function scheduleSync(){ SYNC.dirty=true; clearTimeout(SYNC.timer); SYNC.timer=setTimeout(()=>sync(),1200); renderSync(); }
 async function sync(){
-  if(!ME.medlem) return;
+  if(!ME.medlem || AVTALE_SPERRET) return;
   if(SYNC.running){ SYNC.again=true; return; }
+  // Avtalen: sjekkes før noe sendes hvis appen ble åpnet uten nett, og ellers hvert kvarter.
+  // Aldri sjekket og brukeren skriver: vent, så skjemaet ikke forsvinner midt i en journal.
+  if(Date.now()-AVTALE_TID > AVTALE_SJEKK_MS){
+    if(erIRedigering()){ if(!AVTALE_TID) return; }
+    else { SYNC.running=true; let ok=true; try{ ok=await avtaleSjekk(); }catch(e){} finally{ SYNC.running=false; } if(!ok) return; }
+  }
   SYNC.running=true; SYNC.state='busy'; renderSync();
   const vet = ME.medlem.rolle==='veterinaer';
   const chk = r => { if(r.error) throw r.error; return r; };
