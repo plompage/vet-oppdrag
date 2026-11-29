@@ -590,10 +590,15 @@ window.addEventListener('pagehide', lagreNa);
 // ================= Felles hjelpere for besøk =================
 const adresseTekst = k => [k.adresse, [k.postnr,k.sted].filter(Boolean).join(' ')].filter(Boolean).join(', ');
 const telLenke = t => 'tel:'+String(t||'').replace(/[^\d+]/g,'');
-const kartLenke = k => 'https://maps.apple.com/?daddr='+encodeURIComponent(adresseTekst(k));
+// Naviger: på Android lar en geo:-lenke telefonen spørre hvilken kartapp som skal brukes (eller bruke den som er valgt som standard).
+// iPhone og PC kan ikke spørre, så der brukes Google Maps: appen hvis den er installert, ellers i nettleseren.
+const ER_ANDROID = /Android/i.test(navigator.userAgent||'');
+const kartLenke = k => ER_ANDROID
+  ? 'geo:0,0?q='+encodeURIComponent(adresseTekst(k))
+  : 'https://www.google.com/maps/dir/?api=1&destination='+encodeURIComponent(adresseTekst(k))+'&travelmode=driving';
 const kontaktKnapper = k =>
   (k.tlf ? `<a class="btn grow" href="${telLenke(k.tlf)}">${IK.tlf}Ring</a>` : `<button class="btn grow" disabled>${IK.tlf}Ring</button>`) +
-  (adresseTekst(k) ? `<a class="btn grow" href="${kartLenke(k)}" target="_blank" rel="noopener">${IK.nav}Naviger</a>` : `<button class="btn grow" disabled>${IK.nav}Naviger</button>`);
+  (adresseTekst(k) ? `<a class="btn grow" href="${kartLenke(k)}"${ER_ANDROID?'':' target="_blank" rel="noopener"'}>${IK.nav}Naviger</a>` : `<button class="btn grow" disabled>${IK.nav}Naviger</button>`);
 const fmtDag = s => s ? toDate(s).toLocaleDateString('nb-NO',{weekday:'long',day:'numeric',month:'long'}) : '';
 const fmtKort = s => s ? toDate(s).toLocaleDateString('nb-NO', s.slice(0,4)===TODAY.slice(0,4) ? {day:'numeric',month:'short'} : {day:'numeric',month:'short',year:'numeric'}) : '';
 const stor = s => s ? s.charAt(0).toUpperCase()+s.slice(1) : s;
