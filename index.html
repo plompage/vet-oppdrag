@@ -1937,27 +1937,30 @@ async function utforGjenoppretting(){
 async function importerKunder(fil){
   if(!fil) return; if(!window.XLSX){ toast('Excel-biblioteket er ikke lastet. Sjekk nettet.'); return; }
   let rader; try{ const wb=XLSX.read(await fil.arrayBuffer()); rader=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,raw:false,defval:''}); }catch(e){ toast('Filen kunne ikke leses'); return; }
-  const hi=rader.findIndex(r=>r.some(c=>/^kundenummer\*?$/i.test(String(c).trim()))); if(hi<0){ toast('Fant ikke kolonnen «Kundenummer» i filen'); return; }
+  const hi=rader.findIndex(r=>r.some(c=>/^(kundenummer|kundenr\.?|kunde ?nr\.?)\*?$/i.test(String(c).trim()))); if(hi<0){ toast('Fant ikke kolonnen «Kundenummer» eller «Kundenr» i filen'); return; }
   const H=rader[hi].map(c=>String(c).trim().replace(/\*$/,'').toLowerCase());
   const col = (...navn) => { for(const n of navn){ const i=H.indexOf(n.toLowerCase()); if(i>=0) return i; } return -1; };
-  const c={nr:col('Kundenummer'), navn:col('Kundenavn','Navn'), a1:col('Adresse 1','Adresse'), a2:col('Adresse 2'), pn:col('Postnummer'), ps:col('Poststed','Sted'), t1:col('Telefon 1','Telefon'), mob:col('Mobil'), kontakt:col('Kontaktperson','Kontaktperson navn','Kontakt')};
+  const c={nr:col('Kundenummer','Kundenr','Kundenr.','Kunde nr','Kundenr'), navn:col('Kundenavn','Navn'), a1:col('Adresse 1','Adresse'), a2:col('Adresse 2'), pn:col('Postnummer','Postnr'), ps:col('Poststed','Sted'), t1:col('Telefon 1','Telefon'), mob:col('Mobil','Kontakt mobil'), kontakt:col('Kontaktperson','Kontaktperson navn','Kontakt')};
+  // Duetts kundeeksport har to kolonner som heter «Poststed»: den første er postnummeret, den andre poststedet
+  const ps2=H.indexOf('poststed', c.ps+1); if(c.pn<0 && c.ps>=0 && ps2>c.ps){ c.pn=c.ps; c.ps=ps2; }
+  const stor = t => t && t===t.toUpperCase() && /[A-ZÆØÅ]/.test(t) ? t.toLowerCase().replace(/(^|[\s-])(\S)/g,(m,a,b)=>a+b.toUpperCase()) : t;
   const g=(r,i)=> i<0 ? '' : String(r[i]??'').trim();
   const liste=[];
   for(const r of rader.slice(hi+1)){
     const nr=parseInt(g(r,c.nr),10), navn=g(r,c.navn); if(!nr || !navn) continue;
     let pn=g(r,c.pn); if(/^\d{1,4}$/.test(pn)) pn=pn.padStart(4,'0');
-    liste.push({nr, navn, adresse:[g(r,c.a1),g(r,c.a2)].filter(Boolean).join(', '), postnr:pn, sted:g(r,c.ps), tlf:g(r,c.t1)||g(r,c.mob), kontakt:g(r,c.kontakt)});
+    liste.push({nr, navn, adresse:[g(r,c.a1),g(r,c.a2)].filter(Boolean).join(', '), postnr:pn, sted:stor(g(r,c.ps)), tlf:g(r,c.t1)||g(r,c.mob), kontakt:g(r,c.kontakt)});
   }
   if(!liste.length){ toast('Fant ingen kunder i filen'); return; }
   const nye=liste.filter(k=>!S.kunder.some(x=>x.nr===k.nr)).length;
   UI._imp=liste;
   modal(`<h2>Importere kunder?</h2><p>Fant <strong>${liste.length}</strong> kunder i filen: ${nye} nye og ${liste.length-nye} som oppdateres.</p>
-    <p class="small muted">Kunder som finnes fra før, får oppdatert navn, adresse og telefon. Produsentnummer og oppdrag beholdes.${c.ps<0?' Filen har ikke poststed, så det feltet blir stående tomt.':''}</p>
+    <p class="small muted">Kunder som finnes fra før, får oppdatert navn og adresse. Produsentnummer og oppdrag beholdes.${c.ps<0?' Filen har ikke poststed, så det feltet blir stående tomt.':''}${liste.some(k=>k.tlf)?'':' Filen har ingen telefonnumre, så telefonnumrene som står i appen, beholdes.'}</p>
     <div class="row" style="justify-content:flex-end;gap:8px;margin-top:12px"><button class="btn" onclick="closeModal()">Avbryt</button><button class="btn primary" onclick="bekreftImport()">Importer</button></div>`);
 }
 function bekreftImport(){
   for(const k of UI._imp){ const x=S.kunder.find(y=>y.nr===k.nr);
-    if(x) Object.assign(x,{navn:k.navn,adresse:k.adresse,postnr:k.postnr,sted:k.sted||x.sted||'',tlf:k.tlf,kontakt:k.kontakt||x.kontakt||''});
+    if(x) Object.assign(x,{navn:k.navn,adresse:k.adresse||x.adresse||'',postnr:k.postnr||x.postnr||'',sted:k.sted||x.sted||'',tlf:k.tlf||x.tlf||'',kontakt:k.kontakt||x.kontakt||''});
     else S.kunder.push(Object.assign({produsentnr:''},k)); }
   S.kunder.sort((a,b)=>a.nr-b.nr); const n=UI._imp.length; UI._imp=null; save(); closeModal(); render(); toast(n+' kunder importert');
 }
