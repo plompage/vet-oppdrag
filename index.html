@@ -335,7 +335,7 @@ header.top{background:var(--header);color:var(--header-ink);border-bottom:0;box-
 .lagre svg{width:26px;height:26px}
 .lagre.s-err,.lagre.s-off{color:var(--tag)}
 #syncbar:empty{display:none}
-.syncbar{max-width:none;background:var(--warn-2);color:var(--warn);font-size:14px;font-weight:600;padding:8px 16px;margin:0}
+#syncbar .syncbar,body.bred #syncbar .syncbar{max-width:none;background:var(--warn-2);color:var(--warn);font-size:14px;font-weight:600;padding:8px 16px;margin:0}
 .syncbar .linkbtn{font-size:14px;color:var(--warn);text-decoration:underline}
 
 /* ---- Bunnmeny (telefon) ---- */
@@ -597,7 +597,8 @@ body.middels .wrap{max-width:960px}
 @media (min-width:600px){
   body{padding-left:var(--rail)}
   header.top{margin-left:calc(-1 * var(--rail))}
-  .top-in{max-width:none;padding-left:20px;padding-right:16px}
+  /* Toppen står alltid likt, også på sider med bred visning (rapport, kalender, kunde) */
+  header.top .top-in,body.bred header.top .top-in,body.middels header.top .top-in{max-width:none;margin:0;padding-left:20px;padding-right:16px}
   nav.tabs{top:var(--over);bottom:0;right:auto;width:var(--rail);border-top:0;border-right:1px solid var(--line);padding:12px 0 env(safe-area-inset-bottom);overflow-y:auto}
   nav.tabs .in{flex-direction:column;max-width:none;align-items:stretch;gap:2px}
   nav.tabs button{flex:none;min-height:68px;padding:6px 4px;font-size:12.5px}
@@ -1997,7 +1998,7 @@ const MI = {
   om:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M12 11v5.5M12 7.6v.4"/></svg>',
   loggut:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M14 4h5v16h-5"/><path d="M9.5 8l-4 4 4 4M5.5 12H15"/></svg>'
 };
-const APP_VERSJON = '30.11.2026 22.44';
+const APP_VERSJON = '30.11.2026 22.54';
 // Supportadressen står ikke i koden, som er offentlig på GitHub. Den hentes fra avtalen (Del 1, punkt 7),
 // som bare innloggede brukere kan lese. Endres adressen i en ny avtaleversjon, følger appen med.
 function supportEpost(){
