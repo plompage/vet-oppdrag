@@ -471,7 +471,7 @@ h2 .oremerke{font-size:17px;padding:3px 10px 4px 8px}
 .dhpinn{flex:1;min-width:0;display:block;text-align:left;border:0;background:none;color:inherit;font:inherit;cursor:pointer;padding:12px 14px 12px 8px}
 .dhpinn:hover{background:var(--hover)}
 .dhptopp{padding:10px 14px}
-.dhpboks,.check input[type=checkbox]{width:22px;height:22px;accent-color:var(--brand);flex:none;margin:0}
+.dhpboks,.check input[type=checkbox],.fktvalg input[type=checkbox]{width:22px;height:22px;accent-color:var(--brand);flex:none;margin:0}
 tr.item.valgt td{background:var(--brand-2)}
 .dhplenke{display:inline-flex;align-items:center;gap:8px;margin-top:8px;padding:6px 8px 6px 0;border:0;background:none;font:inherit;font-size:14px;color:var(--warn);font-weight:700;cursor:pointer;min-height:44px}
 .dhplenke .pil{color:var(--warn)}
@@ -507,6 +507,37 @@ tr.item.valgt td{background:var(--brand-2)}
 .dhprad.rapportert{opacity:.6}
 .dhphandling{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
 .dhphandling .btn{flex:1 1 200px}
+
+/* ---- Fakturering: oversikt først, faktura ved behov ---- */
+.fakthandling{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.fakthandling .btn{flex:1 1 220px}
+.faktvarsel{display:flex;gap:8px;align-items:flex-start;margin-top:12px;padding:10px 12px;border-radius:8px;background:var(--warn-2);color:var(--warn);font-size:14px;font-weight:600}
+.faktvarsel .linkbtn{font-size:14px;color:var(--warn);text-decoration:underline;padding:0;margin:0}
+.fkthode,.fktrad{display:flex;align-items:center;gap:6px;border-top:1px solid var(--line)}
+.fkthode{border-top:0;padding:8px 14px 8px 0;font-size:13px;color:var(--muted);font-weight:700}
+.fktvalg{display:flex;align-items:center;justify-content:center;width:48px;min-height:48px;flex:none;cursor:pointer}
+.fktinn{flex:1;min-width:0;display:flex;align-items:center;gap:10px;border:0;background:none;font:inherit;color:inherit;text-align:left;cursor:pointer;padding:10px 14px 10px 0;min-height:60px}
+.fktinn:hover{background:var(--hover)}
+.fktinn .sub{display:block;font-size:13.5px;color:var(--muted);margin-top:2px}
+.fktinn .ikon-varsel svg{width:17px;height:17px;vertical-align:-3px}
+.fktinn .pil{transition:transform .15s}
+.fktinn[aria-expanded=true] .pil{transform:rotate(90deg)}
+.fktsum{flex:none;min-width:96px;text-align:right;font-variant-numeric:tabular-nums;font-weight:700}
+.fkthode .fktsum{font-weight:700}
+.fktrad.apnet{background:var(--brand-2)}
+.fktrad.fravalgt .fktinn strong,.fktoppdrag.fravalgt{opacity:.6}
+.fktdetalj{background:var(--grey-2);padding:4px 14px 12px 48px;border-top:1px solid var(--line)}
+.fktoppdrag{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px 12px;margin-top:8px}
+.fktohode{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding-bottom:4px}
+.fktohode .check{min-height:40px;font-size:14px}
+.fktvarsellinje{display:flex;gap:6px;align-items:center;color:var(--warn);font-size:13.5px;font-weight:600;padding:2px 0}
+.fktvarsellinje svg{width:16px;height:16px}
+.fktlinjer{font-size:14px}
+.fktlinjer td{padding:6px 2px}
+.fktlinjer .delsum td{border-bottom:0}
+.fktbunn{padding:10px 14px 10px 0;min-height:52px}
+body.middels .wrap{max-width:960px}
+@media (max-width:420px){ .fktdetalj{padding-left:12px} .fktsum{min-width:84px} }
 
 /* ---- Valgt rad i listen når detaljen vises ved siden av ---- */
 .rad.valgtrad,.card.kort.valgtrad{background:var(--brand-2);box-shadow:inset 4px 0 0 var(--brand)}
@@ -913,7 +944,8 @@ const VIEWS = {};
 const MQ_TO = window.matchMedia ? matchMedia('(min-width: 960px)') : {matches:false};
 const toRuter = () => !!MQ_TO.matches;
 const LISTE_VISNINGER = ['idag','oppdrag','kalender','kunde','sok','kunder','eksport','dhp'];
-const BRED_VISNINGER = ['eksport','kalender','kunde','dhp'];
+const BRED_VISNINGER = ['kalender','kunde','dhp'];
+const MIDDELS_VISNINGER = ['eksport'];
 let RUTE = {liste:null, detalj:null};
 let OVERGANG = '';
 function nesteIdag(){ const l=S.oppdrag.filter(o=>apen(o) && o.dato===TODAY).sort(tidSort); return l.find(pabegynt) || l[0] || null; }
@@ -948,7 +980,9 @@ function render(){
     if(OVERGANG) animer(main, OVERGANG);
   }
   OVERGANG='';
+  document.querySelectorAll('input[data-delvis]').forEach(x=>{ x.indeterminate=true; });
   document.body.classList.toggle('bred', !to && BRED_VISNINGER.includes(UI.view));
+  document.body.classList.toggle('middels', !to && MIDDELS_VISNINGER.includes(UI.view));
   document.body.classList.toggle('besok', besok);
   holdSkjermPa(besok && (UI.fane!=='info' || pabegynt(o)));
 }
@@ -1936,7 +1970,7 @@ const MI = {
   om:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M12 11v5.5M12 7.6v.4"/></svg>',
   loggut:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M14 4h5v16h-5"/><path d="M9.5 8l-4 4 4 4M5.5 12H15"/></svg>'
 };
-const APP_VERSJON = '30.11.2026 22.32';
+const APP_VERSJON = '30.11.2026 22.40';
 // Supportadressen står ikke i koden, som er offentlig på GitHub. Den hentes fra avtalen (Del 1, punkt 7),
 // som bare innloggede brukere kan lese. Endres adressen i en ny avtaleversjon, følger appen med.
 function supportEpost(){
@@ -2195,9 +2229,23 @@ function fakturaKandidater(){
   const {fra,til}=UI.periode, medF=!!UI.medFakturert;
   return S.oppdrag.filter(o=>(fakturerbar(o) || (medF && o.fakturert)) && (!fra||o.dato>=fra) && (!til||o.dato<=til));
 }
-function fakturaData(){
+// Avkrysning: alle oppdrag er valgt fra start. Ordrefilen og «Merk som fakturert» gjelder bare de valgte.
+const faktValgt = o => { const v=(UI.faktValg||{})[o.id]; return v===undefined ? true : !!v; };
+function faktVelg(ids, pa){ UI.faktValg=UI.faktValg||{}; ids.forEach(id=>UI.faktValg[id]=pa); render(); }
+function faktApne(nr){ UI.faktApen=UI.faktApen||{}; UI.faktApen[nr]=!UI.faktApen[nr]; render(); }
+// Det som bør sjekkes før fakturering
+function faktVarsler(o){
+  const ut=[], l=o.linjer||[];
+  l.filter(x=>+x.antall>0 && !(+x.pris>0)).forEach(x=>ut.push(`${x.navn} har ingen pris`));
+  l.filter(x=>/kjøring vakt/i.test(x.navn) && !(+x.antall>0)).forEach(()=>ut.push('Kjøring vakt uten km, så kjøringen kommer ikke med'));
+  if(kjFeil(o)) ut.push(paVakt(o) ? 'På vakt, men har vanlig kjøring' : 'Ikke på vakt, men har kjøring vakt');
+  if(!(fakturaSum(o)>0)) ut.push('Ingenting å fakturere på oppdraget');
+  if(!o.nr) ut.push('Har ikke fått oppdragsnummer ennå');
+  return ut;
+}
+function fakturaData(kunValgte){
   const kn=UI.faktKunde;
-  const os=fakturaKandidater().filter(o=>!kn || o.kundenr===kn).sort((a,b)=>(a.dato+a.tid).localeCompare(b.dato+b.tid));
+  const os=fakturaKandidater().filter(o=>!kn || o.kundenr===kn).filter(o=>!kunValgte || faktValgt(o)).sort((a,b)=>(a.dato+a.tid).localeCompare(b.dato+b.tid));
   const per={}; os.forEach(o=>{ (per[o.kundenr]=per[o.kundenr]||[]).push(o); });
   return {os, per};
 }
@@ -2226,45 +2274,61 @@ function kundeFilter(){
 }
 VIEWS.eksport = () => {
   const kn=UI.faktKunde, medF=!!UI.medFakturert;
-  const {os,per}=fakturaData(), nF=Object.keys(per).length;
-  const ikke=os.filter(o=>!o.fakturert), sumIkke=ikke.reduce((s,o)=>s+fakturaSum(o),0), sumFaktVist=os.filter(o=>o.fakturert).reduce((s,o)=>s+fakturaSum(o),0);
-  const total=sumIkke+sumFaktVist;
+  const {os,per}=fakturaData(), valgte=os.filter(faktValgt), vPer={}; valgte.forEach(o=>{ (vPer[o.kundenr]=vPer[o.kundenr]||[]).push(o); });
+  const nF=Object.keys(vPer).length, sum=valgte.reduce((s,o)=>s+fakturaSum(o),0);
+  const sumIkke=valgte.filter(o=>!o.fakturert).reduce((s,o)=>s+fakturaSum(o),0), sumFakt=valgte.filter(o=>o.fakturert).reduce((s,o)=>s+fakturaSum(o),0);
   const ps=periodeOppdrag().filter(o=>!kn || o.kundenr===kn), fakt=ps.filter(o=>o.fakturert), fsum=fakt.reduce((s,o)=>s+fakturaSum(o),0), apneP=ps.filter(apen).length;
-  const utenNr=os.filter(o=>!o.nr).length;
+  const ikke=valgte.filter(o=>!o.fakturert), utenNr=valgte.filter(o=>!o.nr).length, venter=os.length-valgte.length;
+  const varsler=valgte.map(o=>({o, v:faktVarsler(o)})).filter(x=>x.v.length);
   const hjem=!isMia();
   let h=`${hjem?'':tilbakeKnapp('meny')}<h1${hjem?'':' style="margin-top:2px"'}>Fakturering</h1>${hjem?kopiPaminnelse():''}
   ${periodeVelger(false, `<div style="margin-top:4px">${kundeFilter()}</div>
-    <label class="check" style="margin-top:12px"><input type="checkbox" id="fakt-medf" ${medF?'checked':''} onchange="UI.medFakturert=this.checked;render()"> Ta med oppdrag som allerede er fakturert</label>
-    <div class="ts" style="margin-top:8px">Med: fullførte oppdrag og avlyste oppdrag som er merket for fakturering${medF?', også de som allerede er fakturert':', som ikke er fakturert før'}. Hver kunde får én faktura for perioden, og hvert oppdrag vises med nummer, dato og delsum.</div>`)}
-  <div class="card sumkort"><p class="lbl">${medF?'Sum i perioden':'Kan faktureres i perioden'}</p>
+    <label class="check" style="margin-top:12px"><input type="checkbox" id="fakt-medf" ${medF?'checked':''} onchange="UI.medFakturert=this.checked;render()"> Ta med oppdrag som allerede er fakturert</label>`)}`;
+  // Sum og knapper øverst
+  h+=`<div class="card sumkort"><p class="lbl">Valgt for fakturering · ${esc(fmtNo(UI.periode.fra))}–${esc(fmtNo(UI.periode.til))}</p>
     ${kn?`<div class="small" style="margin-top:2px">${esc(kunde(kn).navn)} · <button class="linkbtn" onclick="UI.faktKunde=null;render()">Vis alle kunder</button></div>`:''}
-    <div class="stortall">${kr(total)} kr <span class="small muted">eks. mva</span></div>
-    <div class="small muted">${kr(total*(1+MVA))} kr inkl. mva · ${os.length} oppdrag · ${nF} ${nF===1?'faktura':'fakturaer'}</div>
-    ${medF ? (sumFaktVist>0 || sumIkke>0 ? `<div class="small muted" style="margin-top:6px">Ikke fakturert ennå: ${kr(sumIkke)} kr · Allerede fakturert: ${kr(sumFaktVist)} kr</div>` : '')
-           : (fakt.length?`<div class="small muted" style="margin-top:6px">Allerede fakturert i perioden: ${kr(fsum)} kr eks. mva (${fakt.length} oppdrag)</div>`:'')}
+    <div class="stortall">${kr(sum)} kr <span class="small muted">eks. mva</span></div>
+    <div class="small muted">${kr(sum*(1+MVA))} kr inkl. mva · ${nF} ${nF===1?'faktura':'fakturaer'} · ${valgte.length} oppdrag${venter?` · ${venter} venter`:''}</div>
+    ${medF && sumFakt>0 ? `<div class="small muted" style="margin-top:6px">Ikke fakturert ennå: ${kr(sumIkke)} kr · Allerede fakturert: ${kr(sumFakt)} kr</div>` : ''}
+    ${!medF && fakt.length?`<div class="small muted" style="margin-top:6px">Allerede fakturert i perioden: ${kr(fsum)} kr eks. mva (${fakt.length} oppdrag)</div>`:''}
     ${apneP?`<div class="small muted" style="margin-top:2px">${apneP} oppdrag i perioden er ikke avsluttet ennå og er ikke med.</div>`:''}
+    ${os.length?`<div class="fakthandling"><button class="btn primary" onclick="lastNedOrdrefil()" ${!valgte.length||utenNr?'disabled':''}>Last ned ordrefil (${nF} ${nF===1?'faktura':'fakturaer'})</button>
+      ${ikke.length?`<button class="btn" onclick="merkFakturert()">Merk ${ikke.length} oppdrag som fakturert</button>`:''}</div>`:''}
+    ${varsler.length?`<div class="faktvarsel">${IK.varsel}<span>${varsler.length} ${varsler.length===1?'oppdrag':'oppdrag'} bør sjekkes før fakturering: ${varsler.slice(0,3).map(x=>`<button class="linkbtn" onclick="UI.faktApen=UI.faktApen||{};UI.faktApen[${x.o.kundenr}]=true;render()">${esc(kunde(x.o.kundenr).navn)}</button>`).join(', ')}${varsler.length>3?' og flere':''}.</span></div>`:''}
+    ${utenNr?`<div class="faktvarsel">${IK.varsel}<span>${utenNr} oppdrag har ikke fått oppdragsnummer ennå, fordi de ikke er lagret på serveren. Vent til lagreikonet øverst viser at alt er lagret.</span></div>`:''}
     <div style="margin-top:12px"><button class="linkbtn" onclick="go('lonn','eksport')">Lønnsberegning for perioden →</button></div></div>`;
-  if(!os.length) return h+`<div class="empty">${kn?'Ingen oppdrag for denne kunden i perioden.':'Ingen oppdrag å vise i perioden.'}</div><div style="height:40px"></div>`;
-  h+=`<h3>Fakturaer</h3><div class="fakt">`;
-  Object.keys(per).sort((a,b)=>a-b).forEach(nr=>{ const k=kunde(+nr), l=per[nr];
-    const s=l.reduce((a,o)=>a+fakturaSum(o),0);
-    h+=`<div class="card"><div class="row between"><strong>${esc(k.navn)} <span class="small muted">${k.nr}</span></strong><span>${kr(s)} kr</span></div>
-    <table class="lines" style="margin-top:6px">${l.map(o=>{ const fl=fakturaLinjer(o), os_=fl.reduce((x,y)=>x+y.antall*y.pris,0);
-      return `<tr><td colspan="3" class="small okt"><a href="#" onclick="apne('${o.id}');return false"><strong>${esc(oppdragTekst(o))}</strong></a>${o.fakturert?` <span class="pill s-fakturert">Fakturert${o.fakturertTs?' '+fmtNo(iso(new Date(o.fakturertTs))):''}</span>`:''}</td></tr>`+
-      fl.map(x=>`<tr><td>${esc(x.navn)}</td><td class="right small muted">${x.belop?'':x.antall+' × '+kr(x.pris)}</td><td class="right">${kr(x.antall*x.pris)}</td></tr>`).join('')+
-      `<tr><td class="small muted">Sum ${esc(oNr(o).toLowerCase())}</td><td></td><td class="right small"><strong>${kr(os_)}</strong></td></tr>`; }).join('')}</table></div>`; });
-  h+=`</div>`;
-  if(utenNr) h+=`<div class="banner">${utenNr} oppdrag har ikke fått oppdragsnummer ennå, fordi de ikke er lagret på serveren. Vent til det står «Lagret» øverst.</div>`;
-  h+=`<div class="banner info">Sjekk at «Priser registrert som» står på netto under Firmaoppsett faktura i Duett. Kunde- og varenumrene må finnes i Duett.</div>
-  <div class="row wrapf" style="gap:8px"><button class="btn primary" onclick="lastNedOrdrefil()" ${utenNr?'disabled':''}>Last ned ordrefil til Duett</button>
-  ${ikke.length?`<button class="btn grow" onclick="merkFakturert()">Merk ${ikke.length} oppdrag som fakturert</button>`:''}</div>
-  ${os.length>ikke.length?`<div class="ts" style="margin-top:8px">${os.length-ikke.length} av oppdragene er allerede fakturert. ${os.length-ikke.length===1?'Det':'De'} blir med i ordrefilen, men merkes ikke på nytt.</div>`:''}<div style="height:40px"></div>`;
+  if(!os.length) return h+`<div class="empty">${kn?'Ingen oppdrag for denne kunden i perioden.':'Ingen oppdrag å fakturere i perioden.'}</div><div style="height:40px"></div>`;
+  // Én rad per faktura, i alfabetisk rekkefølge. Trykk på raden for å se fakturaen.
+  const kunder=Object.keys(per).map(Number).sort((a,b)=>String(kunde(a).navn).localeCompare(String(kunde(b).navn),'nb'));
+  const alle=os.every(faktValgt), ingen=!valgte.length;
+  const dagKort = d => d.slice(8,10)+'.'+d.slice(5,7)+'.';
+  h+=`<h3>Fakturaer</h3><div class="card list0 faktliste">
+    <div class="fkthode"><label class="fktvalg"><input type="checkbox" ${alle?'checked':''} ${!alle&&!ingen?'data-delvis="1"':''} onchange="faktVelg(${js(os.map(o=>o.id).join(','))}.split(','),this.checked)" aria-label="Velg alle"></label><span class="grow">${kunder.length} ${kunder.length===1?'kunde':'kunder'}</span><span class="fktsum">Eks. mva</span><span style="width:20px"></span></div>`;
+  kunder.forEach(nr=>{
+    const k=kunde(nr), l=per[nr], v=l.filter(faktValgt), apnet=!!(UI.faktApen||{})[nr] || (kn===nr);
+    const ks=v.reduce((a,o)=>a+fakturaSum(o),0), ds=l.map(o=>o.dato).sort(), datoer=ds[0]===ds.at(-1)?dagKort(ds[0]):dagKort(ds[0])+'–'+dagKort(ds.at(-1));
+    const harVarsel=l.some(o=>faktValgt(o) && faktVarsler(o).length), avlyst=l.some(o=>o.status==='avlyst'), alleFakt=l.every(o=>o.fakturert);
+    h+=`<div class="fktrad${apnet?' apnet':''}${v.length?'':' fravalgt'}"><label class="fktvalg"><input type="checkbox" ${v.length===l.length?'checked':''} ${v.length&&v.length<l.length?'data-delvis="1"':''} onchange="faktVelg(${js(l.map(o=>o.id).join(','))}.split(','),this.checked)" aria-label="Velg ${esc(k.navn)}"></label>
+      <button class="fktinn" onclick="faktApne(${nr})" aria-expanded="${apnet}"><span class="grow"><strong>${esc(k.navn)}</strong> <span class="ts">${k.nr}</span>${harVarsel?` <span class="ikon-varsel" title="Bør sjekkes">${IK.varsel}</span>`:''}${avlyst?' <span class="merke">Avlyst</span>':''}${alleFakt?' <span class="merke">Fakturert</span>':''}
+        <span class="sub">${l.length} ${l.length===1?'oppdrag':'oppdrag'} · ${datoer}${v.length<l.length?` · ${v.length} av ${l.length} valgt`:''}</span></span>
+        <span class="fktsum">${v.length?kr(ks):'<span class="muted">Venter</span>'}</span>${IK.pil}</button></div>`;
+    if(apnet) h+=`<div class="fktdetalj">${l.map(o=>{ const fl=fakturaLinjer(o), osum=fl.reduce((x,y)=>x+y.antall*y.pris,0), vs=faktVarsler(o), val=faktValgt(o);
+      return `<div class="fktoppdrag${val?'':' fravalgt'}"><div class="fktohode"><label class="check"><input type="checkbox" ${val?'checked':''} onchange="faktVelg([${js(o.id)}],this.checked)" aria-label="Velg ${esc(oNr(o))}"> <strong>${esc(oNr(o))} · ${esc(fmtNo(o.dato))}</strong></label>${o.status==='avlyst'?'<span class="merke">Avlyst</span>':''}${o.fakturert?`<span class="merke">Fakturert${o.fakturertTs?' '+fmtNo(iso(new Date(o.fakturertTs))):''}</span>`:''}<span class="grow"></span><button class="linkbtn" onclick="apne('${o.id}')">Åpne</button></div>
+        ${vs.map(t=>`<div class="fktvarsellinje">${IK.varsel}<span>${esc(t)}</span></div>`).join('')}
+        <table class="lines fktlinjer">${fl.map(x=>`<tr><td>${esc(x.navn)}</td><td class="right small muted">${x.belop?'':fmtTall(x.antall)+' × '+kr(x.pris)}</td><td class="right">${kr(x.antall*x.pris)}</td></tr>`).join('')}
+        <tr class="delsum"><td class="small muted">Sum ${esc(oNr(o).toLowerCase())}</td><td></td><td class="right"><strong>${kr(osum)}</strong></td></tr></table></div>`; }).join('')}</div>`;
+  });
+  h+=`<div class="fktrad fktbunn"><span class="fktvalg"></span><span class="grow"><strong>Sum valgt</strong> <span class="ts">${valgte.length} oppdrag</span></span><span class="fktsum"><strong>${kr(sum)}</strong></span><span style="width:20px"></span></div></div>
+  <div class="ts" style="margin:8px 2px 0">Kryss av for det som skal faktureres nå. Det du tar bort, venter til neste gang. Hver kunde får én faktura med hvert oppdrag som egen del med delsum, slik som i ordrefilen.</div>
+  ${os.length>ikke.length+venter && valgte.some(o=>o.fakturert)?`<div class="ts" style="margin:6px 2px 0">${valgte.filter(o=>o.fakturert).length} av de valgte er allerede fakturert. De blir med i ordrefilen, men merkes ikke på nytt.</div>`:''}
+  <div class="banner info" style="margin-top:12px">Sjekk at «Priser registrert som» står på netto under Firmaoppsett faktura i Duett. Kunde- og varenumrene må finnes i Duett.</div><div style="height:40px"></div>`;
   return h;
 };
 function settMnd(n){ const d=new Date(); d.setDate(1); d.setMonth(d.getMonth()+n); const f=iso(d); const e=new Date(d.getFullYear(),d.getMonth()+1,0); UI.periode={fra:f,til:n===0?TODAY:iso(e)}; render(); }
 function lastNedOrdrefil(bekreftet){
   if(!window.XLSX){ toast('Excel-biblioteket er ikke lastet. Sjekk nettet.'); return; }
-  const {os,per}=fakturaData(), p=UI.periode, nFakt=os.filter(o=>o.fakturert).length;
+  const {os,per}=fakturaData(true), p=UI.periode, nFakt=os.filter(o=>o.fakturert).length;
+  if(!os.length){ toast('Ingen oppdrag er valgt'); return; }
   if(nFakt && !bekreftet){
     modal(`<h2>Ta med fakturerte oppdrag?</h2><p>Filen tar med ${nFakt} ${nFakt===1?'oppdrag':'oppdrag'} som allerede er fakturert. Importerer du den i Duett, blir ${nFakt===1?'det':'de'} fakturert på nytt.</p>
       <p class="small muted">Bruk dette bare hvis forrige import i Duett ikke ble fullført, eller hvis fakturaene er slettet i Duett.</p>
@@ -2288,10 +2352,10 @@ function lastNedOrdrefil(bekreftet){
   lastNedBlob(new Blob([XLSX.write(wb,{bookType:'xlsx',type:'array'})],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}), `Duett_ordre_${p.fra}_${p.til}${UI.faktKunde?'_kunde'+UI.faktKunde:''}${nFakt?'_med_fakturerte':''}.xlsx`);
   toast('Ordrefilen er lastet ned');
 }
-function merkFakturert(){ const os=fakturaData().os.filter(o=>!o.fakturert);
+function merkFakturert(){ const os=fakturaData(true).os.filter(o=>!o.fakturert); if(!os.length){ toast('Ingen oppdrag er valgt'); return; }
   modal(`<h2>Merk som fakturert?</h2><p>${os.length} oppdrag låses for endringer og tas ikke med i neste ordrefil, med mindre du krysser av for å ta med fakturerte oppdrag. Gjør dette etter at ordrefilen er importert i Duett og fakturaene er laget.</p>
   <div class="row" style="justify-content:flex-end;gap:8px"><button class="btn" onclick="closeModal()">Avbryt</button><button class="btn primary" onclick="bekreftFakturert()">Merk som fakturert</button></div>`); }
-function bekreftFakturert(){ const os=fakturaData().os.filter(o=>!o.fakturert); const t=nowTs(); os.forEach(o=>{o.fakturert=true;o.fakturertTs=t;}); save(); closeModal(); render(); toast(os.length+' oppdrag merket som fakturert'); }
+function bekreftFakturert(){ const os=fakturaData(true).os.filter(o=>!o.fakturert); const t=nowTs(); os.forEach(o=>{o.fakturert=true;o.fakturertTs=t;}); UI.faktValg={}; save(); closeModal(); render(); toast(os.length+' oppdrag merket som fakturert'); }
 
 // ================= Lønnsberegning =================
 // Hva Mia kan ta ut i lønn fra enkeltpersonforetaket i en periode, og hva som skal settes av til mva, skatt og sparing.
