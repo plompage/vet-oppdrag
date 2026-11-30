@@ -383,6 +383,12 @@ button.rad:hover,tr.item:hover td{background:var(--hover)}
 .medrad{border-color:var(--line)}
 .picker .list{border-color:var(--line);box-shadow:0 8px 24px rgba(0,0,0,.18)}
 .picker .opt:hover{background:var(--brand-2)}
+/* Treffene i et søkefelt inne i et kort med listerader vises i kortet, ikke over det: kortet klipper alt som stikker utenfor */
+.list0 .picker .list{position:static;margin-top:8px;max-height:none;box-shadow:none}
+.tilleggsrad .tlbl{flex-basis:100%;font-size:12.5px;font-weight:700;color:var(--muted);margin-bottom:-2px}
+.tilleggsrad.uten-strek{border-top:0}
+.chip.liten{min-height:32px;padding:4px 10px;font-size:13px}
+.chip.sistforslag{margin-top:6px;border-style:dashed}
 .lock{background:var(--grey-2);color:var(--muted)}
 .banner{background:var(--warn-2);color:var(--warn)}
 .banner.info{background:var(--brand-2);color:var(--brand-ink)}
@@ -814,7 +820,25 @@ function migrerFlokk(o){
 const oNr = o => o.nr ? 'Oppdrag '+o.nr : 'Nytt oppdrag';
 // Vakt
 const aktiveVakter = () => S.vakter.filter(v=>!v.deleted);
-const oppdragTid = o => new Date(o.dato+'T'+(o.tid||'12:00'));
+// Vakt regnes ut fra når besøket faktisk startet. Før det: fast klokkeslett, ellers kl. 12.
+const oppdragTid = o => o.startTs ? new Date(o.startTs) : new Date(o.dato+'T'+(o.tid||'12:00'));
+// ---- Planen for dagen: når på dagen, haster, rekkefølge og ring før ----
+// Veterinæren vet sjelden klokkeslettet når bonden ringer. Hun vet om det haster, om bonden vil ha besøk tidlig eller sent,
+// og etter hvert hvilken rekkefølge hun kjører i. Lagres kryptert sammen med journalen.
+const NAAR = {passer:'Når det passer', tidlig:'Tidlig', sent:'Sent', fast:'Fast tid'};
+const naarAv = o => o.tid ? 'fast' : (o.naar && o.naar!=='fast' ? o.naar : 'passer');
+const PLAN_FELT = ['naar','haster','rekke','ringFor','ringtTs','startTs'];
+const planAv = o => { const p={}; PLAN_FELT.forEach(f=>{ if(o[f]!==undefined && o[f]!==null && o[f]!==false && o[f]!=='') p[f]=o[f]; }); return p; };
+const planFra = p => { const o={}; if(p && typeof p==='object') PLAN_FELT.forEach(f=>{ if(p[f]!==undefined) o[f]=p[f]; }); return o; };
+const tidTekst = o => o.tid ? 'kl. '+o.tid : naarAv(o)==='tidlig' ? 'tidlig' : naarAv(o)==='sent' ? 'sent' : '';
+const ringtIdag = o => !!o.ringtTs && iso(new Date(o.ringtTs))===TODAY;
+// Rekkefølgen for en dag: det som pågår, så det Mia har ordnet selv, så haster, fast tid, tidlig, når det passer og sent.
+// Nye oppdrag som haster, kommer øverst. Andre nye kommer etter de hun har ordnet.
+const naarVekt = o => o.haster ? 0 : ({fast:1, tidlig:2, passer:3, sent:4})[naarAv(o)];
+function dagSortert(l){
+  const nokkel = o => pabegynt(o) ? -2 : (o.rekke==null ? (o.haster ? -1 : 1e6+naarVekt(o)) : o.rekke);
+  return l.slice().sort((a,b)=> nokkel(a)-nokkel(b) || naarVekt(a)-naarVekt(b) || (a.tid||'').localeCompare(b.tid||'') || (a.henvendelseTs||'').localeCompare(b.henvendelseTs||''));
+}
 const autoVakt = o => { const t=oppdragTid(o).getTime(); return aktiveVakter().some(v=>t>=new Date(v.fra).getTime() && t<new Date(v.til).getTime()); };
 const paVakt = o => (o.vakt===true||o.vakt===false) ? o.vakt : autoVakt(o);
 
@@ -968,7 +992,7 @@ const BRED_VISNINGER = ['kalender','kunde','dhp'];
 const MIDDELS_VISNINGER = ['eksport'];
 let RUTE = {liste:null, detalj:null};
 let OVERGANG = '';
-function nesteIdag(){ const l=S.oppdrag.filter(o=>apen(o) && o.dato===TODAY).sort(tidSort); return l.find(pabegynt) || l[0] || null; }
+function nesteIdag(){ const l=dagSortert(S.oppdrag.filter(o=>apen(o) && o.dato===TODAY)); return l.find(pabegynt) || l[0] || null; }
 const valgtKl = o => (toRuter() && UI.view==='detalj' && o.id===UI.current) ? ' valgtrad' : '';
 function render(){
   if(!ME.medlem) return;
@@ -1150,11 +1174,11 @@ const artFraTekst = t => { t=String(t||'').toLowerCase(); const f=ART_ORD.find((
 const sistArt = o => { const s=(o.dyr||[]).at(-1); if(s) return s.art; const t=artFraTekst(o.henvendelse); if(t) return t; const k=kjenteDyr(o.kundenr,o.id)[0]; return k ? k.art : 'Storfe'; };
 const vareNavn = n => S.varer.find(v=>v.navn===n && v.aktiv!==false);
 // Varer med enhet (for eksempel km) får samme antall som sist hos samme kunde
-function sistAntall(kundenr, nr){
-  const l=S.oppdrag.filter(o=>o.kundenr===kundenr).sort((a,b)=>b.dato.localeCompare(a.dato)).flatMap(o=>(o.linjer||[]).filter(x=>x.varenr===nr && +x.antall>0));
+function sistAntall(kundenr, nr, utenId){
+  const l=S.oppdrag.filter(o=>o.kundenr===kundenr && o.id!==utenId).sort((a,b)=>b.dato.localeCompare(a.dato)).flatMap(o=>(o.linjer||[]).filter(x=>x.varenr===nr && +x.antall>0));
   return l.length ? +l[0].antall : 0;
 }
-const nyLinje = (v,o) => ({varenr:v.nr, navn:v.navn, antall: v.enhet ? (innP('kmForslag', true) ? sistAntall(o.kundenr, v.nr) : 0) : 1, pris:v.pris||0});
+const nyLinje = (v,o) => ({varenr:v.nr, navn:v.navn, antall: v.enhet ? (innP('kmForslag', false) ? sistAntall(o.kundenr, v.nr) : 0) : 1, pris:v.pris||0});
 const grunnhonorarNavn = o => { const d=toDate(o.dato).getDay(); return d===6 ? 'Grunnhonorar helg' : d===0 ? 'Grunnhonorar søndag' : 'Grunnhonorar'; };
 function standardTjenester(o){
   if((o.linjer||[]).length) return;
@@ -1168,6 +1192,17 @@ function byttKjoring(){
   o.linjer[i]=nyLinje(til,o); save(); render(); toast('Byttet til '+til.navn.toLowerCase());
 }
 const STANDARD_FAV = ['Grunnhonorar','Kjøring','Kjøring vakt','Utstyr','Timespris klinisk arbeid'];
+// Tjenester som hører til journalen: de som er koblet til malene som er brukt på dyrene,
+// og for dyr uten mal: varer som begynner med et ord fra diagnosen («Helseattest» → «Helseattest storfe»).
+function journalVarer(o, har){
+  const aktive=aktiveVarer(), ut=[], legg = v => { if(v && !har.has(v.nr) && !ut.includes(v)) ut.push(v); };
+  [...new Set((o.dyr||[]).map(d=>d.mal).filter(Boolean))].forEach(id=>{ const m=malById(id); ((m&&m.tjenester)||[]).forEach(nr=>legg(aktive.find(v=>v.nr===nr))); });
+  const ordI = t => String(t||'').toLowerCase().split(/[^a-zæøå]+/).filter(w=>w.length>=6 && !IKKE_MALORD.has(w));
+  // Dyr uten mal: diagnosen mot første ord i varenavnet. Malens egne tjenester er mer presise enn ord i teksten.
+  const ord=[...new Set((o.dyr||[]).filter(d=>!d.mal).flatMap(d=>ordI(d.diagnose)))];
+  if(ord.length) aktive.filter(v=>{ const f=ordI(v.navn)[0]; return f && String(v.navn).toLowerCase().startsWith(f) && ord.some(w=>f.startsWith(w.slice(0,6))); }).forEach(legg);
+  return ut.slice(0,8);
+}
 function mestBrukteVarer(n, unntatt){
   const c={}; S.oppdrag.forEach(o=>(o.linjer||[]).forEach(l=>{ c[l.varenr]=(c[l.varenr]||0)+1; }));
   const l=aktiveVarer().filter(v=>c[v.nr] && !unntatt.has(v.nr)).sort((a,b)=>c[b.nr]-c[a.nr]).slice(0,n);
@@ -1289,6 +1324,7 @@ function visDagensRute(){
 }
 function startBesok(id){
   const o=S.oppdrag.find(x=>x.id===id); if(!o) return;
+  if(kanSkrive() && apen(o) && !o.fakturert && !o.startTs){ o.startTs=nowTs(); save(); }   // faktisk tid, før kjøring velges
   if(kanSkrive() && apen(o) && !o.fakturert && !(o.linjer||[]).length && innP('autoTjenester', true)){ standardTjenester(o); save(); }
   apne(id,'behandling');
 }
@@ -1548,12 +1584,14 @@ function faneAvslutt(o,k,ed){
     const fri = !v || v.pris==null || !(+v.pris>0) || v.type==='Beløp' || +l.pris!==+v.pris || UI.prisApen===i;
     const pris = fri ? `à <input class="pris" type="number" min="0" step="any" inputmode="decimal" value="${l.pris}" oninput="linjePrisLive(${i},this.value)" aria-label="Pris for ${esc(l.navn)}"> kr${enh?' per '+esc(enh):''}`
       : `<button class="linkbtn pris-lenke" onclick="UI.prisApen=${i};render()" aria-label="Endre prisen for ${esc(l.navn)}">à ${kr(l.pris)} kr${enh?' per '+esc(enh):''}</button>`;
-    return `<div class="rad linje"><span class="grow"><strong class="blk">${esc(l.navn)}</strong><span class="sub">${pris} · sum <span id="ls-${i}">${kr(l.antall*l.pris)} kr</span></span></span>
+    const sist = v && v.enhet && !(+l.antall>0) ? sistAntall(o.kundenr, l.varenr, o.id) : 0;
+    return `<div class="rad linje"><span class="grow"><strong class="blk">${esc(l.navn)}</strong><span class="sub">${pris} · sum <span id="ls-${i}">${kr(l.antall*l.pris)} kr</span></span>${sist?`<button class="chip liten sistforslag" onclick="settLinjeAntall(${i},${sist})">Sist her: ${fmtTall(sist)} ${esc(enh||'stk')}</button>`:''}</span>
       <label class="antall"><input type="number" min="0" step="any" inputmode="decimal" value="${l.antall}" class="${+l.antall>0?'':'tom'}" oninput="linjeSetLive(${i},this.value)" aria-label="Antall ${esc(l.navn)}"><span class="ts">${esc(enh||'stk')}</span></label>
       <button class="x" onclick="fjernLinje(${i})" aria-label="Fjern ${esc(l.navn)}">×</button></div>`; }).join('');
   if(kjFeil(o)) h+=`<div class="rad gjlinje">${IK.varsel}<span class="grow small">${paVakt(o)?'Besøket er på vakt, men har vanlig kjøring.':'Besøket er ikke på vakt, men har kjøring vakt.'}</span><button class="btn sm" onclick="byttKjoring()">Bytt</button></div>`;
-  const fav=mestBrukteVarer(4, new Set(o.linjer.map(l=>l.varenr)));
-  h+=`<div class="tilleggsrad">${fav.map(v=>`<button class="chip" onclick="leggTilVare(${v.nr})">+ ${esc(v.navn)}</button>`).join('')}</div>
+  const har=new Set(o.linjer.map(l=>l.varenr)), fraJ=journalVarer(o, har), fav=mestBrukteVarer(4, new Set([...har, ...fraJ.map(v=>v.nr)]));
+  if(fraJ.length) h+=`<div class="tilleggsrad fraj"><span class="tlbl">Fra journalen</span>${fraJ.map(v=>`<button class="chip" onclick="leggTilVare(${v.nr})">+ ${esc(v.navn)}</button>`).join('')}</div>`;
+  h+=`<div class="tilleggsrad${fraJ.length?' uten-strek':''}">${fraJ.length&&fav.length?'<span class="tlbl">Mest brukt</span>':''}${fav.map(v=>`<button class="chip" onclick="leggTilVare(${v.nr})">+ ${esc(v.navn)}</button>`).join('')}</div>
     <div class="picker" style="padding:8px 14px 12px"><input type="search" placeholder="Søk etter annen vare eller tjeneste" oninput="varePick(this.value)" autocomplete="off" aria-label="Søk etter vare eller tjeneste"><div id="pick-vare"></div></div></div>`;
   h+=sumKort(o);
   const s=sjekk(o);
@@ -1570,6 +1608,7 @@ function sumKort(o){
     <div class="row between total" style="margin-top:6px;padding-top:6px;border-top:1px solid var(--line)"><span>Sum eks. mva</span><span id="sum-eks">${kr(sum(o))} kr</span></div>
     <div class="row between small muted"><span>Inkl. mva</span><span id="sum-inkl">${kr(sum(o)*(1+MVA))} kr</span></div></div>`;
 }
+function settLinjeAntall(i,n){ const l=cur().linjer[i]; if(!l) return; l.antall=n; save(); render(); }
 function linjeSetLive(i,v){ const l=cur().linjer[i]; if(!l) return; l.antall=+String(v).replace(',','.')||0; lagreSnart(); oppdaterSum(); }
 function linjePrisLive(i,v){ const l=cur().linjer[i]; if(!l) return; l.pris=+String(v).replace(',','.')||0; lagreSnart(); oppdaterSum(); }
 function oppdaterSum(){
@@ -1998,7 +2037,7 @@ const MI = {
   om:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M12 11v5.5M12 7.6v.4"/></svg>',
   loggut:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M14 4h5v16h-5"/><path d="M9.5 8l-4 4 4 4M5.5 12H15"/></svg>'
 };
-const APP_VERSJON = '30.11.2026 22.54';
+const APP_VERSJON = '01.12.2026 00.02';
 // Supportadressen står ikke i koden, som er offentlig på GitHub. Den hentes fra avtalen (Del 1, punkt 7),
 // som bare innloggede brukere kan lese. Endres adressen i en ny avtaleversjon, følger appen med.
 function supportEpost(){
@@ -2007,6 +2046,7 @@ function supportEpost(){
   return m ? m[1].replace(/\.$/,'') : '';
 }
 const HVA_NYTT = [
+  ['01.12.2026', 'Søket etter varer og tjenester under Avslutt virker igjen. Tjenester som er koblet til journalmalen du har brukt, foreslås øverst under «Fra journalen». Km fylles ikke lenger inn av seg selv, fordi avstanden avhenger av hvor du kjører fra. Antallet fra forrige besøk hos kunden vises som et forslag du kan trykke på.'],
   ['30.11.2026', 'Gjøremål på I dag kan slås sammen og slumres til i morgen, og kan vises bare noen timer eller slås av. Alle valg er samlet på en egen side: Mer → Innstillinger. Øremerker kan skrives inn allerede i Ny bestilling. Rapporten til Dyrehelseportalen har avkrysning per oppdrag, og «Ikke rapportert» i oppdraget går rett til rapporten. Praksisen velger selv hvilke dyrearter som krever øremerke. Medisiner kan ha flere enheter med hver sin pris.'],
   ['30.11.2026', 'Nytt utseende med nattmodus (Mer → Innstillinger). På nettbrett og PC vises listen og oppdraget side om side. Skjermen holdes på under besøket. «Kjør dagens rute» åpner dagens gårder i Google Maps. Øremerker vises som gule brikker, og kalenderen og rapporten til Dyrehelseportalen passer på telefonen.'],
   ['29.11.2026', 'Mer er organisert på nytt, med Hjelp og kontakt og Om Vet-oppdrag. Naviger: på Android velger du kartapp, på iPhone og PC åpnes Google Maps. Avtalen ligger under Avtale og personvern.'],
@@ -2105,7 +2145,7 @@ VIEWS.innstillinger = () => {
   if(vet){
     h+=innGruppe('Besøk',
       innRad('inn-std', 'Grunnhonorar og kjøring når besøket starter', '«Start besøk» legger på grunnhonorar og kjøring, eller kjøring vakt når besøket er på vakt.', bryter('inn-std', innP('autoTjenester', true), "settPraksisVerdi('autoTjenester',this.checked)"))
-      + innRad('inn-km', 'Foreslå km fra forrige besøk hos kunden', 'Kjøring får samme antall km som sist hos samme kunde. Av: antallet står tomt til du fyller det inn.', bryter('inn-km', innP('kmForslag', true), "settPraksisVerdi('kmForslag',this.checked)"))
+      + innRad('inn-km', 'Fyll inn km fra forrige besøk hos kunden', 'Passer når du kjører fra samme sted hver gang. Av: feltet står tomt, og antallet fra forrige gang vises som et forslag du kan trykke på.', bryter('inn-km', innP('kmForslag', false), "settPraksisVerdi('kmForslag',this.checked)"))
       + `<div class="innblokk"><strong class="blk" id="inn-arter">Øremerke kreves for</strong><div class="artvalg" role="group" aria-labelledby="inn-arter">${ARTER.filter(a=>a!=='Annet').map(a=>`<label class="check"><input type="checkbox" ${idArter().includes(a)?'checked':''} onchange="settIdArt('${a}',this.checked)"> ${a}</label>`).join('')}</div>
         <span class="sub">Styrer sjekklisten før besøket fullføres, gjøremålet om dyr som mangler øremerke, og varselet i rapporten til Dyrehelseportalen.</span></div>`,
       'Gjelder hele praksisen.');
@@ -3046,7 +3086,7 @@ const tilOppdrag = o => ({id:o.id, praksis_id:P(), kundenr:o.kundenr, dato:o.dat
   fakturert_ts:o.fakturertTs||null, ferdig_ts:o.ferdigTs||null, henvendelse_ts:o.henvendelseTs||null, utsatt_fra:o.utsattFra||null, linjer:o.linjer||[],
   med_sum:Math.round(alleMedLinjer(o).reduce((s,m)=>s+(+m.antall||0)*(+m.pris||0),0)*100)/100, vakt:(o.vakt===true||o.vakt===false)?o.vakt:null, dhp_ts:o.dhpTs||null, opprinnelig:o.opprinnelig||null});
 const tilJournal = async o => ({oppdrag_id:o.id, praksis_id:P(), henvendelse:null, dyr:[], medisiner:[], journal_ts:o.journalTs||null,
-  kryptert: await KRYPTO.krypter(JN, {henvendelse:o.henvendelse||'', dyr:o.dyr||[], flokk:o.flokk||[]})});
+  kryptert: await KRYPTO.krypter(JN, {henvendelse:o.henvendelse||'', dyr:o.dyr||[], flokk:o.flokk||[], plan:planAv(o)})});
 async function journalKlartekst(j){ if(!j) return null; if(j.kryptert){ const d=await KRYPTO.dekrypter(JN, j.kryptert); return Object.assign({journal_ts:j.journal_ts}, d); } return {journal_ts:j.journal_ts, henvendelse:j.henvendelse, dyr:j.dyr, medisiner:j.medisiner}; }
 const tilMal = m => ({id:m.id, praksis_id:P(), deleted:!!m.deleted, data:{navn:m.navn, tjenester:m.tjenester, diagnose:m.diagnose, behandling:m.behandling, notat:m.notat, medisiner:m.medisiner, resultat:m.resultat}});
 const tilVare = v => ({praksis_id:P(), nr:v.nr, navn:v.navn, pris:v.pris, enhet:v.enhet||null, konto:v.konto||3020, type:v.type||'Normal', aktiv:v.aktiv!==false});
@@ -3064,10 +3104,10 @@ function fraOppdrag(r,j){
     const ms=gamle.map(m=>({id:uid(),navn:m.navn,antall:m.antall,pris:m.pris,tid:m.tid||j.journal_ts||r.henvendelse_ts||nowTs()}));
     if(dyr.length) dyr[0].medisiner=ms; else dyr=[{id:uid(),art:'Storfe',individ:'',diagnose:'',behandling:'',notat:'',medisiner:ms}];
   }
-  return migrerFlokk({id:r.id, nr:r.nr||null, kundenr:r.kundenr, dato:r.dato, tid:r.tid||'', status:r.status, fakturer:r.fakturer, fakturert:r.fakturert,
+  return migrerFlokk(Object.assign({id:r.id, nr:r.nr||null, kundenr:r.kundenr, dato:r.dato, tid:r.tid||'', status:r.status, fakturer:r.fakturer, fakturert:r.fakturert,
     fakturertTs:r.fakturert_ts, ferdigTs:r.ferdig_ts, henvendelseTs:r.henvendelse_ts, utsattFra:r.utsatt_fra||undefined, linjer:r.linjer||[], medSum:+r.med_sum||0,
     vakt:(r.vakt===true||r.vakt===false)?r.vakt:null, dhpTs:r.dhp_ts||null, opprinnelig:r.opprinnelig||null,
-    henvendelse: j?(j.henvendelse||''):'', dyr, flokk: j?(j.flokk||[]):[], journalTs: j?j.journal_ts:null});
+    henvendelse: j?(j.henvendelse||''):'', dyr, flokk: j?(j.flokk||[]):[], journalTs: j?j.journal_ts:null}, planFra(j&&j.plan)));
 }
 const fraMal = r => Object.assign({id:r.id, deleted:r.deleted}, r.data);
 const fraVare = r => ({nr:r.nr, navn:r.navn, pris:r.pris==null?null:+r.pris, enhet:r.enhet||'', konto:r.konto, type:r.type||'Normal', aktiv:r.aktiv!==false});
