@@ -4,7 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Vet-oppdrag</title>
-<meta name="theme-color" content="#2f5d50">
+<meta name="theme-color" content="#0B3A82" id="temafarge">
+<script>try{var t=localStorage.getItem('vet-tema');if(t)document.documentElement.setAttribute('data-tema',t);var m=t==='mork'||(!t&&matchMedia('(prefers-color-scheme: dark)').matches);document.getElementById('temafarge').content=m?'#0F1628':'#0B3A82';}catch(e){}</script>
+<link rel="preload" href="fonts/archivo-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/archivo-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" href="icon-192.png">
@@ -278,17 +281,278 @@ img,table{max-width:100%}
 .faq[open] summary::after{transform:translateY(-30%) rotate(-135deg)}
 .faq p{margin:0;padding:0 14px 14px;font-size:14px}
 .profil .sub{display:block;font-size:13px;color:var(--muted);margin-top:2px}
+@font-face{font-family:'Archivo';font-weight:400;font-style:normal;font-display:swap;src:url(fonts/archivo-latin-400-normal.woff2) format('woff2')}
+@font-face{font-family:'Archivo';font-weight:600;font-style:normal;font-display:swap;src:url(fonts/archivo-latin-600-normal.woff2) format('woff2')}
+@font-face{font-family:'Archivo';font-weight:700;font-style:normal;font-display:swap;src:url(fonts/archivo-latin-700-normal.woff2) format('woff2')}
+@font-face{font-family:'Archivo';font-weight:800;font-style:normal;font-display:swap;src:url(fonts/archivo-latin-800-normal.woff2) format('woff2')}
+@font-face{font-family:'IBM Plex Mono';font-weight:500;font-style:normal;font-display:swap;src:url(fonts/ibm-plex-mono-latin-500-normal.woff2) format('woff2')}
+@font-face{font-family:'IBM Plex Mono';font-weight:600;font-style:normal;font-display:swap;src:url(fonts/ibm-plex-mono-latin-600-normal.woff2) format('woff2')}
+/* ===== Tema «Segl» ===== */
+:root{--bg:#F1F3F7;--card:#FFFFFF;--ink:#0F1A2E;--muted:#4A5468;--line:#D6DCE7;--field:#6B7690;
+--brand:#0B3A82;--brand-2:#E3E9F6;--brand-ink:#0B3A82;--on-brand:#FFFFFF;--link:#0B3A82;
+--warn:#A63A00;--warn-2:#FDEBDD;--ok:#16692F;--ok-2:#E0F1E4;--grey-2:#E7EAF0;--hover:#E7EAF0;
+--blue:#0B3A82;--blue-2:#E3E9F6;--tag:#FFC61A;--tag-ink:#111111;
+--header:#0B3A82;--header-ink:#FFFFFF;--nav:#FFFFFF;--nav-ind:#D5DDF1;--nav-on:#0B3A82;--nav-muted:#4A5468;
+--on-warn:#FFFFFF;
+--graf-privat:#0B3A82;--graf-spar:#5B6FA8;--graf-skatt:#A63A00;--graf-mva:#4A5468;--graf-kost:#D6DCE7;
+  --font:'Archivo',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;--num:'IBM Plex Mono',ui-monospace,Menlo,Consolas,monospace;
+  --radius:10px;--topp:56px;--rail:88px;--over:56px;color-scheme:light}
+:root[data-tema=mork]{--bg:#0A0F1C;--card:#141B2D;--ink:#EEF1F8;--muted:#A9B2C7;--line:#2A3450;--field:#7883A1;
+--brand:#AFC0F0;--brand-2:#1E2947;--brand-ink:#B9C9F3;--on-brand:#0A0F1C;--link:#AFC6FF;
+--warn:#FFB27A;--warn-2:#3B2418;--ok:#7FD89D;--ok-2:#15301F;--grey-2:#1C2439;--hover:#1C2439;
+--blue:#B9C9F3;--blue-2:#1E2947;--tag:#FFC61A;--tag-ink:#111111;
+--header:#0F1628;--header-ink:#EEF1F8;--nav:#10172A;--nav-ind:#2B3A66;--nav-on:#DCE5FF;--nav-muted:#A9B2C7;
+--on-warn:#0A0F1C;
+--graf-privat:#AFC0F0;--graf-spar:#7F93CF;--graf-skatt:#FFB27A;--graf-mva:#A9B2C7;--graf-kost:#2A3450;color-scheme:dark}
+@media (prefers-color-scheme:dark){:root:not([data-tema=lys]){--bg:#0A0F1C;--card:#141B2D;--ink:#EEF1F8;--muted:#A9B2C7;--line:#2A3450;--field:#7883A1;
+--brand:#AFC0F0;--brand-2:#1E2947;--brand-ink:#B9C9F3;--on-brand:#0A0F1C;--link:#AFC6FF;
+--warn:#FFB27A;--warn-2:#3B2418;--ok:#7FD89D;--ok-2:#15301F;--grey-2:#1C2439;--hover:#1C2439;
+--blue:#B9C9F3;--blue-2:#1E2947;--tag:#FFC61A;--tag-ink:#111111;
+--header:#0F1628;--header-ink:#EEF1F8;--nav:#10172A;--nav-ind:#2B3A66;--nav-on:#DCE5FF;--nav-muted:#A9B2C7;
+--on-warn:#0A0F1C;
+--graf-privat:#AFC0F0;--graf-spar:#7F93CF;--graf-skatt:#FFB27A;--graf-mva:#A9B2C7;--graf-kost:#2A3450;color-scheme:dark}}
+
+html,body{font:16px/1.45 var(--font);-webkit-font-smoothing:antialiased;-webkit-text-size-adjust:100%;text-size-adjust:100%}
+button,input,select,textarea{font-family:var(--font)}
+a{color:var(--link)}
+h1{font-size:26px;font-weight:800;letter-spacing:-.015em;margin:18px 0 10px;line-height:1.15}
+h2{font-size:18px;font-weight:700;letter-spacing:-.005em}
+/* Overskrifter med stor forbokstav, ikke store sperrede bokstaver */
+h3{text-transform:none;letter-spacing:0;font-size:16px;font-weight:700;color:var(--ink);margin:24px 0 8px}
+.lbl{text-transform:none;letter-spacing:0;font-size:14px;font-weight:700;color:var(--muted)}
+.kh{text-transform:none;font-size:13px;color:var(--muted)}
+.muted,.ts,label.f{color:var(--muted)}
+.mono{font-family:var(--num);font-weight:500;letter-spacing:0}
+
+/* ---- Toppen: om lag 56 px, logo til venstre og lagrestatus som ikon til høyre ---- */
+header.top{background:var(--header);color:var(--header-ink);border-bottom:0;box-shadow:0 1px 0 rgba(0,0,0,.12)}
+.top-in{min-height:var(--topp);padding:6px 8px 6px 14px;gap:8px}
+.logo{display:inline-flex;align-items:center;gap:10px;color:var(--header-ink);font-weight:800;font-size:18px;letter-spacing:-.01em}
+.logo svg{width:30px;height:30px;flex:none}
+.beta{background:var(--tag);color:var(--tag-ink);font-weight:700}
+.lagre{margin-left:auto;width:44px;height:44px;border:0;border-radius:10px;background:transparent;color:var(--header-ink);display:flex;align-items:center;justify-content:center;cursor:pointer;flex:none}
+.lagre:hover{background:rgba(255,255,255,.12)}
+.lagre svg{width:26px;height:26px}
+.lagre.s-err,.lagre.s-off{color:var(--tag)}
+#syncbar:empty{display:none}
+.syncbar{max-width:none;background:var(--warn-2);color:var(--warn);font-size:14px;font-weight:600;padding:8px 16px;margin:0}
+.syncbar .linkbtn{font-size:14px;color:var(--warn);text-decoration:underline}
+
+/* ---- Bunnmeny (telefon) ---- */
+nav.tabs{background:var(--nav);border-top:1px solid var(--line)}
+nav.tabs button{color:var(--nav-muted);font-size:12.5px;font-weight:600;gap:4px;padding:8px 2px 10px}
+nav.tabs button svg{width:56px;height:30px;padding:3px 16px;border-radius:99px;box-sizing:border-box;flex:none}
+nav.tabs button.on{color:var(--nav-on);font-weight:800}
+nav.tabs button.on svg{background:var(--nav-ind)}
+nav.tabs button:focus-visible{outline:3px solid var(--brand);outline-offset:-3px}
+.tabny span{background:var(--brand);box-shadow:none;border-radius:18px}
+.tabny svg{stroke:var(--on-brand)!important;background:none!important;width:26px!important;height:26px!important;padding:0!important}
+
+/* ---- Felles komponenter ---- */
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);box-shadow:none}
+.btn{background:var(--card);border:1.5px solid var(--field);color:var(--ink);border-radius:8px;font-weight:700}
+.btn:hover{border-color:var(--ink)}
+.btn.primary,a.btn.primary{background:var(--brand);border-color:var(--brand);color:var(--on-brand)}
+.btn.primary:hover{filter:none;background:var(--brand-ink);border-color:var(--brand-ink)}
+.btn.ghost{color:var(--link);border-color:transparent;background:transparent}
+.btn.warn{color:var(--warn);border-color:var(--warn)}
+a.btn{color:var(--ink)}
+.linkbtn{color:var(--link)}
+button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid var(--brand);outline-offset:2px;border-radius:6px}
+input[type=text],input[type=date],input[type=time],input[type=number],input[type=search],input[type=password],input[type=email],input[type=tel],input[type=datetime-local],select,textarea{background:var(--card);border:1.5px solid var(--field);color:var(--ink);border-radius:8px}
+input::placeholder,textarea::placeholder{color:var(--muted);opacity:1}
+input:focus,select:focus,textarea:focus{outline:3px solid var(--brand);outline-offset:1px;border-color:var(--brand)}
+input.tom{border-color:var(--warn);background:var(--warn-2)}
+.chip{border:1.5px solid var(--field);background:var(--card);color:var(--ink)}
+.chip.on,.sg button.on{background:var(--brand);border-color:var(--brand);color:var(--on-brand)}
+.chip.x{background:var(--card)}
+.seg{background:var(--grey-2)}
+.seg button{color:var(--muted)}
+.seg button.on{background:var(--card);color:var(--ink);box-shadow:0 0 0 1.5px var(--field)}
+.sg{background:var(--grey-2)}
+.sg button{color:var(--muted)}
+.rad .tid{font-family:var(--font);font-variant-numeric:tabular-nums;font-weight:700;color:var(--brand-ink);font-size:15px}
+.rad .sub,.sub{color:var(--muted)}
+.pil{color:var(--muted)}
+button.rad:hover,tr.item:hover td{background:var(--hover)}
+.lines td,.lines th{border-bottom-color:var(--line)}
+.lines td.right,.lonnkv>div:nth-child(even),.mverdi,.sumkort .stortall,.lonnrad strong,.kv .tall-v{font-variant-numeric:tabular-nums}
+.dyr{border:1.5px dashed var(--field);background:var(--card)}
+.dyr.aapen{border:2px solid var(--brand);background:var(--card)}
+.medrad,.picker .list,pre.out,.gbtn,.kd,.avtaletekst{background:var(--card)}
+.medrad{border-color:var(--line)}
+.picker .list{border-color:var(--line);box-shadow:0 8px 24px rgba(0,0,0,.18)}
+.picker .opt:hover{background:var(--brand-2)}
+.lock{background:var(--grey-2);color:var(--muted)}
+.banner{background:var(--warn-2);color:var(--warn)}
+.banner.info{background:var(--brand-2);color:var(--brand-ink)}
+.toast{background:var(--ink);color:var(--bg);font-weight:600}
+.modal-bg{background:rgba(5,10,25,.55)}
+.modal{background:var(--card);color:var(--ink)}
+.valgt{border-color:var(--brand);background:var(--brand-2)}
+.choice{border-color:var(--line)}
+.choice.on{border-color:var(--brand);background:var(--brand-2)}
+.dyrkort .endre{color:var(--link)}
+.tidl{color:var(--brand-ink)}
+.neste{border:2px solid var(--brand);box-shadow:none}
+.neste .lbl{color:var(--brand-ink)!important}
+.gj{border-color:var(--line)}
+.tall{background:var(--warn);color:var(--on-warn)}
+.varsel,.sub.varsel,.mverdi.varsel{color:var(--warn)}
+.initialer,.login-logo{background:var(--brand);color:var(--on-brand)}
+.login-logo{background:none;width:auto;height:auto}
+.login-logo svg{width:76px;height:76px}
+.mrad .mi{background:var(--brand-2);color:var(--brand-ink)}
+.mdtabell th{background:var(--grey-2)}
+.faq summary::after{border-color:var(--muted)}
+.ikon-ok{color:var(--ok)} .ikon-varsel{color:var(--warn)}
+.gjlinje{background:var(--warn-2)}
+.fakt .okt{background:var(--grey-2)}
+.kd{border:1px solid transparent}
+.kd.vakt{background:var(--warn-2)}
+.kd.idag span{color:var(--brand-ink);font-weight:800}
+.kd.valgt{border-color:var(--brand);box-shadow:0 0 0 1px var(--brand) inset}
+.kd i,.kleg.n{background:var(--brand);color:var(--on-brand);font-family:var(--num)}
+.kleg.vakt{background:var(--warn-2);border-color:var(--warn)}
+.sumkort .stortall{font-weight:800;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.lonnrad.hoved strong{color:var(--brand-ink)}
+
+/* ---- Status: tekst med en liten form, aldri farge alene ---- */
+.pill{background:none!important;padding:0;border-radius:0;font-size:13.5px;font-weight:700;display:inline-flex;align-items:center;gap:6px;white-space:nowrap;color:var(--muted)}
+.pill::before{content:'';width:10px;height:10px;box-sizing:border-box;border:2px solid currentColor;border-radius:50%;flex:none}
+.s-bestilt{color:var(--brand-ink)}
+.s-pabegynt{color:var(--warn)}
+.s-pabegynt::before{background:linear-gradient(90deg,currentColor 50%,transparent 50%)}
+.s-utsatt{color:var(--warn)}
+.s-utsatt::before{border-radius:1px;transform:rotate(45deg);width:9px;height:9px}
+.s-fullfort{color:var(--ok)}
+.s-fullfort::before{background:currentColor}
+.s-avlyst{color:var(--muted)}
+.s-avlyst::before{border:0;border-radius:1px;height:2.5px;background:currentColor}
+.s-fakturert{color:var(--brand-ink)}
+.s-fakturert::before{border-radius:2px;background:currentColor}
+/* Nøytrale merkelapper: gruppe, inaktiv, rapportert */
+.merke{display:inline-flex;align-items:center;font-size:12.5px;font-weight:700;border:1.5px solid var(--field);color:var(--muted);border-radius:5px;padding:1px 7px;white-space:nowrap;background:var(--card)}
+.merke.varsel{border-color:var(--warn);color:var(--warn)}
+.merke.ok{border-color:var(--ok);color:var(--ok)}
+
+/* ---- Øremerke-brikke ---- */
+.oremerke{display:inline-flex;align-items:center;gap:5px;background:var(--tag);color:var(--tag-ink);font-family:var(--num);font-weight:600;font-size:.94em;line-height:1.25;
+  border-radius:4px 4px 11px 11px;padding:2px 8px 3px 6px;white-space:nowrap;vertical-align:middle;letter-spacing:0}
+.oremerke::before{content:'';width:7px;height:7px;border-radius:50%;background:var(--card);box-shadow:inset 0 0 0 1.5px rgba(0,0,0,.55);flex:none}
+.oremerke .gard{font-weight:500;opacity:.78}
+.chip .oremerke{font-size:13px}
+h2 .oremerke{font-size:17px;padding:3px 10px 4px 8px}
+
+/* ---- Fagikoner ---- */
+.fag{width:22px;height:22px;flex:none;vertical-align:-5px}
+.artikon{display:inline-flex;width:34px;height:34px;border-radius:9px;background:var(--brand-2);color:var(--brand-ink);align-items:center;justify-content:center;flex:none}
+.artikon svg{width:24px;height:24px}
+.dyrtittel{display:flex;align-items:center;gap:10px;min-width:0}
+
+/* ---- I dag ---- */
+.rute{display:flex;align-items:center;gap:8px}
+.dagrute{display:flex;gap:8px;margin:0 0 4px}
+.dagrute .btn{flex:1}
+
+/* ---- Kalender: sju like kolonner som alltid får plass ---- */
+.kgrid{grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.kd{min-width:0;aspect-ratio:auto;min-height:44px;font-size:15px;font-family:var(--num);font-weight:500}
+.kd span{line-height:1.2}
+.kalnav{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
+.kalnav strong{font-size:17px}
+
+/* ---- Rapport til Dyrehelseportalen: kort på smal skjerm, tabell på bred ---- */
+.dhpkort{display:block}
+.dhptabell{display:none}
+.dhprad{padding:12px 14px;display:block;width:100%;text-align:left;border:0;border-top:1px solid var(--line);background:none;color:inherit;font:inherit;cursor:pointer}
+.dhprad:first-child{border-top:0}
+.dhprad:hover{background:var(--hover)}
+.dhprad .topp{display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+.dhprad .lm{font-weight:700}
+.dhprad .mengde{font-family:var(--num);font-weight:600;white-space:nowrap}
+.dhprad .detaljer{display:flex;flex-wrap:wrap;gap:4px 10px;margin-top:4px;font-size:14px;color:var(--muted);align-items:center}
+.dhprad.rapportert{opacity:.6}
+.dhphandling{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+.dhphandling .btn{flex:1 1 200px}
+
+/* ---- Valgt rad i listen når detaljen vises ved siden av ---- */
+.rad.valgtrad,.card.kort.valgtrad{background:var(--brand-2);box-shadow:inset 4px 0 0 var(--brand)}
+.card.kort.valgtrad{border-color:var(--brand)}
+.neste.valgtrad{background:var(--card)}
+
+/* ---- Utseende-valg i Mer ---- */
+.temavalg{margin:0}
+.temavalg button{min-height:44px}
+
+/* ---- Overganger: korte, og bare når telefonen ikke er satt til redusert bevegelse ---- */
+@media (prefers-reduced-motion:no-preference){
+  .inn-fram{animation:innFram .18s ease-out}
+  .inn-bak{animation:innBak .18s ease-out}
+  .inn-fade{animation:innFade .14s ease-out}
+  @keyframes innFram{from{opacity:.25;transform:translateX(18px)}to{opacity:1;transform:none}}
+  @keyframes innBak{from{opacity:.25;transform:translateX(-18px)}to{opacity:1;transform:none}}
+  @keyframes innFade{from{opacity:.4}to{opacity:1}}
+}
+
+/* ---- Innholdet tilpasser seg plassen det får (container queries) ---- */
+.wrap,.rute-liste,.rute-detalj{container-type:inline-size}
+@container (min-width:720px){
+  .kalvis{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:20px;align-items:start}
+  .kalvis>.kal-hoyre>.dagtittel{margin-top:0}
+  .kundevis{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;align-items:start}
+  .kundevis>div>h3:first-child{margin-top:0}
+}
+@container (min-width:680px){
+  .dhpkort{display:none}
+  .dhptabell{display:block}
+}
+@container (min-width:880px){
+  .fakt{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-items:start}
+  .fakt .card{margin:0}
+}
+
+/* ---- Nettbrett og PC: navigasjon som list til venstre fra 600 px ---- */
+@media (min-width:600px){
+  body{padding-left:var(--rail)}
+  header.top{margin-left:calc(-1 * var(--rail))}
+  .top-in{max-width:none;padding-left:20px;padding-right:16px}
+  nav.tabs{top:var(--over);bottom:0;right:auto;width:var(--rail);border-top:0;border-right:1px solid var(--line);padding:12px 0 env(safe-area-inset-bottom);overflow-y:auto}
+  nav.tabs .in{flex-direction:column;max-width:none;align-items:stretch;gap:2px}
+  nav.tabs button{flex:none;min-height:68px;padding:6px 4px;font-size:12.5px}
+  nav.tabs button.tabny{order:-1;margin:0 0 14px;min-height:64px}
+  .tabny span{margin-top:0;width:56px;height:56px}
+  body.besok nav.tabs{display:block}
+  .wrap{padding:0 24px 48px}
+  .handling{left:var(--rail)}
+  .toast{left:calc(50% + var(--rail) / 2);bottom:24px}
+  body.bred .wrap{max-width:1180px}
+  body.besok .wrap:not(.to){padding-bottom:110px}
+}
+
+/* ---- Liste og detalj side om side fra 960 px (nettbrett liggende, Mac og PC) ---- */
+@media (min-width:960px){
+  .wrap.to{max-width:none;margin:0;padding:0;display:grid;grid-template-columns:minmax(340px,400px) minmax(0,1fr);height:calc(100vh - var(--over));height:calc(100dvh - var(--over))}
+  .wrap.to>.rute-liste,.wrap.to>.rute-detalj{overflow-y:auto;overscroll-behavior:contain;padding:0 20px 32px;min-width:0}
+  .wrap.to>.rute-liste{border-right:1px solid var(--line)}
+  .wrap.to>.rute-detalj{padding:0 28px 0;display:flex;flex-direction:column}
+  .wrap.to>.rute-detalj>.detaljinn{max-width:880px;width:100%;margin:0 auto;flex:1 0 auto;padding:20px 0 32px}
+  .wrap.to>.rute-detalj .tilbake.lukk{display:none}
+  .wrap.to .handling{position:sticky;bottom:0;left:auto;right:auto;margin:0 -28px;padding:12px 28px;box-shadow:0 -1px 0 var(--line)}
+  .wrap.to .handling .in{max-width:880px}
+}
+@media print{.lagre,#syncbar{display:none!important}body{padding-left:0}.wrap.to{display:block;height:auto}.rute-liste{display:none}}
 </style>
 </head>
 <body>
 <header class="top"><div class="top-in">
-  <span class="logo">Vet-oppdrag</span><span class="beta" id="beta">Test</span>
-  <div class="role" id="role"></div>
+  <span class="logo"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M11 2h10a3 3 0 0 1 3 3v4h1.5A3.5 3.5 0 0 1 29 12.5V25a5 5 0 0 1-5 5H8a5 5 0 0 1-5-5V12.5A3.5 3.5 0 0 1 6.5 9H8V5a3 3 0 0 1 3-3z" fill="#FFC61A" stroke="#111111" stroke-width="1.6"/><circle cx="16" cy="6.2" r="2" fill="#FFFFFF" stroke="#111111" stroke-width="1.4"/><path d="M10 14.5l6 10 6-10" fill="none" stroke="#111111" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round"/></svg><span>Vet-oppdrag</span></span><span class="beta" id="beta">Test</span>
+  <button class="lagre" id="lagre" type="button" onclick="visLagreStatus()" aria-label="Lagrestatus" style="display:none"></button>
 </div></header>
 <div id="syncbar"></div>
 <main class="wrap" id="main"></main>
 <div class="login" id="login" style="display:none"><div class="login-card">
-  <div class="login-logo">V</div>
+  <div class="login-logo"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M11 2h10a3 3 0 0 1 3 3v4h1.5A3.5 3.5 0 0 1 29 12.5V25a5 5 0 0 1-5 5H8a5 5 0 0 1-5-5V12.5A3.5 3.5 0 0 1 6.5 9H8V5a3 3 0 0 1 3-3z" fill="#FFC61A" stroke="#111111" stroke-width="1.6"/><circle cx="16" cy="6.2" r="2" fill="#FFFFFF" stroke="#111111" stroke-width="1.4"/><path d="M10 14.5l6 10 6-10" fill="none" stroke="#111111" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round"/></svg></div>
   <h1>Vet-oppdrag</h1>
   <div class="muted" style="margin-bottom:18px">Oppdrag, journal og fakturagrunnlag</div>
   <div id="login-body" style="text-align:left"></div>
@@ -438,7 +702,7 @@ const statusKey = o => o.fakturert ? 'fakturert' : o.status;
 const flyttRetning = o => { if(!o.opprinnelig) return ''; const ny=o.dato+' '+(o.tid||'12:00'), gml=o.opprinnelig.length<=10?o.opprinnelig+' 12:00':o.opprinnelig; return ny>gml?'Utsatt':ny<gml?'Fremskyndet':''; };
 const pill = o => { if(pabegynt(o)) return '<span class="pill s-pabegynt">Påbegynt</span>'; const k=statusKey(o); let t=STATUS[k]; if(o.status==='flyttet') t=flyttRetning(o)||'Flyttet'; if(o.status==='avlyst' && !o.fakturert && o.fakturer) t+=' · faktureres'; return `<span class="pill s-${k==='flyttet'?'utsatt':k}">${t}</span>`; };
 const harMed = o => alleMedLinjer(o).length>0;
-const dhpPill = o => (isMia() && !apen(o) && harMed(o)) ? (o.dhpTs ? `<span class="pill s-fullfort" title="Rapportert ${fmtTs(o.dhpTs)}">DHP ✓</span>` : `<span class="pill s-utsatt">Ikke rapportert DHP</span>`) : '';
+const dhpPill = o => (isMia() && !apen(o) && harMed(o)) ? (o.dhpTs ? `<span class="merke ok" title="Rapportert til Dyrehelseportalen ${fmtTs(o.dhpTs)}">Rapportert</span>` : `<span class="merke varsel">Ikke rapportert</span>`) : '';
 const fakturerbar = o => !o.fakturert && (o.status==='fullfort' || (o.status==='avlyst' && o.fakturer));
 const apen = o => o.status==='bestilt' || o.status==='utsatt' || o.status==='flyttet';
 // Påbegynt: åpent besøk der noe allerede er registrert. Alt lagres fortløpende, så besøket kan fullføres senere.
@@ -537,19 +801,41 @@ const IK = {
   nav:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 11l18-8-8 18-2-8z"/></svg>',
   mer:'<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>',
   pil:'<svg class="pil" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>',
-  ok:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#2f6b3a" stroke-width="2.4" aria-hidden="true" style="flex:none"><path d="M5 12l5 5 9-10"/></svg>',
-  varsel:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#a4541d" stroke-width="2.4" aria-hidden="true" style="flex:none"><path d="M12 4l9 16H3z"/><path d="M12 10v4M12 17v.5"/></svg>',
+  ok:'<svg class="ikon-ok" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true" style="flex:none"><path d="M5 12l5 5 9-10"/></svg>',
+  varsel:'<svg class="ikon-varsel" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true" style="flex:none"><path d="M12 4l9 16H3z"/><path d="M12 10v4M12 17v.5"/></svg>',
   pluss:'<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2.4" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>'
 };
 const ICON = {
-  idag:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 11l8-7 8 7v9H4z"/><path d="M10 20v-5h4v5"/></svg>',
+  idag:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 18.5h19"/><path d="M6.5 18.5a5.5 5.5 0 0 1 11 0"/><path d="M12 4.5v3M5 8l2 2M19 8l-2 2M2.5 14h2M19.5 14h2"/><path d="M8 21.5h8"/></svg>',
   oppdrag:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg>',
   kalender:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3.5" y="5" width="17" height="15.5" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>',
-  kunder:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.6-3.6 3.3-5.5 6.5-5.5s5.9 1.9 6.5 5.5"/><path d="M16 4.5a3.5 3.5 0 010 7M18 14.8c2 .7 3.2 2.4 3.5 5.2"/></svg>',
+  kunder:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 21V10l9-6.5 9 6.5v11"/><path d="M1.5 21h21"/><path d="M8.5 21v-6.5h7V21"/><path d="M8.5 14.5l7 6.5M15.5 14.5l-7 6.5"/><path d="M10 10h4"/></svg>',
   meny:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 7h16M4 12h16M4 17h16"/></svg>',
   eksport:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/></svg>',
   lonn:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18"/><path d="M15.5 14.5h2.5"/></svg>'
 };
+// Egne fagikoner. Vanlige ting (søk, tilbake, innstillinger) beholder standardikoner.
+const SV = (inn, ekstra) => `<svg class="fag" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"${ekstra||''}>${inn}</svg>`;
+const FAG = {
+  gard: ICON.kunder.replace('aria-hidden="true"','class="fag" aria-hidden="true"'),
+  oremerke: SV('<path d="M9 3h6a2 2 0 0 1 2 2v2.5h1a2.5 2.5 0 0 1 2.5 2.5v8.5A3.5 3.5 0 0 1 17 22H7a3.5 3.5 0 0 1-3.5-3.5V10A2.5 2.5 0 0 1 6 7.5h1V5a2 2 0 0 1 2-2z"/><circle cx="12" cy="6" r="1.3"/><path d="M8 14h8M8 17.5h5"/>'),
+  sproyte: SV('<g transform="rotate(-45 12 12)"><path d="M1.5 12H5"/><rect x="5" y="9" width="11" height="6" rx="1"/><path d="M16 12h4M20 8.5v7M8.5 9v2.5M11.5 9v2.5"/></g>'),
+  journal: SV('<path d="M5 4.5A1.5 1.5 0 0 1 6.5 3H19v15H6.5A1.5 1.5 0 0 0 5 19.5z"/><path d="M5 19.5A1.5 1.5 0 0 0 6.5 21H19v-3"/><path d="M9 7.5h6M9 11h6"/>'),
+  rute: SV('<circle cx="6" cy="18.5" r="2.2"/><circle cx="18" cy="5.5" r="2.2"/><path d="M8.2 18.5H15a3.2 3.2 0 0 0 0-6.4H9a3.2 3.2 0 0 1 0-6.4h6.8"/>'),
+  storfe: SV('<path d="M3.5 5c1 2.6 3 3.5 5 3.5h7c2 0 4-.9 5-3.5"/><path d="M8 8.5 5.8 11c-.6.8 0 2 1.3 2H8v3.5c0 2.6 1.8 4.5 4 4.5s4-1.9 4-4.5V13h.9c1.3 0 1.9-1.2 1.3-2L16 8.5"/><path d="M10 17.5h.01M14 17.5h.01" stroke-width="2.4"/>'),
+  sau: SV('<path d="M7.6 9.2a2.1 2.1 0 0 1 .6-3.9 2.5 2.5 0 0 1 3.8-1.8 2.5 2.5 0 0 1 3.8 1.8 2.1 2.1 0 0 1 .6 3.9"/><path d="M8.6 9.2h6.8l-.8 7.6c-.2 2.1-1.3 3.7-2.6 3.7s-2.4-1.6-2.6-3.7z"/><path d="M8.7 10.4 4.6 13M15.3 10.4l4.1 2.6"/><path d="M10.6 13.4h.01M13.4 13.4h.01" stroke-width="2.4"/>'),
+  geit: SV('<path d="M9.4 8.2C7.6 6.6 7.4 4 9.2 2.6M14.6 8.2c1.8-1.6 2-4.2.2-5.6"/><path d="M8.8 8.4h6.4l-.8 7.6c-.3 1.9-1.2 3.2-2.4 3.2s-2.1-1.3-2.4-3.2z"/><path d="M8.9 9.8 4.6 9M15.1 9.8l4.3-.8"/><path d="M10.8 19.2 12 22l1.2-2.8"/><path d="M10.6 12.8h.01M13.4 12.8h.01" stroke-width="2.4"/>'),
+  gris: SV('<path d="M6.3 7.4 4.8 3.6l4.4 2"/><path d="M17.7 7.4l1.5-3.8-4.4 2"/><circle cx="12" cy="13" r="7.5"/><ellipse cx="12" cy="15.2" rx="3.2" ry="2.3"/><path d="M11 15.2h.01M13 15.2h.01M9 11h.01M15 11h.01" stroke-width="2.4"/>'),
+  pote: SV('<circle cx="6.5" cy="10.5" r="1.8"/><circle cx="10" cy="6.5" r="1.8"/><circle cx="14" cy="6.5" r="1.8"/><circle cx="17.5" cy="10.5" r="1.8"/><path d="M12 12c-2.6 0-5 3.6-5 5.6 0 1.5 1.2 2.4 2.7 2.4 1 0 1.6-.5 2.3-.5s1.3.5 2.3.5c1.5 0 2.7-.9 2.7-2.4 0-2-2.4-5.6-5-5.6z"/>')
+};
+const ART_IKON = {Storfe:'storfe', Sau:'sau', Geit:'geit', Gris:'gris'};
+const artIkon = art => `<span class="artikon" aria-hidden="true">${FAG[ART_IKON[art]||'pote']}</span>`;
+// Øremerke som gul brikke. Gårdsprefikset («NO 12345») står svakere enn dyrets nummer.
+function merke(id){
+  const t=String(id||'').trim(); if(!t) return '';
+  const m=t.match(/^([A-Za-z]{2}\s*\d{2,6})\s+(.+)$/);
+  return `<span class="oremerke">${m?`<span class="gard">${esc(m[1])}</span> ${esc(m[2])}`:esc(t)}</span>`;
+}
 const faner = () => isMia()
   ? [['idag','I dag'],['kalender','Kalender'],['ny','Ny bestilling'],['kunder','Kunder'],['meny','Mer']]
   : [['eksport','Fakturering'],['lonn','Lønn'],['oppdrag','Oppdrag'],['kunder','Kunder'],['meny','Mer']];
@@ -564,36 +850,86 @@ function aktivFane(){
   if(['dhp','maler','mal','varer','medisiner','kopi','avtale','hjelp','om'].includes(v)) return 'meny';
   return v;
 }
+// Rollen vises i Mer. Testbrukere bytter visning der.
 function renderFrame(){
   const bt=document.getElementById('beta'); if(bt) bt.style.display = ME.medlem && !ME.medlem.live ? '' : 'none';
-  const r=document.getElementById('role');
-  r.innerHTML = ME.medlem && ME.medlem.testbruker
-    ? `<button class="${isMia()?'on':''}" onclick="setRole('mia')">Veterinær</button><button class="${!isMia()?'on':''}" onclick="setRole('erik')">Fakturering</button>`
-    : `<span class="small muted" style="padding:5px 10px">${isMia()?'Veterinær':'Fakturering'}</span>`;
   const a=aktivFane();
   document.getElementById('tabs').innerHTML = faner().map(([k,t])=> k==='ny'
-    ? (kanSkrive() ? `<button class="tabny" onclick="nyBestilling()" aria-label="Ny bestilling"><span>${IK.pluss}</span></button>` : '')
-    : `<button class="${a===k?'on':''}" onclick="go('${k}')"${a===k?' aria-current="page"':''}>${ICON[k]}${t}</button>`).join('');
+    ? (kanSkrive() ? `<button class="tabny" onclick="nyBestilling()" aria-label="Ny bestilling" title="Ny bestilling"><span>${IK.pluss}</span></button>` : '')
+    : `<button class="${a===k?'on':''}" onclick="go('${k}')"${a===k?' aria-current="page"':''}>${ICON[k]}<span>${t}</span></button>`).join('');
 }
 function setRole(r){ lagreNa(); UI.role=r; UI.view = r==='mia' ? 'idag' : 'eksport'; UI.current=null; UI.retur=null; render(); toast(r==='mia'?'Visning: veterinær':'Visning: fakturering (bare i test)'); }
-function go(v, fra){ lagreNa(); UI.view=v; UI.current=null; UI.dyrApen=null; UI.retur=fra||null; render(); window.scrollTo(0,0); }
+function go(v, fra){ lagreNa(); UI.view=v; UI.current=null; UI.dyrApen=null; UI.retur=fra||null; OVERGANG='inn-fade'; render(); window.scrollTo(0,0); }
 const FRA_NAVN = {idag:'I dag', kunde:'Kunden', kunder:'Kunder', kalender:'Kalender', sok:'Søk', eksport:'Fakturering', lonn:'Lønnsberegning', dhp:'Rapport', meny:'Mer', hjelp:'Hjelp', om:'Om', maler:'Maler', kopi:'Sikkerhetskopi', avtale:'Avtale'};
 const fraNavn = v => v==='oppdrag' ? (isMia()?'Alle oppdrag':'Oppdrag') : (FRA_NAVN[v]||'Tilbake');
 const tilbakeKnapp = std => { const v=UI.retur||std; return `<div class="noprint tilbake"><button class="linkbtn" onclick="go('${v}')">← ${fraNavn(v)}</button></div>`; };
 const VIEWS = {};
+// Nettbrett liggende, Mac og PC: listen og oppdraget side om side fra 960 px
+const MQ_TO = window.matchMedia ? matchMedia('(min-width: 960px)') : {matches:false};
+const toRuter = () => !!MQ_TO.matches;
+const LISTE_VISNINGER = ['idag','oppdrag','kalender','kunde','sok','kunder','eksport','dhp'];
+const BRED_VISNINGER = ['eksport','kalender','kunde','dhp'];
+let RUTE = {liste:null, detalj:null};
+let OVERGANG = '';
+function nesteIdag(){ const l=S.oppdrag.filter(o=>apen(o) && o.dato===TODAY).sort(tidSort); return l.find(pabegynt) || l[0] || null; }
+const valgtKl = o => (toRuter() && UI.view==='detalj' && o.id===UI.current) ? ' valgtrad' : '';
 function render(){
   if(!ME.medlem) return;
   if(!isMia() && ['maler','mal','medisiner','dhp','idag'].includes(UI.view)) UI.view='eksport';
+  // På bred skjerm vises neste besøk til høyre med en gang
+  if(toRuter() && isMia() && UI.view==='idag'){ const n=nesteIdag(); if(n){ UI.view='detalj'; UI.current=n.id; UI.fra='idag'; UI.fane='info'; UI.dyrApen=null; UI.prisApen=null; } }
   renderFrame(); renderSync();
   const main=document.getElementById('main');
-  main.innerHTML = (VIEWS[UI.view]||VIEWS.idag)();
-  document.body.classList.toggle('bred', UI.view==='eksport');
   const gml=document.getElementById('handling'); if(gml) gml.remove();
   const o = UI.view==='detalj' ? cur() : null;
   const besok = !!(o && isMia() && kanSkrive() && apen(o) && !o.fakturert);
+  const to = !!(o && toRuter() && LISTE_VISNINGER.includes(UI.fra||'idag'));
+  const gL=document.getElementById('rute-liste'), gD=document.getElementById('rute-detalj');
+  const lTopp=gL?gL.scrollTop:0, dTopp=gD?gD.scrollTop:0;
+  if(to){
+    const lKey=UI.fra||'idag', dKey=UI.current+'|'+UI.fane;
+    main.className='wrap to';
+    main.innerHTML=`<section class="rute-liste" id="rute-liste" aria-label="Liste">${(VIEWS[lKey]||VIEWS.oppdrag)()}</section><section class="rute-detalj" id="rute-detalj" aria-label="Oppdraget"><div class="detaljinn" id="detaljinn">${VIEWS.detalj()}</div>${besok?handlingslinje(o):''}</section>`;
+    if(RUTE.liste===lKey) document.getElementById('rute-liste').scrollTop=lTopp;
+    if(RUTE.detalj===dKey) document.getElementById('rute-detalj').scrollTop=dTopp;
+    const nyListe = RUTE.liste!==lKey;
+    RUTE={liste:lKey, detalj:dKey};
+    if(OVERGANG) animer(nyListe && OVERGANG==='inn-fade' ? main : document.getElementById('detaljinn'), OVERGANG);
+  } else {
+    RUTE={liste:null, detalj:null};
+    main.className='wrap';
+    main.innerHTML = (VIEWS[UI.view]||VIEWS.idag)();
+    if(besok) document.body.insertAdjacentHTML('beforeend', handlingslinje(o));
+    if(OVERGANG) animer(main, OVERGANG);
+  }
+  OVERGANG='';
+  document.body.classList.toggle('bred', !to && BRED_VISNINGER.includes(UI.view));
   document.body.classList.toggle('besok', besok);
-  if(besok) document.body.insertAdjacentHTML('beforeend', handlingslinje(o));
+  holdSkjermPa(besok && (UI.fane!=='info' || pabegynt(o)));
 }
+function animer(el, k){ if(!el) return; el.classList.remove('inn-fram','inn-bak','inn-fade'); void el.offsetWidth; el.classList.add(k); }
+if(MQ_TO.addEventListener) MQ_TO.addEventListener('change', ()=>{ if(ME.medlem && !erIRedigering()) render(); });
+// Skjermen holdes på under besøket, så den ikke slukker mens journalen skrives. Slippes når besøket er ferdig.
+let WAKE=null, WAKE_VIL=false, WAKE_VENT=false;
+async function holdSkjermPa(pa){
+  WAKE_VIL=!!pa;
+  if(!('wakeLock' in navigator) || WAKE_VENT) return;
+  try{
+    if(WAKE_VIL && !WAKE && document.visibilityState==='visible'){ WAKE_VENT=true; const w=await navigator.wakeLock.request('screen'); WAKE_VENT=false; if(!WAKE_VIL){ w.release(); return; } WAKE=w; w.addEventListener('release',()=>{ if(WAKE===w) WAKE=null; }); }
+    else if(!WAKE_VIL && WAKE){ const w=WAKE; WAKE=null; await w.release(); }
+  }catch(e){ WAKE_VENT=false; WAKE=null; }
+}
+document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='visible' && WAKE_VIL) holdSkjermPa(true); });
+// Lys, mørk eller som telefonen. Valget huskes på enheten.
+function lesTema(){ try{ return localStorage.getItem('vet-tema')||'auto'; }catch(e){ return 'auto'; } }
+const erMork = () => { const t=lesTema(); return t==='mork' || (t==='auto' && !!(window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches)); };
+function brukTema(){
+  const t=lesTema(), r=document.documentElement;
+  if(t==='auto') r.removeAttribute('data-tema'); else r.setAttribute('data-tema',t);
+  const m=document.getElementById('temafarge'); if(m) m.content = erMork() ? '#0F1628' : '#0B3A82';
+}
+function settTema(t){ try{ if(t==='auto') localStorage.removeItem('vet-tema'); else localStorage.setItem('vet-tema',t); }catch(e){} brukTema(); render(); }
+if(window.matchMedia) matchMedia('(prefers-color-scheme: dark)').addEventListener('change', brukTema);
 function sokRes(){ const t=document.activeElement; const id=t&&t.getAttribute('oninput'); const pos=t&&t.selectionStart;
   render(); if(id){ const el=[...document.querySelectorAll('input')].find(e=>e.getAttribute('oninput')===id); if(el){ el.focus(); try{el.setSelectionRange(pos,pos)}catch(e){} } } }
 
@@ -739,7 +1075,7 @@ const tidSort = (a,b) => (a.tid||'99').localeCompare(b.tid||'99');
 function radOppdrag(o, visDato){
   const k=kunde(o.kundenr);
   const under = visDato ? esc(oNr(o))+(isMia()&&o.henvendelse?' · '+esc(o.henvendelse):'') : (isMia()?esc(o.henvendelse||''):esc(oNr(o)));
-  return `<button class="rad" onclick="apne('${o.id}')"><span class="tid">${visDato?esc(fmtKort(o.dato)):esc(o.tid||'–')}</span><span class="grow"><strong class="blk">${esc(k.navn)}</strong><span class="sub">${under}</span></span>${(pabegynt(o)||o.status!=='bestilt')?pill(o):''}${IK.pil}</button>`;
+  return `<button class="rad${valgtKl(o)}" onclick="apne('${o.id}')"${valgtKl(o)?' aria-current="true"':''}><span class="tid">${visDato?esc(fmtKort(o.dato)):esc(o.tid||'–')}</span><span class="grow"><strong class="blk">${esc(k.navn)}</strong><span class="sub">${under}</span></span>${(pabegynt(o)||o.status!=='bestilt')?pill(o):''}${IK.pil}</button>`;
 }
 VIEWS.idag = () => {
   const open=S.oppdrag.filter(apen);
@@ -747,20 +1083,41 @@ VIEWS.idag = () => {
   const neste=idag.find(pabegynt) || idag[0], resten=idag.filter(o=>o!==neste);
   const g=gjoremal(), v=vaktNa(), ferdige=S.oppdrag.filter(o=>o.dato===TODAY && !apen(o)).length;
   let h=`<h1 style="margin-bottom:0">I dag</h1><div class="small muted" style="margin-bottom:12px">${esc(stor(fmtDag(TODAY)))} · ${v?'På vakt til '+esc(fmtKort(iso(new Date(v.til))))+' kl. '+fmtKl(v.til):'Ikke på vakt'}</div>`;
-  if(g.length) h+=`<section class="card gj list0"><div class="row between gjhode"><h2 class="lbl">Gjøremål</h2><span class="tall">${g.length}</span></div>${g.map(x=>`<button class="rad" onclick="${x.gjor}"><span class="grow"><strong class="blk">${esc(x.tittel)}</strong><span class="sub${x.varsel?' varsel':''}">${esc(x.under)}</span></span>${IK.pil}</button>`).join('')}</section>`;
+  if(g.length) h+=`<section class="card gj list0"><div class="row between gjhode"><h2 class="lbl" style="color:var(--ink);font-size:16px">Gjøremål</h2><span class="tall">${g.length}</span></div>${g.map(x=>`<button class="rad" onclick="${x.gjor}"><span class="grow"><strong class="blk">${esc(x.tittel)}</strong><span class="sub${x.varsel?' varsel':''}">${esc(x.under)}</span></span>${IK.pil}</button>`).join('')}</section>`;
   if(neste){
     const k=kunde(neste.kundenr), p=pabegynt(neste);
-    h+=`<section class="card neste"><p class="lbl" style="color:var(--brand)">${p?'Pågår':'Neste'}${neste.tid?' · kl. '+esc(neste.tid):''}</p><h2>${esc(k.navn)}</h2>
+    h+=`<section class="card neste${valgtKl(neste)}"><p class="lbl">${p?'Pågår':'Neste'}${neste.tid?' · kl. '+esc(neste.tid):''}</p><h2>${esc(k.navn)}</h2>
       <div>${esc(neste.henvendelse||'')}</div><div class="small muted" style="margin-top:4px">${esc(adresseTekst(k))}${k.kontakt?' · '+esc(k.kontakt):''}</div>
       <div class="row" style="gap:8px;margin-top:12px">${kontaktKnapper(k)}</div>
       <button class="btn primary stor" style="width:100%;margin-top:8px" onclick="startBesok('${neste.id}')">${p?'Fortsett besøket':'Start besøk'}</button>
-      <button class="btn ghost" style="width:100%;margin-top:4px" onclick="apne('${neste.id}')">Se oppdraget</button></section>`;
+      ${valgtKl(neste)?'':`<button class="btn ghost" style="width:100%;margin-top:4px" onclick="apne('${neste.id}')">Se oppdraget</button>`}</section>`;
   } else h+=`<div class="empty">${ferdige?`Alle dagens besøk er avsluttet (${ferdige}).`:'Ingen besøk i dag.'}${kanSkrive()?' Trykk på pluss-knappen når telefonen ringer.':''}</div>`;
+  h+=dagensRute(idag);
   if(resten.length) h+=`<h3>Senere i dag</h3><div class="card list0">${resten.map(o=>radOppdrag(o)).join('')}</div>`;
   if(imorgen.length) h+=`<h3>I morgen</h3><div class="card list0">${imorgen.map(o=>radOppdrag(o)).join('')}</div>`;
   h+=`<button class="btn" style="width:100%;margin-top:16px" onclick="go('oppdrag','idag')">Alle oppdrag</button>`;
   return h+'<div style="height:40px"></div>';
 };
+// Kjør dagens rute: dagens gårder i én veibeskrivelse i Google Maps, fra der du står.
+// Google Maps godtar tre mellomstopp når lenken åpnes på mobil, så det blir fire gårder per lenke.
+const RUTE_PER_LENKE = 4;
+function ruteStopp(idag){ return idag.filter(o=>!pabegynt(o)).map(o=>({o, k:kunde(o.kundenr)})).filter(x=>adresseTekst(x.k)); }
+const ruteLenke = l => { const a=l.map(x=>encodeURIComponent(adresseTekst(x.k))), mal=a.pop();
+  return 'https://www.google.com/maps/dir/?api=1&destination='+mal+(a.length?'&waypoints='+a.join('%7C'):'')+'&travelmode=driving'; };
+function dagensRute(idag){
+  const st=ruteStopp(idag); if(st.length<2) return '';
+  const n=st.length, enLenke=n<=RUTE_PER_LENKE;
+  return `<div class="dagrute">${enLenke
+    ? `<a class="btn" href="${ruteLenke(st)}" target="_blank" rel="noopener">${FAG.rute}Kjør dagens rute · ${n} gårder</a>`
+    : `<button class="btn" onclick="visDagensRute()">${FAG.rute}Kjør dagens rute · ${n} gårder</button>`}</div>`;
+}
+function visDagensRute(){
+  const l=S.oppdrag.filter(o=>apen(o) && o.dato===TODAY).sort(tidSort), st=ruteStopp(l), deler=[];
+  for(let i=0;i<st.length;i+=RUTE_PER_LENKE) deler.push(st.slice(i,i+RUTE_PER_LENKE));
+  modal(`<h2>Kjør dagens rute</h2><p class="small muted">Google Maps tar fire gårder om gangen. Start med den første delen, og åpne neste når du er ferdig.</p>
+    <div style="display:flex;flex-direction:column;gap:8px">${deler.map((d,i)=>`<a class="btn${i===0?' primary':''}" style="justify-content:flex-start;text-align:left" href="${ruteLenke(d)}" target="_blank" rel="noopener" onclick="closeModal()">${FAG.rute}<span>Del ${i+1}: ${d.map(x=>esc(x.k.navn)).join(', ')}</span></a>`).join('')}
+    <button class="btn ghost" onclick="closeModal()">Lukk</button></div>`);
+}
 function startBesok(id){
   const o=S.oppdrag.find(x=>x.id===id); if(!o) return;
   if(kanSkrive() && apen(o) && !o.fakturert && !(o.linjer||[]).length){ standardTjenester(o); save(); }
@@ -770,7 +1127,7 @@ function startBesok(id){
 // ================= Alle oppdrag =================
 function oppdragKort(o){
   const k=kunde(o.kundenr);
-  return `<button class="card item kort" onclick="apne('${o.id}')">
+  return `<button class="card item kort${valgtKl(o)}" onclick="apne('${o.id}')"${valgtKl(o)?' aria-current="true"':''}>
     <span class="row between" style="gap:6px"><strong class="grow">${esc(k.navn)}</strong>${dhpPill(o)}${pill(o)}</span>
     <span class="small muted blk">${esc(oNr(o))} · ${fmtDate(o.dato)}${o.tid?' kl. '+esc(o.tid):''}${paVakt(o)?' · <span style="color:var(--warn)">vakt</span>':''}</span>
     ${isMia()&&o.henvendelse?`<span class="small blk" style="margin-top:4px">${esc(o.henvendelse)}</span>`:''}
@@ -787,15 +1144,15 @@ VIEWS.oppdrag = () => {
     let any=false;
     for(const [t,f] of [['Fra tidligere dager',o=>o.dato<TODAY],['I dag',o=>o.dato===TODAY],['Kommende',o=>o.dato>TODAY]]){
       const l=open.filter(f); if(!l.length) continue; any=true; h+=`<h3>${t}</h3>`+l.map(oppdragKort).join(''); }
-    if(!any) h+=`<div class="empty">Ingen åpne oppdrag.</div>`;
+    if(!any) h+=`<div class="empty">Ingen åpne oppdrag.${kanSkrive()?' Trykk på pluss-knappen for å legge inn en bestilling.':''}</div>`;
   } else {
     const done=S.oppdrag.filter(o=>!apen(o)).sort((a,b)=>b.dato.localeCompare(a.dato));
     h+= done.length ? done.map(oppdragKort).join('') : '<div class="empty">Ingen avsluttede oppdrag ennå.</div>';
   }
   return h+'<div style="height:40px"></div>';
 };
-function apne(id, fane){ lagreNa(); if(UI.view!=='detalj') UI.fra=UI.view; UI.current=id; UI.view='detalj'; UI.fane=fane||'info'; UI.dyrApen=null; UI.prisApen=null; render(); window.scrollTo(0,0); }
-function tilbake(){ lagreNa(); UI.view=UI.fra||(isMia()?'idag':'oppdrag'); UI.current=null; UI.dyrApen=null; render(); window.scrollTo(0,0); }
+function apne(id, fane){ lagreNa(); if(UI.view!=='detalj') UI.fra=UI.view; UI.current=id; UI.view='detalj'; UI.fane=fane||'info'; UI.dyrApen=null; UI.prisApen=null; OVERGANG='inn-fram'; render(); window.scrollTo(0,0); }
+function tilbake(){ lagreNa(); UI.view=UI.fra||(isMia()?'idag':'oppdrag'); UI.current=null; UI.dyrApen=null; OVERGANG='inn-bak'; render(); window.scrollTo(0,0); }
 
 // ================= Ny bestilling =================
 function sisteKunder(n){
@@ -850,18 +1207,18 @@ VIEWS.detalj = () => {
   const o=cur(); if(!o) return '<div class="empty">Fant ikke oppdraget.</div>';
   if(!isMia()) return detaljFakturering(o);
   const k=kunde(o.kundenr), ed=kanSkrive() && !o.fakturert && apen(o), fane=UI.fane||'info', n=(o.dyr||[]).length;
-  let h=`<div class="noprint tilbake"><button class="linkbtn" onclick="tilbake()">← ${fraNavn(UI.fra||'idag')}</button></div>
-    <div class="row between" style="gap:8px;margin-top:2px"><h1 style="margin:0" class="grow">${esc(k.navn)}</h1>${pill(o)}</div>
+  let h=`<div class="noprint tilbake lukk"><button class="linkbtn" onclick="tilbake()">← ${fraNavn(UI.fra||'idag')}</button></div>
+    <div class="row between" style="gap:8px;margin-top:2px;align-items:flex-start"><h1 style="margin:0" class="grow">${esc(k.navn)}</h1><span style="padding-top:6px">${pill(o)}</span></div>
     <div class="small muted">${esc(oNr(o))} · ${fmtDateKort(o.dato)}${o.tid?' kl. '+esc(o.tid):''} · ${paVakt(o)?'på vakt':'ikke på vakt'}</div>
     <div class="row noprint" style="gap:8px;margin:10px 0 12px">${kontaktKnapper(k)}${ed?`<button class="btn ikon" aria-label="Flere valg: flytt, ny kontroll, avlys" onclick="besokMeny()">${IK.mer}</button>`:''}</div>
     <div class="seg noprint" role="tablist">${[['info','Info'],['behandling','Behandling'+(n?' · '+n:'')],['avslutt','Avslutt']].map(([f,t])=>`<button role="tab" aria-selected="${fane===f}" class="${fane===f?'on':''}" onclick="byttFane('${f}')">${t}</button>`).join('')}</div>`;
   h += fane==='info' ? faneInfo(o,k,ed) : fane==='behandling' ? faneBehandling(o,k,ed) : faneAvslutt(o,k,ed);
   return h+'<div style="height:60px"></div>';
 };
-function byttFane(f){ lagreNa(); UI.fane=f; UI.dyrApen=null; UI.prisApen=null; render(); window.scrollTo(0,0); }
+function byttFane(f){ lagreNa(); UI.fane=f; UI.dyrApen=null; UI.prisApen=null; OVERGANG='inn-fade'; render(); window.scrollTo(0,0); const d=document.getElementById('rute-detalj'); if(d) d.scrollTop=0; }
 function handlingslinje(o){
   const f=UI.fane||'info';
-  const knapp = f==='info' ? `<button class="btn primary grow" onclick="startBesok('${o.id}')">${pabegynt(o)?'Til behandlingen':'Start behandling'}</button>`
+  const knapp = f==='info' ? `<button class="btn primary grow" onclick="startBesok('${o.id}')">${pabegynt(o)?'Fortsett besøket':'Start besøk'}</button>`
     : f==='behandling' ? `<button class="btn primary grow" onclick="byttFane('avslutt')">Videre til avslutning</button>`
     : `<button class="btn primary grow" onclick="fullforBesok()">Fullfør besøket</button>`;
   return `<div id="handling" class="handling"><div class="in">${knapp}</div></div>`;
@@ -894,18 +1251,18 @@ function faneBehandling(o,k,ed){
 function dyrKort(o,d,i){
   const meds=(d.medisiner||[]).map(m=>`${esc(m.navn)} × ${fmtTall(m.antall)}`).join(', ');
   const tittel = d.gruppe ? `${esc(d.art)} · ${d.antall?d.antall+' dyr':'<span class="varsel">antall mangler</span>'}`
-    : `${esc(d.art)}${manglerId(d)?' · <span class="varsel">øremerke mangler</span>':erTomId(d.individ)?'':` · <span class="mono">${esc(d.individ)}</span>`}`;
+    : `${esc(d.art)}${manglerId(d)?' · <span class="varsel">øremerke mangler</span>':erTomId(d.individ)?'':` ${merke(d.individ)}`}`;
   const tidl = (!d.gruppe && !erTomId(d.individ)) ? tidligereFor(o, d.individ) : '';
   return `<button class="card dyrkort" onclick="UI.dyrApen='${d.id}';render()">
-    <span class="row between" style="gap:8px"><strong class="grow">${tittel}</strong>${d.gruppe?'<span class="pill s-avlyst">Gruppe</span>':''}<span class="endre">Endre</span></span>
+    <span class="row between" style="gap:8px"><span class="dyrtittel grow">${artIkon(d.art)}<strong>${tittel}</strong></span>${d.gruppe?'<span class="merke">Gruppe</span>':''}<span class="endre">Endre</span></span>
     <span class="blk">${esc(d.diagnose)||'<span class="muted">Ingen diagnose ennå</span>'}${d.resultat?` · <strong>${esc(d.resultat)}</strong>`:''}</span>
     ${meds?`<span class="small muted blk">${meds}</span>`:''}
     ${tidl?`<span class="small tidl blk">${esc(tidl)}</span>`:''}
   </button>`;
 }
 function dyrVis(d){
-  const tittel = d.gruppe ? `${esc(d.art)} · ${d.antall?d.antall+' dyr':'antall ikke oppgitt'} (gruppe)` : `${esc(d.art)}${d.individ?' · '+esc(d.individ):''}`;
-  return `<div class="dyr"><div class="row between"><strong>${tittel}</strong>${!d.gruppe&&!erTomId(d.individ)?`<button class="linkbtn" onclick="dyrHistorikk(${js(d.individ)})">Historikk</button>`:''}</div>
+  const tittel = d.gruppe ? `${esc(d.art)} · ${d.antall?d.antall+' dyr':'antall ikke oppgitt'} (gruppe)` : `${esc(d.art)}${d.individ?' '+merke(d.individ):''}`;
+  return `<div class="dyr"><div class="row between"><span class="dyrtittel">${artIkon(d.art)}<strong>${tittel}</strong></span>${!d.gruppe&&!erTomId(d.individ)?`<button class="linkbtn" onclick="dyrHistorikk(${js(d.individ)})">Historikk</button>`:''}</div>
     <div class="kv" style="margin-top:6px"><div>Diagnose</div><div>${esc(d.diagnose)||'–'}</div>${d.resultat?`<div>Resultat</div><div>${esc(d.resultat)}</div>`:''}<div>Behandling</div><div style="white-space:pre-wrap">${esc(d.behandling)||'–'}</div>${d.notat?`<div>Notater</div><div>${esc(d.notat)}</div>`:''}
     <div>Medisiner</div><div>${(d.medisiner||[]).map(m=>`${esc(m.navn)} × ${fmtTall(m.antall)} <span class="ts">${fmtTs(m.tid)}</span>`).join('<br>')||'–'}</div></div></div>`;
 }
@@ -918,7 +1275,7 @@ function dyrRediger(o,d,i){
     <div class="grid2"><div><label class="f" for="art-${d.id}">Dyreart</label><select id="art-${d.id}" onchange="dyrSet(${i},'art',this.value);render()">${ARTER.map(a=>`<option ${d.art===a?'selected':''}>${a}</option>`).join('')}</select></div>
     <div>${d.gruppe ? `<label class="f" for="ant-${d.id}">Antall dyr</label><input type="number" id="ant-${d.id}" inputmode="numeric" min="0" value="${d.antall??''}" oninput="dyrAntall(${i},this.value)">`
       : `<label class="f" for="ind-${d.id}">${ID_ARTER.includes(d.art)?'Øremerke':'ID (valgfritt)'}</label><input type="text" id="ind-${d.id}" value="${esc(d.individ)}" oninput="dyrSetLive(${i},'individ',this.value,this)" placeholder="${ID_ARTER.includes(d.art)?'NO 12345 0001':'Navn eller chipnummer'}" autocapitalize="characters" autocomplete="off" spellcheck="false">`}</div></div>
-    ${kj.length?`<div class="row wrapf" style="gap:6px;margin-top:8px"><span class="ts" style="width:100%">Behandlet her før:</span>${kj.map(x=>`<button class="chip" onclick="velgKjent(${i},${js(x.individ)},${js(x.art)})">${esc(kortId(x.individ))} · ${esc(kortTekst(x.diagnose,18).toLowerCase())} ${esc(fmtKort(x.dato))}</button>`).join('')}</div>`:''}
+    ${kj.length?`<div class="row wrapf" style="gap:6px;margin-top:8px"><span class="ts" style="width:100%">Behandlet her før:</span>${kj.map(x=>`<button class="chip" style="gap:8px" onclick="velgKjent(${i},${js(x.individ)},${js(x.art)})">${merke(kortId(x.individ))} ${esc(kortTekst(x.diagnose,18).toLowerCase())} ${esc(fmtKort(x.dato))}</button>`).join('')}</div>`:''}
     ${opts?`<label class="f">Resultat</label><div class="sg">${opts.map(v=>`<button class="${d.resultat===v?'on':''}" onclick="settResultat(${i},${js(v)})">${esc(v)}</button>`).join('')}</div>`:''}
     <label class="f" for="dia-${d.id}">Diagnose</label><input type="text" id="dia-${d.id}" value="${esc(d.diagnose)}" oninput="dyrSetLive(${i},'diagnose',this.value)">
     <label class="f" for="beh-${d.id}">Behandling</label><textarea id="beh-${d.id}" oninput="dyrSetLive(${i},'behandling',this.value)">${esc(d.behandling)}</textarea>
@@ -964,7 +1321,7 @@ function dyrHistorikk(ind){
   lagreNa();
   const l=S.oppdrag.flatMap(o=>(o.dyr||[]).filter(d=>!d.gruppe && d.individ===ind).map(d=>({o,d}))).sort((a,b)=>b.o.dato.localeCompare(a.o.dato));
   const f=l[0];
-  modal(`<div class="row between"><h2 style="margin:0" class="mono">${esc(ind)}</h2><button class="linkbtn" onclick="closeModal()">Lukk</button></div>
+  modal(`<div class="row between"><h2 style="margin:0">${merke(ind)}</h2><button class="linkbtn" onclick="closeModal()">Lukk</button></div>
     <p class="small muted">${f?esc(f.d.art)+' · '+esc(kunde(f.o.kundenr).navn)+' · ':''}${l.length} ${l.length===1?'registrering':'registreringer'}</p>
     <div class="card list0" style="margin:0">${l.map(({o,d})=>`<button class="rad" onclick="closeModal();apne('${o.id}','behandling')"><span class="tid">${esc(fmtKort(o.dato))}</span><span class="grow"><strong class="blk">${esc(d.diagnose||'Uten diagnose')}${d.resultat?' · '+esc(d.resultat):''}</strong><span class="sub">${esc((d.medisiner||[]).map(m=>m.navn+' × '+fmtTall(m.antall)).join(', ')||kortTekst(d.behandling,70))}</span></span>${IK.pil}</button>`).join('')||'<div class="empty">Ingen registreringer.</div>'}</div>`);
 }
@@ -986,7 +1343,7 @@ function faneAvslutt(o,k,ed){
     return `<div class="rad linje"><span class="grow"><strong class="blk">${esc(l.navn)}</strong><span class="sub">${pris} · sum <span id="ls-${i}">${kr(l.antall*l.pris)} kr</span></span></span>
       <label class="antall"><input type="number" min="0" step="any" inputmode="decimal" value="${l.antall}" class="${+l.antall>0?'':'tom'}" oninput="linjeSetLive(${i},this.value)" aria-label="Antall ${esc(l.navn)}"><span class="ts">${esc(enh||'stk')}</span></label>
       <button class="x" onclick="fjernLinje(${i})" aria-label="Fjern ${esc(l.navn)}">×</button></div>`; }).join('');
-  if(kjFeil(o)) h+=`<div class="rad" style="background:#fdf6ef">${IK.varsel}<span class="grow small">${paVakt(o)?'Besøket er på vakt, men har vanlig kjøring.':'Besøket er ikke på vakt, men har kjøring vakt.'}</span><button class="btn sm" onclick="byttKjoring()">Bytt</button></div>`;
+  if(kjFeil(o)) h+=`<div class="rad gjlinje">${IK.varsel}<span class="grow small">${paVakt(o)?'Besøket er på vakt, men har vanlig kjøring.':'Besøket er ikke på vakt, men har kjøring vakt.'}</span><button class="btn sm" onclick="byttKjoring()">Bytt</button></div>`;
   const fav=mestBrukteVarer(4, new Set(o.linjer.map(l=>l.varenr)));
   h+=`<div class="tilleggsrad">${fav.map(v=>`<button class="chip" onclick="leggTilVare(${v.nr})">+ ${esc(v.navn)}</button>`).join('')}</div>
     <div class="picker" style="padding:8px 14px 12px"><input type="search" placeholder="Søk etter annen vare eller tjeneste" oninput="varePick(this.value)" autocomplete="off" aria-label="Søk etter vare eller tjeneste"><div id="pick-vare"></div></div></div>`;
@@ -1081,7 +1438,7 @@ function settVakt(v){ cur().vakt = v==='ja' ? true : v==='nei' ? false : null; s
 // Fakturarollen ser oppdraget uten journal
 function detaljFakturering(o){
   const k=kunde(o.kundenr);
-  return `<div class="tilbake"><button class="linkbtn" onclick="tilbake()">← ${fraNavn(UI.fra||'oppdrag')}</button></div>
+  return `<div class="tilbake lukk"><button class="linkbtn" onclick="tilbake()">← ${fraNavn(UI.fra||'oppdrag')}</button></div>
     <div class="row between wrapf" style="margin:2px 0"><h1 style="margin:0" class="grow">${esc(k.navn)}</h1>${pill(o)}</div>
     <div class="small muted" style="margin-bottom:10px">${esc(oNr(o))}</div>
     <div class="card"><div class="kv"><div>Kunde</div><div>${k.nr}${k.kontakt?' · '+esc(k.kontakt):''}</div><div>Adresse</div><div>${esc(adresseTekst(k))}</div><div>Telefon</div><div>${esc(k.tlf||'')}</div>
@@ -1258,13 +1615,13 @@ VIEWS.kalender = () => {
   const a=new Date(dag+'T00:00').getTime(), b=a+864e5;
   const vs=aktiveVakter().filter(v=>new Date(v.fra).getTime()<b && new Date(v.til).getTime()>a).sort((p,q)=>p.fra.localeCompare(q.fra));
   return `${UI.retur?tilbakeKnapp('meny'):''}<h1${UI.retur?' style="margin-top:2px"':''}>Kalender</h1>
-  <div class="card" style="padding:10px">
-    <div class="row between" style="margin-bottom:8px"><button class="btn ghost" onclick="kalMnd(-1)" aria-label="Forrige måned">‹</button><strong>${MND[m-1][0].toUpperCase()+MND[m-1].slice(1)} ${y}</strong><button class="btn ghost" onclick="kalMnd(1)" aria-label="Neste måned">›</button></div>
+  <div class="kalvis"><div class="kal-venstre"><div class="card" style="padding:10px">
+    <div class="kalnav"><button class="btn ghost ikon" onclick="kalMnd(-1)" aria-label="Forrige måned">‹</button><strong>${MND[m-1][0].toUpperCase()+MND[m-1].slice(1)} ${y}</strong><button class="btn ghost ikon" onclick="kalMnd(1)" aria-label="Neste måned">›</button></div>
     <div class="kgrid">${['ma','ti','on','to','fr','lø','sø'].map(x=>`<div class="kh">${x}</div>`).join('')}${cells}</div>
     <div class="row wrapf small muted" style="gap:14px;margin-top:8px"><span><span class="kleg vakt"></span> Vakt</span><span><span class="kleg n">2</span> Antall oppdrag</span>
       <button class="linkbtn" style="margin-left:auto" onclick="UI.kal.ym=TODAY.slice(0,7);UI.kal.dag=TODAY;render()">I dag</button></div>
-  </div>
-  <div class="row between" style="margin:16px 0 6px"><h2 style="margin:0">${fmtDate(dag)}</h2></div>
+  </div></div><div class="kal-hoyre">
+  <div class="row between dagtittel" style="margin:16px 0 6px"><h2 style="margin:0">${esc(stor(fmtDag(dag)))}</h2></div>
   <h3>Vakt</h3>
   ${vs.length?vs.map(v=>`<div class="card"><div class="row between"><span>${fmtDateKort(iso(new Date(v.fra)))} kl. ${fmtKl(v.fra)} – ${fmtDateKort(iso(new Date(v.til)))} kl. ${fmtKl(v.til)}</span>
     ${isMia()&&kanSkrive()?`<button class="btn ghost sm warn" onclick="slettVaktDialog('${v.id}')">Slett</button>`:''}</div>${v.serie?'<div class="ts">Del av en gjentakende vakt</div>':''}</div>`).join(''):'<div class="small muted" style="margin:0 2px 8px">Ingen vakt registrert denne dagen.</div>'}
@@ -1272,7 +1629,7 @@ VIEWS.kalender = () => {
   <h3>Oppdrag</h3>
   ${os.map(oppdragKort).join('')||'<div class="small muted" style="margin:0 2px 8px">Ingen oppdrag denne dagen.</div>'}
   ${isMia()&&kanSkrive()?`<button class="btn sm" onclick="nyBestilling(null,'${dag}')">+ Ny bestilling denne dagen</button>`:''}
-  <div style="height:40px"></div>`;
+  </div></div><div style="height:40px"></div>`;
 };
 function kalMnd(n){ const [y,m]=UI.kal.ym.split('-').map(Number); const d=new Date(y,m-1+n,1); UI.kal.ym=d.getFullYear()+'-'+pad(d.getMonth()+1); render(); }
 function nyVaktDialog(dag){
@@ -1347,7 +1704,7 @@ VIEWS.kunder = () => {
   const kl = q ? rangert(S.kunder, q, k=>[k.navn,k.nr,k.sted,k.kontakt,k.produsentnr,k.tlf].filter(Boolean).join(' ')) : S.kunder.slice().sort((x,y)=>x.navn.localeCompare(y.navn,'nb'));
   const dt = q.length>=3 ? dyrTreff(q) : [], ot = q.length>=3 ? S.oppdrag.filter(o=>o.nr && String(o.nr).includes(q)).slice(0,6) : [];
   const ant={}; S.oppdrag.forEach(o=>{ ant[o.kundenr]=(ant[o.kundenr]||0)+1; });
-  if(dt.length) h+=`<h3>Dyr</h3><div class="card list0">${dt.map(d=>`<button class="rad" onclick="dyrHistorikk(${js(d.individ)})"><span class="grow"><strong class="blk mono">${esc(d.individ)}</strong><span class="sub">${esc(d.art)} · ${esc(kunde(d.kundenr).navn)} · sist ${esc(fmtKort(d.dato))}</span></span>${IK.pil}</button>`).join('')}</div>`;
+  if(dt.length) h+=`<h3>Dyr</h3><div class="card list0">${dt.map(d=>`<button class="rad" onclick="dyrHistorikk(${js(d.individ)})">${artIkon(d.art)}<span class="grow"><strong class="blk">${merke(d.individ)}</strong><span class="sub">${esc(d.art)} · ${esc(kunde(d.kundenr).navn)} · sist ${esc(fmtKort(d.dato))}</span></span>${IK.pil}</button>`).join('')}</div>`;
   if(ot.length) h+=`<h3>Oppdrag</h3><div class="card list0">${ot.map(o=>radOppdrag(o,true)).join('')}</div>`;
   if(q && (dt.length||ot.length) && kl.length) h+=`<h3>Kunder</h3>`;
   if(kl.length) h+=`<div class="card list0">${kl.slice(0,q?50:5000).map(k=>`<button class="rad" onclick="visKunde(${k.nr})"><span class="grow"><strong class="blk">${esc(k.navn)}</strong><span class="sub">${k.nr}${k.sted?' · '+esc(k.sted):''}${k.kontakt?' · '+esc(k.kontakt):''}</span></span>${ant[k.nr]?`<span class="ts">${ant[k.nr]} oppdrag</span>`:''}${IK.pil}</button>`).join('')}</div>`;
@@ -1364,11 +1721,11 @@ function avansertSok(){
 function visKunde(nr){
   lagreNa();
   UI.kundeFra = UI.view==='detalj' ? {id:UI.current, fane:UI.fane, fra:UI.fra} : (UI.view==='kunder' || UI.view==='kunde' ? null : {view:UI.view});
-  UI.kunde=nr; UI.view='kunde'; UI.current=null; render(); window.scrollTo(0,0);
+  UI.kunde=nr; UI.view='kunde'; UI.current=null; OVERGANG='inn-fram'; render(); window.scrollTo(0,0);
 }
 function tilbakeFraKunde(){
   const f=UI.kundeFra; UI.kundeFra=null;
-  if(f && f.id){ UI.current=f.id; UI.fane=f.fane||'info'; UI.fra=f.fra; UI.view='detalj'; UI.dyrApen=null; render(); window.scrollTo(0,0); }
+  if(f && f.id){ UI.current=f.id; UI.fane=f.fane||'info'; UI.fra=f.fra; UI.view='detalj'; UI.dyrApen=null; OVERGANG='inn-bak'; render(); window.scrollTo(0,0); }
   else go(f && f.view || 'kunder');
 }
 VIEWS.kunde = () => {
@@ -1376,14 +1733,14 @@ VIEWS.kunde = () => {
   const dyr={}; os.forEach(o=>(o.dyr||[]).forEach(d=>{ if(d.gruppe || erTomId(d.individ)) return; const x=(dyr[d.individ]=dyr[d.individ]||{art:d.art,n:0,siste:o.dato,diagnose:d.diagnose||''}); x.n++; if(o.dato>=x.siste){ x.siste=o.dato; x.diagnose=d.diagnose||''; } }));
   const ed=isMia()&&kanSkrive(), f=UI.kundeFra;
   return `<div class="noprint tilbake"><button class="linkbtn" onclick="tilbakeFraKunde()">← ${f&&f.id?'Oppdraget':fraNavn(f&&f.view||'kunder')}</button></div>
-  <h1 style="margin-top:2px">${esc(k.navn)}</h1>
+  <h1 style="margin-top:2px">${esc(k.navn)}</h1><div class="kundevis"><div>
   <div class="row noprint" style="gap:8px;margin-bottom:10px">${kontaktKnapper(k)}</div>
   <div class="card"><div class="kv"><div>Kundenr.</div><div>${k.nr}</div>${k.kontakt?`<div>Kontakt</div><div>${esc(k.kontakt)}</div>`:''}
     <div>Adresse</div><div>${esc(adresseTekst(k))||'–'}</div><div>Telefon</div><div>${esc(k.tlf||'–')}</div>
     <div>Produsentnr.</div><div>${ed?`<input type="text" value="${esc(k.produsentnr||'')}" placeholder="Brukes i rapporten til Dyrehelseportalen" onchange="kunde(${k.nr}).produsentnr=this.value.trim();save();toast('Produsentnummeret er lagret')" style="max-width:260px" aria-label="Produsentnummer">`:esc(k.produsentnr||'–')}</div></div>
     <div class="row wrapf" style="margin-top:12px;gap:8px">${ed?`<button class="btn primary" onclick="nyBestilling(${k.nr})">+ Ny bestilling</button>`:''}${isMia()?`<button class="btn" onclick="journalUtdrag(${k.nr})">Journalutdrag</button>`:''}</div></div>
-  ${isMia()&&Object.keys(dyr).length?`<h3>Dyr med journal</h3><div class="card list0">${Object.entries(dyr).sort((a,b)=>b[1].siste.localeCompare(a[1].siste)).map(([ind,d])=>`<button class="rad" onclick="dyrHistorikk(${js(ind)})"><span class="grow"><strong class="blk mono">${esc(ind)}</strong><span class="sub">${esc(d.art)} · ${d.n} ${d.n===1?'gang':'ganger'} · sist ${esc(fmtKort(d.siste))}${d.diagnose?' · '+esc(kortTekst(d.diagnose,30).toLowerCase()):''}</span></span>${IK.pil}</button>`).join('')}</div>`:''}
-  <h3>Oppdrag</h3>${os.map(oppdragKort).join('')||'<div class="empty">Ingen oppdrag registrert.</div>'}<div style="height:40px"></div>`;
+  ${isMia()&&Object.keys(dyr).length?`<h3>Dyr med journal</h3><div class="card list0">${Object.entries(dyr).sort((a,b)=>b[1].siste.localeCompare(a[1].siste)).map(([ind,d])=>`<button class="rad" onclick="dyrHistorikk(${js(ind)})">${artIkon(d.art)}<span class="grow"><strong class="blk">${merke(ind)}</strong><span class="sub">${esc(d.art)} · ${d.n} ${d.n===1?'gang':'ganger'} · sist ${esc(fmtKort(d.siste))}${d.diagnose?' · '+esc(kortTekst(d.diagnose,30).toLowerCase()):''}</span></span>${IK.pil}</button>`).join('')}</div>`:''}
+  </div><div><h3>Oppdrag</h3>${os.map(oppdragKort).join('')||`<div class="empty">Ingen oppdrag registrert.${ed?' Trykk «Ny bestilling» for å legge inn det første.':''}</div>`}</div></div><div style="height:40px"></div>`;
 };
 function journalUtdrag(nr){
   const k=kunde(nr); const os=S.oppdrag.filter(o=>o.kundenr===nr && ((o.dyr||[]).length||(o.flokk||[]).length)).sort((a,b)=>a.dato.localeCompare(b.dato));
@@ -1419,8 +1776,8 @@ const MI = {
   oppdrag:ICON.oppdrag, kalender:ICON.kalender, faktura:ICON.eksport, lonn:ICON.lonn,
   sok:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg>',
   dhp:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V2.8h6V4"/><path d="M8.5 12.5l2.5 2.5 4.5-5"/></svg>',
-  maler:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M7 3h7l4 4v14H7z"/><path d="M14 3v4h4"/><path d="M9.5 12h6M9.5 15.5h6"/></svg>',
-  medisin:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="7" y="7.5" width="10" height="13.5" rx="2"/><path d="M8.5 3.5h7v4h-7z"/><path d="M12 11.5v6M9 14.5h6"/></svg>',
+  maler:FAG.journal,
+  medisin:FAG.sproyte,
   varer:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3.5 12.5V4h8.5l9 9-8.5 8.5z"/><circle cx="8" cy="8.5" r="1.4"/></svg>',
   kopi:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 4v11M7.5 10.5L12 15l4.5-4.5"/><path d="M4 16.5V20h16v-3.5"/></svg>',
   nokkel:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="8" cy="15.5" r="4"/><path d="M11 12.5l9-9M16.5 7l3 3M14.5 9l2 2"/></svg>',
@@ -1429,7 +1786,7 @@ const MI = {
   om:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M12 11v5.5M12 7.6v.4"/></svg>',
   loggut:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M14 4h5v16h-5"/><path d="M9.5 8l-4 4 4 4M5.5 12H15"/></svg>'
 };
-const APP_VERSJON = '29.11.2026 21.39';
+const APP_VERSJON = '30.11.2026 22.07';
 // Supportadressen står ikke i koden, som er offentlig på GitHub. Den hentes fra avtalen (Del 1, punkt 7),
 // som bare innloggede brukere kan lese. Endres adressen i en ny avtaleversjon, følger appen med.
 function supportEpost(){
@@ -1438,6 +1795,7 @@ function supportEpost(){
   return m ? m[1].replace(/\.$/,'') : '';
 }
 const HVA_NYTT = [
+  ['30.11.2026', 'Nytt utseende med nattmodus (Mer → Utseende). På nettbrett og PC vises listen og oppdraget side om side. Skjermen holdes på under besøket. «Kjør dagens rute» åpner dagens gårder i Google Maps. Øremerker vises som gule brikker, og kalenderen og rapporten til Dyrehelseportalen passer på telefonen.'],
   ['29.11.2026', 'Mer er organisert på nytt, med Hjelp og kontakt og Om Vet-oppdrag. Naviger: på Android velger du kartapp, på iPhone og PC åpnes Google Maps. Avtalen ligger under Avtale og personvern.'],
   ['29.11.2026', 'Ordrefilen og varefilen følger Duetts maler.'],
   ['28.11.2026', 'Kundene importeres fra Duett under Kunder → «Importer kunder fra fil», så kundenumrene blir de samme som i Duett.'],
@@ -1462,9 +1820,12 @@ const merGruppe = (tittel, rader) => { const r=rader.filter(Boolean); return r.l
 function profilKort(){
   const m=ME.medlem||{}, epost=(ME.user&&ME.user.email)||'', navn=m.navn||epost;
   const rolle=[isMia()?'Veterinær':'Fakturering', m.eier?'eier':''].filter(Boolean).join(' · ');
+  const st=syncStatus();
   return `<div class="card profil"><div class="row" style="gap:12px;align-items:center">
     <span class="initialer" aria-hidden="true">${esc(initialer(navn))}</span>
     <span class="grow" style="min-width:0"><strong class="blk">${esc(navn)}</strong><span class="sub">${esc(rolle)}${ME.praksis?' · '+esc(ME.praksis):''}</span><span class="sub" style="overflow-wrap:anywhere">${esc(epost)}</span></span></div>
+    ${m.testbruker?`<div class="seg" style="margin:12px 0 0" role="group" aria-label="Visning i test"><button class="${isMia()?'on':''}" onclick="setRole('mia')">Veterinær</button><button class="${!isMia()?'on':''}" onclick="setRole('erik')">Fakturering</button></div>`:''}
+    <div class="profil-sync">${lagreIkon(st)}<span>${st.txt}</span></div>
 </div>`;
 }
 VIEWS.meny = () => {
@@ -1477,6 +1838,9 @@ VIEWS.meny = () => {
     merRad("go('hjelp','meny')", MI.hjelp, 'Hjelp og kontakt'),
     avtaleRad,
     merRad("go('om','meny')", MI.om, 'Om Vet-oppdrag', {verdi:'Hva er nytt'})]);
+  const tema=lesTema();
+  const utseende = `<h3>Utseende</h3><div class="card"><div class="seg temavalg" role="group" aria-label="Utseende">${[['auto','Automatisk'],['lys','Lys'],['mork','Mørk']].map(([k,t])=>`<button class="${tema===k?'on':''}" aria-pressed="${tema===k}" onclick="settTema('${k}')">${t}</button>`).join('')}</div>
+    <div class="ts" style="margin-top:8px">Mørk blender mindre om natta, for eksempel på vakt. «Automatisk» følger innstillingen på telefonen eller PC-en. Valget huskes på denne enheten.</div></div>`;
   let h=`<h1>Mer</h1>${profilKort()}`;
   if(isMia()){
     h+=merGruppe('Oppdrag', [
@@ -1492,14 +1856,14 @@ VIEWS.meny = () => {
         merRad("go('varer','meny')", MI.varer, 'Varer og tjenester', {verdi:String(S.varer.length)})])
       + merGruppe('Data og sikkerhet', [kopiRad,
         kanSkrive() ? merRad('journalpassordDialog()', MI.nokkel, 'Journalpassord') : ''])
-      + hjelp;
+      + utseende + hjelp;
   } else {
     h+=merGruppe('Data og sikkerhet', [kopiRad])
       + merGruppe('Oppdrag', [
         merRad("go('kalender','meny')", MI.kalender, 'Kalender'),
         merRad("go('sok','meny')", MI.sok, 'Avansert søk')])
       + merGruppe('Lister', [merRad("go('varer','meny')", MI.varer, 'Varer og tjenester', {verdi:String(S.varer.length)})])
-      + hjelp;
+      + utseende + hjelp;
   }
   h+=`<div class="card list0" style="margin-top:18px"><button class="rad mrad" onclick="loggUt()"><span class="mi" aria-hidden="true">${MI.loggut}</span><span class="grow"><strong class="blk">Logg ut</strong></span></button></div>
     <div class="small muted" style="text-align:center;margin:14px 0 40px">Vet-oppdrag · versjon ${esc(APP_VERSJON)}</div>`;
@@ -1523,6 +1887,8 @@ VIEWS.hjelp = () => {
     ${vet?sp('Gjenopprettingsnøkkelen kan ha kommet på avveie','Gå til Mer → Journalpassord og lag en ny gjenopprettingsnøkkel. Den gamle slutter da å virke. Oppbevar den nye trygt, og aldri sammen med sikkerhetskopiene.'):''}
     ${sp('Jeg har fått ny telefon','Flytt autentiseringsappen til den nye telefonen først. Åpne så Vet-oppdrag og logg inn med e-post, passord og koden fra autentiseringsappen.'+(vet?' Til slutt skriver du journalpassordet.':''))}
     ${vet?sp('Hvordan legger jeg inn en ny kunde?','Legg kunden inn i Duett, og eksporter kundelisten med alle kolonner. Importer den under Kunder → «Importer kunder fra fil». Da blir kundenummeret det samme som i Duett.'):''}
+    ${vet?sp('Hvorfor slukker ikke skjermen under besøket?','Mens et besøk pågår, holder appen skjermen på, så du slipper å låse opp med skitne hender. Skjermen kan slukke igjen når besøket er fullført eller du går ut av det.'):''}
+    ${sp('Kan jeg bruke appen på nettbrett eller PC?','Ja. På nettbrett liggende og på PC vises listen til venstre og oppdraget til høyre. Logg inn på samme måte som på telefonen.')}
     ${sp('Hvordan legger jeg appen på hjemskjermen?','På iPhone: åpne appen i Safari, trykk Del-knappen og velg «Legg til på Hjem-skjerm». På Android: åpne appen i Chrome, trykk menyen og velg «Installer app» eller «Legg til på startsiden».')}
   </div><div style="height:40px"></div>`;
 };
@@ -1541,7 +1907,7 @@ VIEWS.medisiner = () => {
   return `${tilbakeKnapp('meny')}<h1 style="margin-top:2px">Medisinliste</h1>
   <p class="small muted" style="margin-top:-4px">Prisene er uten mva. Endret pris gjelder medisiner som legges til fra nå av. Medisiner som allerede er registrert, beholder prisen sin.</p>
   <div class="row" style="gap:8px;margin-bottom:10px"><input type="search" placeholder="Søk medisin" value="${esc(UI.mq)}" oninput="UI.mq=this.value;sokRes()">${ed?'<button class="btn primary" onclick="medDialog()">+ Ny</button>':''}</div>
-  <div class="card" style="padding:4px 14px"><table class="lines">${l.map(m=>`<tr class="${ed?'item':''}" ${ed?`onclick="medDialog('${m.id}')"`:''} style="${m.aktiv===false?'opacity:.5':''}"><td>${esc(m.navn)}${m.aktiv===false?' <span class="pill s-avlyst">Inaktiv</span>':''}</td><td class="right">${kr(m.pris)} kr${m.enhet?' / '+esc(m.enhet):''}</td></tr>`).join('')}</table></div>
+  <div class="card" style="padding:4px 14px;overflow-x:auto"><table class="lines">${l.map(m=>`<tr class="${ed?'item':''}" ${ed?`onclick="medDialog('${m.id}')"`:''} style="${m.aktiv===false?'opacity:.5':''}"><td>${esc(m.navn)}${m.aktiv===false?' <span class="merke">Inaktiv</span>':''}</td><td class="right">${kr(m.pris)} kr${m.enhet?' / '+esc(m.enhet):''}</td></tr>`).join('')}</table></div>
   <div style="height:40px"></div>`;
 };
 function medDialog(id){
@@ -1568,8 +1934,8 @@ VIEWS.varer = () => {
   <p class="small muted" style="margin-top:-4px">Varenumrene må være de samme som i Duett. Lag ny varefil og importer den i Duett når du har endret eller lagt til varer.</p>
   <div class="row wrapf" style="gap:8px;margin-bottom:10px"><button class="btn" onclick="lastNedVarefil()">Last ned varefil til Duett</button>${ed?'<button class="btn primary" onclick="vareDialog()">+ Ny vare</button>':''}</div>
   <input type="search" placeholder="Søk vare eller varenummer" value="${esc(UI.vq)}" oninput="UI.vq=this.value;sokRes()" style="margin-bottom:10px">
-  <div class="card" style="padding:4px 14px"><table class="lines"><tr><th>Nr.</th><th>Navn</th><th class="right">Pris</th><th class="right">Konto</th></tr>
-  ${l.map(v=>`<tr class="${ed?'item':''}" ${ed?`onclick="vareDialog(${v.nr})"`:''} style="${v.aktiv===false?'opacity:.5':''}"><td class="small">${v.nr}</td><td>${esc(v.navn)}${v.type==='Beløp'?' <span class="ts">(beløp)</span>':''}${v.aktiv===false?' <span class="pill s-avlyst">Inaktiv</span>':''}</td><td class="right">${v.pris!=null?kr(v.pris):'–'}${v.enhet?' / '+esc(v.enhet):''}</td><td class="right small">${v.konto||''}</td></tr>`).join('')}</table></div>
+  <div class="card" style="padding:4px 14px;overflow-x:auto"><table class="lines"><tr><th>Nr.</th><th>Navn</th><th class="right">Pris</th><th class="right">Konto</th></tr>
+  ${l.map(v=>`<tr class="${ed?'item':''}" ${ed?`onclick="vareDialog(${v.nr})"`:''} style="${v.aktiv===false?'opacity:.5':''}"><td class="small">${v.nr}</td><td>${esc(v.navn)}${v.type==='Beløp'?' <span class="ts">(beløp)</span>':''}${v.aktiv===false?' <span class="merke">Inaktiv</span>':''}</td><td class="right">${v.pris!=null?kr(v.pris):'–'}${v.enhet?' / '+esc(v.enhet):''}</td><td class="right small">${v.konto||''}</td></tr>`).join('')}</table></div>
   <div style="height:70px"></div>`;
 };
 function vareDialog(nr){
@@ -1667,12 +2033,12 @@ VIEWS.eksport = () => {
     const s=l.reduce((a,o)=>a+fakturaSum(o),0);
     h+=`<div class="card"><div class="row between"><strong>${esc(k.navn)} <span class="small muted">${k.nr}</span></strong><span>${kr(s)} kr</span></div>
     <table class="lines" style="margin-top:6px">${l.map(o=>{ const fl=fakturaLinjer(o), os_=fl.reduce((x,y)=>x+y.antall*y.pris,0);
-      return `<tr><td colspan="3" class="small" style="background:#faf8f3"><a href="#" onclick="apne('${o.id}');return false"><strong>${esc(oppdragTekst(o))}</strong></a>${o.fakturert?` <span class="pill s-fakturert">Fakturert${o.fakturertTs?' '+fmtNo(iso(new Date(o.fakturertTs))):''}</span>`:''}</td></tr>`+
+      return `<tr><td colspan="3" class="small okt"><a href="#" onclick="apne('${o.id}');return false"><strong>${esc(oppdragTekst(o))}</strong></a>${o.fakturert?` <span class="pill s-fakturert">Fakturert${o.fakturertTs?' '+fmtNo(iso(new Date(o.fakturertTs))):''}</span>`:''}</td></tr>`+
       fl.map(x=>`<tr><td>${esc(x.navn)}</td><td class="right small muted">${x.belop?'':x.antall+' × '+kr(x.pris)}</td><td class="right">${kr(x.antall*x.pris)}</td></tr>`).join('')+
       `<tr><td class="small muted">Sum ${esc(oNr(o).toLowerCase())}</td><td></td><td class="right small"><strong>${kr(os_)}</strong></td></tr>`; }).join('')}</table></div>`; });
   h+=`</div>`;
   if(utenNr) h+=`<div class="banner">${utenNr} oppdrag har ikke fått oppdragsnummer ennå, fordi de ikke er lagret på serveren. Vent til det står «Lagret» øverst.</div>`;
-  h+=`<div class="banner" style="background:var(--blue-2);color:var(--blue)">Sjekk at «Priser registrert som» står på netto under Firmaoppsett faktura i Duett. Kunde- og varenumrene må finnes i Duett.</div>
+  h+=`<div class="banner info">Sjekk at «Priser registrert som» står på netto under Firmaoppsett faktura i Duett. Kunde- og varenumrene må finnes i Duett.</div>
   <div class="row wrapf" style="gap:8px"><button class="btn primary" onclick="lastNedOrdrefil()" ${utenNr?'disabled':''}>Last ned ordrefil til Duett</button>
   ${ikke.length?`<button class="btn grow" onclick="merkFakturert()">Merk ${ikke.length} oppdrag som fakturert</button>`:''}</div>
   ${os.length>ikke.length?`<div class="ts" style="margin-top:8px">${os.length-ikke.length} av oppdragene er allerede fakturert. ${os.length-ikke.length===1?'Det':'De'} blir med i ordrefilen, men merkes ikke på nytt.</div>`:''}<div style="height:40px"></div>`;
@@ -1717,7 +2083,7 @@ function bekreftFakturert(){ const os=fakturaData().os.filter(o=>!o.fakturert); 
 // trinnskatt 1,7/4,0/13,7/16,8/17,8 % fra 226 100/318 300/725 050/980 100/1 467 200 kr, og 22 % av alminnelig inntekt
 // etter rentefradrag og personfradrag (114 540 kr). Det gir 36,2 %. Regjeringens forslag for 2027 gir om lag 35,5 %.
 const LONN_STD = {skatt:36, spar:10};
-const LONN_FARGER = {privat:'#2f5d50', spar:'#2c5a85', skatt:'#a4541d', mva:'#6b736f', kost:'#d9d3c6'};
+const LONN_FARGER = {privat:'var(--graf-privat)', spar:'var(--graf-spar)', skatt:'var(--graf-skatt)', mva:'var(--graf-mva)', kost:'var(--graf-kost)'};
 const krHel = n => Math.round(Number(n)||0).toLocaleString('nb-NO');
 const fmtProsent = n => String(n).replace('.',',')+' %';
 const tallFra = v => { const n=parseFloat(String(v??'').replace(/\s/g,'').replace(',','.')); return isNaN(n) ? null : n; };
@@ -1745,7 +2111,7 @@ function lonnResultat(){
     ${deler.map(([k,t,v])=>`<div class="rad lonnrad${k==='privat'?' hoved':''}"><span class="prikk" style="background:${LONN_FARGER[k]}"></span><span class="grow">${t}${k==='kost'?'<span class="sub">Til regningene i perioden</span>':''}</span><strong>${krHel(v)} kr</strong></div>`).join('')}
     <div class="rad lonnrad"><span class="prikk"></span><span class="grow small muted">Sum som kommer inn når kundene har betalt</span><span class="small muted">${krHel(b.inn)} kr</span></div></div>`;
   if(b.R<0) h+=`<div class="banner">Kostnadene og avsetningene er ${krHel(-b.R)} kr høyere enn det som kommer inn. Det er ikke noe å ta ut i lønn for perioden.</div>`;
-  if(b.M<0) h+=`<div class="banner" style="background:var(--blue-2);color:var(--blue)">Mva på kostnadene er høyere enn mva på salget. Dere får ${krHel(-b.M)} kr tilbake i mva.</div>`;
+  if(b.M<0) h+=`<div class="banner info">Mva på kostnadene er høyere enn mva på salget. Dere får ${krHel(-b.M)} kr tilbake i mva.</div>`;
   h+=`<h3>Slik er det regnet</h3><div class="card"><div class="kv lonnkv">
     <div>Fakturert og klart, eks. mva</div><div>${krHel(b.F)} kr</div>
     <div>Mva på salget (25 %)</div><div>${krHel(b.U)} kr</div>
@@ -1833,10 +2199,16 @@ VIEWS.dhp = () => {
   if(uIndivid) h+=`<div class="banner">${uIndivid} rader mangler øremerke på dyret. Trykk på raden for å fylle det inn.</div>`;
   if(uAntall) h+=`<div class="banner">${uAntall} rader gjelder en gruppe uten antall dyr.</div>`;
   if(uArt) h+=`<div class="banner">${uArt} rader mangler dyreart.</div>`;
-  h+=`<div class="card" style="overflow-x:auto;padding:6px 10px"><table class="lines small" style="min-width:640px"><tr>${DHP_KOL.map(c=>`<th>${c[1]}</th>`).join('')}</tr>
-    ${rader.map(r=>`<tr style="${r.rapportert?'opacity:.55':''}" class="item" onclick="apne('${r.oid}','behandling')">${DHP_KOL.map(c=>`<td>${esc(c[2](r))}</td>`).join('')}</tr>`).join('')}</table></div>
-  <div class="row wrapf" style="gap:8px;margin-top:4px"><button class="btn primary" onclick="kopierDhp()">Kopier rapport</button><button class="btn" onclick="merkDhp()">Merk ${oppd.length} oppdrag som rapportert</button></div>
-  <div class="ts" style="margin-top:8px">«Kopier rapport» kopierer radene med tabulator mellom kolonnene. De kan limes inn i Dyrehelseportalen eller i Excel. Rekkefølgen på kolonnene tilpasses når vi vet hvordan skjemaet i portalen ser ut.</div><div style="height:40px"></div>`;
+  // Knappene står over radene, så de alltid er synlige uten å rulle
+  h+=`<div class="dhphandling"><button class="btn primary" onclick="kopierDhp()">Kopier rapport (${rader.length} ${rader.length===1?'rad':'rader'})</button><button class="btn" onclick="merkDhp()">Merk ${oppd.length} oppdrag som rapportert</button></div>
+  <div class="ts" style="margin:-4px 2px 12px">«Kopier rapport» kopierer radene med tabulator mellom kolonnene. De kan limes inn i Dyrehelseportalen eller i Excel. Rekkefølgen på kolonnene tilpasses når vi vet hvordan skjemaet i portalen ser ut.</div>`;
+  // Smal skjerm: ett kort per rad. Bred skjerm: tabell.
+  h+=`<div class="card list0 dhpkort">${rader.map(r=>`<button class="dhprad${r.rapportert?' rapportert':''}" onclick="apne('${r.oid}','behandling')">
+      <span class="topp"><span class="lm">${esc(r.legemiddel)}</span><span class="mengde">× ${esc(String(r.mengde).replace('.',','))}</span></span>
+      <span class="detaljer"><span class="mono">${esc(fmtNo(r.dato))} ${esc(r.kl)}</span><span>${esc(r.kunde)}</span><span>${esc(r.art||'Dyreart mangler')}</span>${r.utenId?'<span class="varsel">Øremerke mangler</span>':(/\d/.test(r.individ) && !/dyr/.test(r.individ) ? merke(r.individ) : `<span>${esc(r.individ)}</span>`)}${r.prod?`<span>Prod.nr. ${esc(r.prod)}</span>`:'<span class="varsel">Produsentnr. mangler</span>'}${r.vakt==='Ja'?'<span>Vakt</span>':''}${r.rapportert?'<span class="merke ok">Rapportert</span>':''}</span>
+    </button>`).join('')}</div>
+  <div class="card dhptabell" style="overflow-x:auto;padding:6px 10px"><table class="lines small"><tr>${DHP_KOL.map(c=>`<th>${c[1]}</th>`).join('')}</tr>
+    ${rader.map(r=>`<tr style="${r.rapportert?'opacity:.55':''}" class="item" onclick="apne('${r.oid}','behandling')">${DHP_KOL.map(c=>`<td${c[0]==='mengde'?' class="right"':''}>${c[0]==='individ'&&/\d/.test(r.individ)&&!/dyr/.test(r.individ)?merke(r.individ):esc(c[2](r))}</td>`).join('')}</tr>`).join('')}</table></div><div style="height:40px"></div>`;
   return h;
 };
 function kopierDhp(){ const {rader}=dhpRader(); kopierTekst([DHP_KOL.map(c=>c[1]).join('\t'),...rader.map(r=>DHP_KOL.map(c=>c[2](r)).join('\t'))].join('\n')); }
@@ -1889,7 +2261,7 @@ function visGjenopprettingsnokkel(gjen, forsteGang){
   UI._gjen=gjen;
   loginBody(`<p><strong>Din gjenopprettingsnøkkel</strong></p>
     <p class="small">Glemmer du journalpassordet, er dette den eneste måten å få lest journalene igjen. Den vises bare nå.</p>
-    <div style="background:#fff;border:2px dashed var(--brand);border-radius:10px;padding:14px;text-align:center;font:600 17px/1.6 ui-monospace,Menlo,Consolas,monospace;letter-spacing:1px;user-select:all">${esc(gjen).replace(/-/g,"-&#8203;")}</div>
+    <div style="background:var(--card);border:2px dashed var(--brand);border-radius:10px;padding:14px;text-align:center;font:600 17px/1.6 ui-monospace,Menlo,Consolas,monospace;letter-spacing:1px;user-select:all">${esc(gjen).replace(/-/g,"-&#8203;")}</div>
     <ol class="small" style="padding-left:18px;margin:10px 0">
       <li>Skriv den ut eller skriv den av for hånd, og legg den i en lukket konvolutt på et trygt sted.</li>
       <li>Lagre den også i passordbehandleren din.</li>
@@ -2425,18 +2797,32 @@ function syncStatus(){
   if(SYNC.last) return {dot:'ok', txt:'Alt er lagret, sist kl. '+SYNC.last.toLocaleTimeString('nb-NO',{hour:'2-digit',minute:'2-digit'})};
   return {dot:'', txt:'Kobler til …'};
 }
-// Statuslinjen øverst viser bare om alt er lagret. Innlogget bruker og «Logg ut» står i Mer.
-function renderSync(){
-  const el=document.getElementById('syncbar'); if(!el) return; if(!ME.user||!ME.medlem){ el.innerHTML=''; return; }
-  const s=syncStatus();
-  el.innerHTML=`<div class="syncbar"><span class="dot ${s.dot}"></span><span class="grow">${s.txt}</span>${SYNC.state==='err'?`<button class="linkbtn" onclick="sync()">Prøv igjen</button>`:''}</div>`;
+// Lagrestatus som ikon øverst til høyre. Teksten står i Mer og vises når ikonet trykkes.
+// Når noe ikke kan lagres, vises en linje med tekst under toppen, så det ikke kan overses.
+const SKY = '<path d="M7 18.5h10.5a4 4 0 0 0 .6-7.95A6 6 0 0 0 6.6 9.6 4.5 4.5 0 0 0 7 18.5z"/>';
+function lagreIkon(s){
+  const tegn = s.dot==='ok' ? '<path d="M9 13.8l2.2 2.2 4-4.4"/>' : s.dot==='err' ? '<path d="M4 4l16 16"/>' : '<path d="M9.5 14h.01M12 14h.01M14.5 14h.01" stroke-width="2.6"/>';
+  return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" width="22" height="22" style="flex:none">${SKY}${tegn}</svg>`;
 }
+function renderSync(){
+  const el=document.getElementById('syncbar'), kn=document.getElementById('lagre'); if(!el) return;
+  if(!ME.user||!ME.medlem){ el.innerHTML=''; if(kn) kn.style.display='none'; maalTopp(); return; }
+  const s=syncStatus(), feil=SYNC.state==='err';
+  if(kn){ kn.style.display=''; kn.className='lagre s-'+(feil?(navigator.onLine===false?'off':'err'):(s.dot||'vent')); kn.innerHTML=lagreIkon(s).replace('width="22" height="22"',''); kn.setAttribute('aria-label',s.txt.replace(/<[^>]+>/g,'')); kn.title=s.txt.replace(/<[^>]+>/g,''); }
+  el.innerHTML = feil ? `<div class="syncbar" role="status"><span class="grow">${s.txt}</span>${navigator.onLine===false?'':`<button class="linkbtn" onclick="sync()">Prøv igjen</button>`}</div>` : '';
+  maalTopp();
+}
+function visLagreStatus(){ const s=syncStatus(); if(SYNC.state==='err' && navigator.onLine!==false){ sync(); toast('Prøver å lagre på nytt …'); } else toast(s.txt.replace(/<[^>]+>/g,'')); }
+// Høyden på toppen (og eventuell feillinje) brukes av menyen til venstre og rutene side om side
+function maalTopp(){ const h=document.querySelector('header.top'), b=document.getElementById('syncbar'); const v=(h?h.offsetHeight:56)+(b?b.offsetHeight:0); document.documentElement.style.setProperty('--over', v+'px'); }
+window.addEventListener('resize', maalTopp);
 setInterval(()=>{ if(ME.medlem && document.visibilityState==='visible' && !SYNC.running && !erIRedigering()) sync(); }, 30000);
 document.addEventListener('visibilitychange',()=>{ if(ME.medlem && document.visibilityState==='visible') sync(); });
 window.addEventListener('online',()=>{ if(ME.medlem) sync(); });
 window.addEventListener('beforeunload',e=>{ if(SYNC.dirty){ e.preventDefault(); e.returnValue=''; } });
 sb.auth.onAuthStateChange(ev=>{ if(ev==='PASSWORD_RECOVERY'){ ME.trengerPassord=true; setTimeout(fortsett,0); } if(ev==='SIGNED_OUT' && ME.medlem){ ME.medlem=null; visLogin(); } });
 document.addEventListener('keydown',e=>{ if(e.key==='Escape') closeModal(); });
+brukTema();
 fortsett();
 
 </script>
