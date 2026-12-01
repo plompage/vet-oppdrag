@@ -1065,7 +1065,7 @@ function aktivFane(){
   if(v==='eksport') return isMia() ? 'meny' : 'eksport';
   if(v==='lonn') return isMia() ? 'meny' : 'lonn';
   if(v==='kalender') return isMia() ? 'kalender' : 'meny';
-  if(['dhp','maler','mal','varer','medisiner','kopi','avtale','hjelp','melding','om','innstillinger','vaktlag'].includes(v)) return 'meny';
+  if(['dhp','maler','mal','varer','medisiner','kopi','avtale','hjelp','melding','om','innstillinger','vaktlag','satser'].includes(v)) return 'meny';
   return v;
 }
 // Rollen vises i Mer. Testbrukere bytter visning der.
@@ -1078,7 +1078,7 @@ function renderFrame(){
 }
 function setRole(r){ lagreNa(); UI.role=r; UI.view = r==='mia' ? 'idag' : 'eksport'; UI.current=null; UI.retur=null; render(); toast(r==='mia'?'Visning: veterinær':'Visning: fakturering (bare i test)'); }
 function go(v, fra){ lagreNa(); UI.view=v; UI.current=null; UI.dyrApen=null; UI.retur=fra||null; OVERGANG='inn-fade'; render(); window.scrollTo(0,0); }
-const FRA_NAVN = {idag:'I dag', kunde:'Kunden', kunder:'Kunder', kalender:'Kalender', sok:'Søk', eksport:'Fakturering', lonn:'Lønnsberegning', dhp:'Rapport', meny:'Mer', innstillinger:'Innstillinger', hjelp:'Hjelp', om:'Om', maler:'Maler', kopi:'Sikkerhetskopi', avtale:'Avtale', vaktlag:'Vaktlag', melding:'Melding'};
+const FRA_NAVN = {idag:'I dag', kunde:'Kunden', kunder:'Kunder', kalender:'Kalender', sok:'Søk', eksport:'Fakturering', lonn:'Lønnsberegning', dhp:'Rapport', meny:'Mer', innstillinger:'Innstillinger', hjelp:'Hjelp', om:'Om', maler:'Maler', kopi:'Sikkerhetskopi', avtale:'Avtale', vaktlag:'Vaktlag', melding:'Melding', satser:'Satser for lønn'};
 const fraNavn = v => v==='oppdrag' ? (isMia()?'Alle oppdrag':'Oppdrag') : (FRA_NAVN[v]||'Tilbake');
 const tilbakeKnapp = std => { const v=UI.retur||std; return `<div class="noprint tilbake"><button class="linkbtn" onclick="go('${v}')">← ${fraNavn(v)}</button></div>`; };
 const VIEWS = {};
@@ -1652,7 +1652,7 @@ function seminKort(o, ed){
     ${SEMIN_FELT.map(([f,t])=>`<div class="seminrad"><label class="grow" for="sm-${f}">${t}</label>${ed?`<button class="btn ikon" id="sm-${f}-minus" onclick="seminSteg('${f}',-1)" aria-label="Færre: ${t}" ${(+s[f]||0)>0?'':'disabled'}>−</button>`:''}
       <input type="number" id="sm-${f}" inputmode="${f==='km'?'decimal':'numeric'}" min="0" step="${f==='km'?'any':'1'}" value="${+s[f]||0}" ${ed?`oninput="seminSett('${f}',this.value)"`:'disabled'} aria-label="${t}">
       ${ed?`<button class="btn ikon" onclick="seminSteg('${f}',1)" aria-label="Flere: ${t}">+</button>`:''}</div>`).join('')}
-    ${!g.ins && isMia() ? `<p class="ts" style="margin:8px 0 0">Legg inn satsene fra Geno under <button class="linkbtn" style="font-size:inherit" onclick="go('innstillinger')">Mer → Innstillinger</button>, så vises et anslag.</p>`:''}</section>`;
+    ${!g.ins && isMia() ? `<p class="ts" style="margin:8px 0 0">Legg inn satsene fra Geno under <button class="linkbtn" style="font-size:inherit" onclick="go('satser')">Mer → Satser for lønn</button>, så vises et anslag.</p>`:''}</section>`;
 }
 function seminSett(f, v){ const o=cur(); if(!o||!o.semin) return; o.semin[f]=Math.max(0, f==='km' ? (tallFra(v)||0) : Math.round(tallFra(v)||0)); lagreSnart();
   const m=document.getElementById('sm-'+f+'-minus'); if(m) m.disabled=!(o.semin[f]>0);
@@ -2303,6 +2303,7 @@ const MI = {
   maler:FAG.journal,
   medisin:FAG.sproyte,
   varer:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3.5 12.5V4h8.5l9 9-8.5 8.5z"/><circle cx="8" cy="8.5" r="1.4"/></svg>',
+  satser:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 7h8M8 11h2M12 11h2M16 11h0M8 15h2M12 15h2M8 18h2M12 18h4"/></svg>',
   vaktlag:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.2"/><path d="M3 19.5c.6-3.3 3-5.2 6-5.2s5.4 1.9 6 5.2"/><circle cx="17" cy="9" r="2.6"/><path d="M16.2 14.4c2.6.2 4.3 1.9 4.8 4.6"/></svg>',
   innst:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10.3 4.3c.4-1.8 2.9-1.8 3.4 0a1.7 1.7 0 0 0 2.6 1.1c1.5-.9 3.3.8 2.4 2.4a1.7 1.7 0 0 0 1 2.6c1.8.4 1.8 2.9 0 3.4a1.7 1.7 0 0 0-1 2.6c.9 1.5-.8 3.3-2.4 2.4a1.7 1.7 0 0 0-2.6 1c-.4 1.8-2.9 1.8-3.4 0a1.7 1.7 0 0 0-2.6-1c-1.5.9-3.3-.8-2.4-2.4a1.7 1.7 0 0 0-1-2.6c-1.8-.4-1.8-2.9 0-3.4a1.7 1.7 0 0 0 1-2.6c-.9-1.5.8-3.3 2.4-2.4a1.7 1.7 0 0 0 2.6-1.1z"/><circle cx="12" cy="12" r="3"/></svg>',
   kopi:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 4v11M7.5 10.5L12 15l4.5-4.5"/><path d="M4 16.5V20h16v-3.5"/></svg>',
@@ -2312,7 +2313,7 @@ const MI = {
   om:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M12 11v5.5M12 7.6v.4"/></svg>',
   loggut:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M14 4h5v16h-5"/><path d="M9.5 8l-4 4 4 4M5.5 12H15"/></svg>'
 };
-const APP_VERSJON = '01.12.2026 00.46';
+const APP_VERSJON = '01.12.2026 10.11';
 // Supportadressen står ikke i koden, som er offentlig på GitHub. Den hentes fra avtalen (Del 1, punkt 7),
 // som bare innloggede brukere kan lese. Endres adressen i en ny avtaleversjon, følger appen med.
 function supportEpost(){
@@ -2377,7 +2378,8 @@ VIEWS.meny = () => {
       + merGruppe('Økonomi og rapportering', [
         merRad("go('dhp','meny')", MI.dhp, 'Rapport til Dyrehelseportalen', {tall:urap, tallTekst:'ikke rapportert'}),
         merRad("go('eksport','meny')", MI.faktura, 'Fakturering'),
-        merRad("go('lonn','meny')", MI.lonn, 'Lønnsberegning')])
+        merRad("go('lonn','meny')", MI.lonn, 'Lønnsberegning'),
+        merRad("go('satser','meny')", MI.satser, 'Satser for lønn', genoSatser().ins||vaktSatser().hverdag ? {} : {verdi:'Ikke lagt inn'})])
       + merGruppe('Lister og maler', [
         merRad("go('maler','meny')", MI.maler, 'Journalmaler', {verdi:String(S.maler.length)}),
         merRad("go('medisiner','meny')", MI.medisin, 'Medisinliste', {verdi:String(S.medisiner.filter(x=>x.aktiv!==false).length)}),
@@ -2403,6 +2405,27 @@ VIEWS.meny = () => {
 const bryter = (id, pa, onchange) => `<span class="bryter"><input type="checkbox" role="switch" id="${id}" ${pa?'checked':''} onchange="${onchange}"><span aria-hidden="true"></span></span>`;
 const innRad = (id, tittel, sub, kontroll) => `<div class="innrad"><div class="grow"><label for="${id}"><strong class="blk">${tittel}</strong></label>${sub?`<span class="sub">${sub}</span>`:''}</div>${kontroll}</div>`;
 const innSeg = (valg, aktiv, fn, navn) => `<div class="seg temavalg" role="radiogroup" aria-label="${navn}">${valg.map(([k,t])=>`<button role="radio" aria-checked="${aktiv===k}" class="${aktiv===k?'on':''}" onclick="${fn}('${k}')">${t}</button>`).join('')}</div>`;
+// ================= Satser for lønn =================
+// Satsene fra Geno og kommunen brukes bare til anslaget i lønnsberegningen. Gjelder hele praksisen.
+function satserHtml(){
+  const g=innP('geno',{})||{}, vs=innP('vaktSats',{})||{};
+  const sats = (id, tittel, sub, obj, felt, verdi, std) => `<div class="innrad satsrad"><div class="grow"><label for="${id}"><strong class="blk">${tittel}</strong></label>${sub?`<span class="sub">${sub}</span>`:''}</div>
+      <span class="satsfelt"><input type="number" id="${id}" inputmode="decimal" min="0" step="any" value="${verdi==null||verdi===''?'':esc(verdi)}" placeholder="${std??'0'}" onchange="settSats('${obj}','${felt}',this.value)"><span>kr</span></span></div>`;
+  return innGruppe('Geno',
+      sats('gs-ins','Honorar per inseminasjon','Bomtur regnes likt.','geno','ins',g.ins)
+      + sats('gs-helg','Tillegg lørdag, søndag og helligdag','Per inseminasjon.','geno','helg',g.helg)
+      + sats('gs-dk','Drektighetskontroll','Per dyr.','geno','dk',g.dk)
+      + sats('gs-km','Kjøring for Geno','Per km. Standard er 14,62 kr.','geno','km',g.km,'14,62')
+      , 'Satsene står i vedlegg 2 til hovedavtalen mellom Geno og Veterinærforeningen. Bomtur betales som en inseminasjon. Fradrag for sammenfallende inseminering er ikke med i anslaget.')
+    + innGruppe('Vaktgodtgjørelse fra kommunen',
+      sats('vs-hv','Vakt, hverdag','Per time.','vaktSats','hverdag',vs.hverdag)
+      + sats('vs-he','Vakt, helg','Per time, lørdag og søndag.','vaktSats','helg',vs.helg)
+      + sats('vs-hd','Vakt, helligdag','Per time. Påskeaften, julaften og nyttårsaften fra kl. 12.','vaktSats','helligdag',vs.helligdag),
+      'Bare dine egne vakter i kalenderen tas med.');
+}
+VIEWS.satser = () => `${tilbakeKnapp('meny')}<h1 style="margin-top:2px">Satser for lønn</h1>
+  <p class="small muted" style="margin-top:-4px">Brukes til anslaget for lønn fra Geno og kommunen i lønnsberegningen. Gjelder hele praksisen.</p>
+  ${isMia()&&kanSkrive() ? satserHtml() : '<div class="card muted">Satsene legges inn av veterinæren.</div>'}<div style="height:40px"></div>`;
 const innGruppe = (tittel, innhold, fot) => `<h3>${tittel}</h3><div class="card list0 inngruppe">${innhold}</div>${fot?`<p class="innfot">${fot}</p>`:''}`;
 VIEWS.innstillinger = () => {
   const vet=isMia() && kanSkrive(), tema=lesTema(), g=gjInn(), slumretN=Object.values(INN.b.slumret||{}).filter(t=>t>TODAY).length;
@@ -2427,18 +2450,6 @@ VIEWS.innstillinger = () => {
       + `<div class="innblokk"><strong class="blk" id="inn-arter">Øremerke kreves for</strong><div class="artvalg" role="group" aria-labelledby="inn-arter">${ARTER.filter(a=>a!=='Annet').map(a=>`<label class="check"><input type="checkbox" ${idArter().includes(a)?'checked':''} onchange="settIdArt('${a}',this.checked)"> ${a}</label>`).join('')}</div>
         <span class="sub">Styrer sjekklisten før besøket fullføres, gjøremålet om dyr som mangler øremerke, og varselet i rapporten til Dyrehelseportalen.</span></div>`,
       'Gjelder hele praksisen.');
-    const g=innP('geno',{})||{}, vs=innP('vaktSats',{})||{};
-    const sats = (id, tittel, sub, obj, felt, verdi, std) => `<div class="innrad satsrad"><div class="grow"><label for="${id}"><strong class="blk">${tittel}</strong></label>${sub?`<span class="sub">${sub}</span>`:''}</div>
-      <span class="satsfelt"><input type="number" id="${id}" inputmode="decimal" min="0" step="any" value="${verdi==null||verdi===''?'':esc(verdi)}" placeholder="${std??'0'}" onchange="settSats('${obj}','${felt}',this.value)"><span>kr</span></span></div>`;
-    h+=innGruppe('Lønn fra Geno og kommunen',
-      sats('gs-ins','Honorar per inseminasjon','Bomtur regnes likt.','geno','ins',g.ins)
-      + sats('gs-helg','Tillegg lørdag, søndag og helligdag','Per inseminasjon.','geno','helg',g.helg)
-      + sats('gs-dk','Drektighetskontroll','Per dyr.','geno','dk',g.dk)
-      + sats('gs-km','Kjøring for Geno','Per km. Standard er 14,62 kr.','geno','km',g.km,'14,62')
-      + sats('vs-hv','Vakt, hverdag','Per time.','vaktSats','hverdag',vs.hverdag)
-      + sats('vs-he','Vakt, helg','Per time, lørdag og søndag.','vaktSats','helg',vs.helg)
-      + sats('vs-hd','Vakt, helligdag','Per time. Påskeaften, julaften og nyttårsaften fra kl. 12.','vaktSats','helligdag',vs.helligdag),
-      'Brukes til anslaget i lønnsberegningen. Satsene fra Geno står i vedlegg 2 til hovedavtalen med Veterinærforeningen. Gjelder hele praksisen.');
     h+=innGruppe('Sikkerhet',
       `<button class="rad" onclick="journalpassordDialog()"><span class="grow"><strong class="blk">Journalpassord</strong><span class="sub">Bytt passord eller lag en ny gjenopprettingsnøkkel.</span></span>${IK.pil}</button>
        <div class="innrad"><div class="grow"><strong class="blk">To-trinns innlogging</strong><span class="sub">Kreves for alle brukere. Flytter du til ny telefon, flytter du autentiseringsappen først.</span></div><span class="mverdi">På</span></div>`,
@@ -2527,7 +2538,7 @@ const hjelpSpm = (vet, sp) => `
     ${vet?sp('Hvordan legger jeg inn en ny kunde?','Legg kunden inn i Duett, og eksporter kundelisten med alle kolonner. Importer den under Kunder → «Importer kunder fra fil». Da blir kundenummeret det samme som i Duett.'):''}
     ${vet?sp('Hvordan legger jeg opp dagens rute?','Legg inn bestillingene uten klokkeslett når du ikke vet det: velg «Når det passer», «Tidlig» eller «Sent», og trykk «Haster» for akutte saker. I dag viser haster først, deretter etter tid på dagen. Trykk «Endre rekkefølge» over «Senere i dag» og flytt dem i den rekkefølgen du kjører. Nye som haster, legger seg øverst. «Kjør dagens rute» følger samme rekkefølge.'):''}
     ${vet?sp('Hva gjør «Ring før»?','Velg 15 min, 30 min eller 1 time under «Ring før» i bestillingen når bonden vil ha en telefon før du kommer. Ring-knappen fremheves, og trykker du Naviger før du har ringt, spør appen om du vil ringe først. Neste gang du legger inn en bestilling hos samme kunde, er det samme valgt fra start.'):''}
-    ${vet?sp('Hvordan legger jeg inn semin for Geno?','Velg «Semin for Geno» øverst i Ny bestilling. I besøket teller du opp inseminasjoner, bomturer, drektighetskontroller og km under Behandling. Seminoppdrag faktureres ikke kunden, men gir et anslag for lønn fra Geno i lønnsberegningen når satsene er lagt inn under Innstillinger. Registrer inseminasjonene i Dyrehelseportalen som før.'):''}
+    ${vet?sp('Hvordan legger jeg inn semin for Geno?','Velg «Semin for Geno» øverst i Ny bestilling. I besøket teller du opp inseminasjoner, bomturer, drektighetskontroller og km under Behandling. Seminoppdrag faktureres ikke kunden, men gir et anslag for lønn fra Geno i lønnsberegningen når satsene er lagt inn under Mer → Satser for lønn. Registrer inseminasjonene i Dyrehelseportalen som før.'):''}
     ${vet&&DB.v6!==false?sp('Hvordan legger jeg inn vaktlaget?','Legg inn kollegene under Mer → Vaktlag. I kalenderen trykker du «Legg inn i vaktplanen» og velger hvem, og om det er vakt eller jobb. Velg «Vaktlaget» øverst i kalenderen for å se alle, eller «Meg» for bare dine egne vakter. Bare dine egne vakter gjør at oppdrag merkes «på vakt».'):''}
     ${vet?sp('Hvordan slumrer jeg et gjøremål?','Trykk «I morgen» til høyre for gjøremålet. Det kommer tilbake i morgen, på alle enhetene dine. Under Mer → Innstillinger kan du vise gjøremålene bare noen timer om dagen, eller slå dem av.'):''}
     ${vet?sp('Kan jeg skrive inn øremerkene når bonden ringer?','Ja. I Ny bestilling står gårdsprefikset ferdig. Skriv nummeret på dyret og trykk Enter for neste. Leser du inn tallene med mikrofonen, blir hvert tall ett dyr. I besøket bruker «+ Flere dyr» de samme øremerkene.'):''}
@@ -2862,10 +2873,10 @@ const fmtTimer = n => (Math.round(n*10)/10).toLocaleString('nb-NO')+' t';
 function lonnEkstra(){
   const {fra,til}=UI.periode, g=genoBeregn(fra,til), v=vaktBeregn(fra,til), b=lonnBeregn(), L=g.kr+v.kr;
   if(!g.os.length && !g.apne && !(v.sum>0)) return '';
-  const satsTekst = hva => isMia() ? `Legg inn satsene for ${hva} under <button class="linkbtn" style="font-size:inherit" onclick="go('innstillinger','lonn')">Mer → Innstillinger</button>.` : `Satsene for ${hva} legges inn av veterinæren under Innstillinger.`;
+  const satsTekst = hva => isMia() ? `Legg inn satsene for ${hva} under <button class="linkbtn" style="font-size:inherit" onclick="go('satser','lonn')">Satser for lønn</button>.` : `Satsene for ${hva} legges inn av veterinæren under Satser for lønn.`;
   const deler=[g.ins&&`${g.ins} ${g.ins===1?'inseminasjon':'inseminasjoner'}`, g.bom&&`${g.bom} ${g.bom===1?'bomtur':'bomturer'}`, g.dk&&`${g.dk} ${g.dk===1?'drektighetskontroll':'drektighetskontroller'}`, g.km&&`${fmtTall(g.km)} km`].filter(Boolean);
   const linje = (t, v, sub, sterk) => `<div class="lonnlinje"><div class="row between" style="gap:12px;align-items:baseline"><span>${sterk?`<strong>${t}</strong>`:t}</span><span class="belop">${sterk?`<strong>${v}</strong>`:v}</span></div>${sub||''}</div>`;
-  return `<h3>Lønn fra Geno og kommunen</h3><div class="card list0">
+  return `<div class="row between" style="align-items:baseline"><h3>Lønn fra Geno og kommunen</h3>${isMia()&&kanSkrive()?`<button class="linkbtn" onclick="go('satser','lonn')">Endre satser</button>`:''}</div><div class="card list0">
       ${linje('Fra Geno (anslag)', g.satser?krHel(g.kr)+' kr':'–', `<div class="ts">${deler.length?deler.join(', '):'Ingen seminoppdrag'}${g.apne?` · ${g.apne} ikke avsluttet`:''}</div>${g.satser||!g.os.length?'':`<div class="ts">${satsTekst('Geno')}</div>`}`)}
       ${linje('Vaktgodtgjørelse fra kommunen (anslag)', v.satser?krHel(v.kr)+' kr':'–', `<div class="ts">${v.sum>0?`${fmtTimer(v.sum)} vakt: ${fmtTimer(v.timer.hverdag)} hverdag, ${fmtTimer(v.timer.helg)} helg, ${fmtTimer(v.timer.helligdag)} helligdag`:'Ingen vakter i perioden'}</div>${v.satser||!(v.sum>0)?'':`<div class="ts">${satsTekst('vakt')}</div>`}`)}
       ${linje('Sum lønn før skatt', krHel(L)+' kr', '', true)}
