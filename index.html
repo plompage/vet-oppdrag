@@ -427,6 +427,15 @@ nav.tabs button>span{white-space:nowrap;letter-spacing:-.01em}
 .hjelpikon[aria-expanded="true"]{background:var(--brand);color:var(--onbrand)}
 .hjelpboks{margin:8px 0 10px;background:var(--brand-2);border-radius:10px;padding:10px 12px;font-size:14px;line-height:1.5}
 .hjelpboks p{margin:0 0 4px}
+.varseltekst{color:var(--warn)}
+.dvpkort h3{margin:18px 0 6px;font-size:15px}
+.dvpkort .check{margin:6px 0}
+.avvik{border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:8px 0}
+.avvik.lukket{opacity:.72}
+.avvik .sub{display:block}
+.dvpreg{margin-top:16px;padding-top:12px;border-top:1px solid var(--line)}
+.dvprad{gap:10px;align-items:center}
+.dvprad .sub{display:block}
 .hjelpboks .linkbtn{min-height:36px;padding:4px 2px}
 /* Bekreftelse etter fullført eller avlyst oppdrag */
 .ferdig-topp{display:flex;gap:12px;align-items:flex-start}
@@ -908,7 +917,31 @@ const apen = o => o.status==='bestilt' || o.status==='utsatt' || o.status==='fly
 // Påbegynt: åpent besøk der noe allerede er registrert. Alt lagres fortløpende, så besøket kan fullføres senere.
 // Et dyr som bare har øremerke fra bestillingen, er ikke behandlet ennå
 const tomtDyr = d => !!d.fraBestilling && !(d.diagnose||'').trim() && !(d.behandling||'').trim() && !(d.notat||'').trim() && !(d.medisiner||[]).length && !d.resultat;
-const pabegynt = o => apen(o) && !o.fakturert && ((o.dyr||[]).some(d=>!tomtDyr(d)) || (o.flokk||[]).length>0 || (o.linjer||[]).length>0 || seminAntall(o)>0 || !!(o.semin&&+o.semin.km));
+// ---- DVP-besøk (dyrevelferdsprogrammet) ----
+// Besøket registreres i Velferdsportalen (VPstorfe, VPsau), Helsegris eller VP Fjørfe, som appen ikke kan sende til.
+// Appen tar forberedelse, notater, avvik med frist, påminnelser og fakturering. Lagres kryptert sammen med journalen.
+const DVP_ART = {Storfe:{mnd:16, portal:'Velferdsportal storfe'}, Sau:{mnd:18, portal:'Velferdsportal sau'}, Svin:{mnd:null, portal:'Helsegris'}, 'Fjørfe':{mnd:null, portal:'Velferdsportal fjørfe'}};
+const DVP_OMR = {Storfe:[['atferd','Atferd og oppstalling'],['helse','Fôring og helse'],['rutiner','Rutiner og omsorg'],['smitte','Smittevern']]};
+const dvpOmr = a => DVP_OMR[a] || [['notat','Notater']];
+const DVP_FORB = [['dvi','Dyrevelferdsindikator og nøkkeltall er sett på'],['forrige','Forrige DVP-rapport er lest']];
+const nyDvp = art => ({art:DVP_ART[art]?art:'Storfe', forb:{}, notat:{}, avvik:[], regTs:null});
+const dvpPortal = o => (DVP_ART[o&&o.dvp&&o.dvp.art]||DVP_ART.Storfe).portal;
+const aapneAvvik = o => ((o.dvp&&o.dvp.avvik)||[]).filter(a=>!a.lukketTs);
+const dvpInnhold = o => !!o.dvp && (Object.values(o.dvp.notat||{}).some(t=>(t||'').trim()) || (o.dvp.avvik||[]).length>0 || Object.values(o.dvp.forb||{}).some(Boolean));
+const dvpVare = () => S.varer.find(v=>v.aktiv!==false && /\bdvp\b|dyrevelferd/i.test(v.navn));
+const addMnd = (ds,n) => { const d=new Date(ds+'T12:00'), dag=d.getDate(); d.setDate(1); d.setMonth(d.getMonth()+n); d.setDate(Math.min(dag, new Date(d.getFullYear(), d.getMonth()+1, 0).getDate())); return iso(d); };
+// Siste fullførte DVP-besøk per kunde og dyreslag, og neste frist: 16 måneder for storfe, 18 for sau
+function dvpKunder(){
+  const m={};
+  S.oppdrag.filter(o=>o.dvp && o.status==='fullfort').forEach(o=>{ const k=o.kundenr+'|'+o.dvp.art; if(!m[k] || o.dato>m[k].sist.dato) m[k]={kundenr:o.kundenr, art:o.dvp.art, sist:o}; });
+  return Object.values(m).filter(x=>kunde(x.kundenr)).map(x=>{ const mnd=(DVP_ART[x.art]||{}).mnd;
+    return Object.assign(x, {frist: mnd ? addMnd(x.sist.dato, mnd) : null,
+      planlagt: S.oppdrag.find(o=>o.dvp && o.kundenr===x.kundenr && o.dvp.art===x.art && apen(o)),
+      avvik: S.oppdrag.filter(o=>o.dvp && o.kundenr===x.kundenr).reduce((t,o)=>t+aapneAvvik(o).length,0)}); })
+    .sort((a,b)=>(a.frist||'9999').localeCompare(b.frist||'9999') || kunde(a.kundenr).navn.localeCompare(kunde(b.kundenr).navn));
+}
+const dvpArtFor = nr => { const o=S.oppdrag.filter(x=>x.dvp && x.kundenr===nr).sort((a,b)=>b.dato.localeCompare(a.dato))[0]; return o ? o.dvp.art : 'Storfe'; };
+const pabegynt = o => apen(o) && !o.fakturert && ((o.dyr||[]).some(d=>!tomtDyr(d)) || (o.flokk||[]).length>0 || (o.linjer||[]).length>0 || seminAntall(o)>0 || !!(o.semin&&+o.semin.km) || dvpInnhold(o));
 // Eldre format hadde «medisiner til flokk» i en egen liste. Gjøres om til grupper uten øremerker.
 function migrerFlokk(o){
   if(!o || !(o.flokk||[]).length) return o;
@@ -972,7 +1005,7 @@ const RING_VALG = [15,30,60];
 const ringKort = n => n>=60 ? (n===60?'1 time':Math.round(n/60)+' timer') : n+' min';
 const ringLang = n => n>=60 ? (n===60?'én time':Math.round(n/60)+' timer') : n+' minutter';
 const naarAv = o => o.tid ? 'fast' : (o.naar && o.naar!=='fast' ? o.naar : 'passer');
-const PLAN_FELT = ['naar','haster','rekke','ringFor','ringtTs','startTs','semin'];
+const PLAN_FELT = ['naar','haster','rekke','ringFor','ringtTs','startTs','semin','dvp'];
 const planAv = o => { const p={}; PLAN_FELT.forEach(f=>{ if(o[f]!==undefined && o[f]!==null && o[f]!==false && o[f]!=='') p[f]=o[f]; }); return p; };
 const planFra = p => { const o={}; if(p && typeof p==='object') PLAN_FELT.forEach(f=>{ if(p[f]!==undefined) o[f]=p[f]; }); return o; };
 const tidVis = o => o.tid ? ' kl. '+o.tid : (tidTekst(o) ? ' · '+tidTekst(o) : '');
@@ -1154,7 +1187,7 @@ function setRole(r){ lagreNa(); UI.role=r; try{ localStorage.setItem(MODUS_NOKKE
 // Fra Kontor: åpne oppdraget i Klinikk for å endre det
 function endreIKlinikk(id){ setRole('mia'); UI.fra='idag'; apne(id,'avslutt'); }
 function go(v, fra){ lagreNa(); UI.view=v; UI.current=null; UI.dyrApen=null; UI.retur=fra||null; OVERGANG='inn-fade'; render(); window.scrollTo(0,0); }
-const FRA_NAVN = {idag:'Arbeidsdagen', kunde:'Kunden', kunder:'Kunder', kalender:'Kalender', sok:'Søk', eksport:'Fakturering', lonn:'Lønnsberegning', dhp:'Rapport', meny:'Mer', innstillinger:'Innstillinger', hjelp:'Hjelp', om:'Om', maler:'Maler', kopi:'Sikkerhetskopi', avtale:'Avtale', vaktlag:'Vaktlag', melding:'Melding', satser:'Satser for lønn'};
+const FRA_NAVN = {dvp:'DVP-frister', idag:'Arbeidsdagen', kunde:'Kunden', kunder:'Kunder', kalender:'Kalender', sok:'Søk', eksport:'Fakturering', lonn:'Lønnsberegning', dhp:'Rapport', meny:'Mer', innstillinger:'Innstillinger', hjelp:'Hjelp', om:'Om', maler:'Maler', kopi:'Sikkerhetskopi', avtale:'Avtale', vaktlag:'Vaktlag', melding:'Melding', satser:'Satser for lønn'};
 const fraNavn = v => v==='oppdrag' ? (isMia()?'Alle oppdrag':'Oppdrag') : (FRA_NAVN[v]||'Tilbake');
 const tilbakeKnapp = std => { const v=UI.retur||std; return `<div class="noprint tilbake"><button class="linkbtn" onclick="go('${v}')">← ${fraNavn(v)}</button></div>`; };
 const VIEWS = {};
@@ -1170,7 +1203,7 @@ function nesteIdag(){ const l=dagSortert(S.oppdrag.filter(o=>apen(o) && o.dato==
 const valgtKl = o => (toRuter() && UI.view==='detalj' && o.id===UI.current) ? ' valgtrad' : '';
 function render(){
   if(!ME.medlem) return;
-  if(!kanSkrive() && ['maler','mal','medisiner','dhp','idag'].includes(UI.view)) UI.view='eksport';
+  if(!kanSkrive() && ['maler','mal','medisiner','dhp','idag','dvp'].includes(UI.view)) UI.view='eksport';
   if(!isMia() && UI.view==='idag') UI.view='eksport';
   // På bred skjerm vises neste besøk til høyre med en gang
   if(toRuter() && isMia() && UI.view==='idag'){ const n=nesteIdag(); if(n){ UI.view='detalj'; UI.current=n.id; UI.fra='idag'; UI.fane='info'; UI.dyrApen=null; UI.prisApen=null; } }
@@ -1311,7 +1344,7 @@ const kartA = (k, kl, inn, onclick) => `<a class="${kl}" href="${kartLenke(k)}"$
 const kontaktKnapper = (k, o) => { const r=maRinge(o) && k.tlf;
   return (k.tlf ? `<a class="btn grow${r?' ringfor':''}" href="${telLenke(k.tlf)}"${r?` onclick="ringt('${o.id}')" aria-label="Ring. ${esc(k.navn)} vil ha en telefon ${ringLang(o.ringFor)} før du kommer."`:''}>${IK.tlf}Ring</a>` : `<button class="btn grow" disabled>${IK.tlf}Ring</button>`) +
   (adresseTekst(k) ? (r ? `<button class="btn grow" onclick="ringForstVarsel('${o.id}')">${IK.nav}Naviger</button>` : kartA(k, 'btn grow', IK.nav+'Naviger')) : `<button class="btn grow" disabled>${IK.nav}Naviger</button>`); };
-const planMerker = o => !apen(o) ? '' : (o.semin?'<span class="merke">Semin</span>':'') + (o.haster?'<span class="merke varsel">Haster</span>':'')
+const planMerker = o => !apen(o) ? '' : (o.semin?'<span class="merke">Semin</span>':'') + (o.dvp?'<span class="merke">DVP</span>':'') + (o.haster?'<span class="merke varsel">Haster</span>':'')
   + (o.ringFor ? (ringtIdag(o) ? `<span class="merke ok">Ringt kl. ${fmtKl(o.ringtTs)}</span>` : `<span class="merke ring">Ring ${ringKort(o.ringFor)} før</span>`) : '');
 function ringt(id){ const o=S.oppdrag.find(x=>x.id===id); if(!o) return; o.ringtTs=nowTs(); save(); setTimeout(()=>{ closeModal(); render(); }, 400); }
 function ringForstVarsel(id){
@@ -1373,6 +1406,7 @@ const nyLinje = (v,o) => ({varenr:v.nr, navn:v.navn, antall: v.enhet ? (KM_FORSL
 const grunnhonorarNavn = o => { const d=toDate(o.dato).getDay(); return d===6 ? 'Grunnhonorar helg' : d===0 ? 'Grunnhonorar søndag' : 'Grunnhonorar'; };
 function standardTjenester(o){
   if((o.linjer||[]).length) return;
+  if(o.dvp){ const kj=vareNavn(paVakt(o)?'Kjøring vakt':'Kjøring'); [dvpVare(),kj].filter(Boolean).forEach(v=>o.linjer.push(nyLinje(v,o))); return; }
   const g=vareNavn(grunnhonorarNavn(o))||vareNavn('Grunnhonorar'), kj=vareNavn(paVakt(o)?'Kjøring vakt':'Kjøring');
   [g,kj].filter(Boolean).forEach(v=>o.linjer.push(nyLinje(v,o)));
 }
@@ -1438,6 +1472,7 @@ function sjekk(o){
   const grUten=dyr.filter(d=>d.gruppe && !(+d.antall>0)).length; if(grUten) ut.push({t:`${grUten===1?'En gruppe':grUten+' grupper'} mangler antall dyr`, fane:'behandling'});
   const tomme=dyr.filter(d=>/__/.test((d.diagnose||'')+(d.behandling||''))).length; if(tomme) ut.push({t:`Tomme felt (__) fra malen i ${tomme} ${fl(tomme)}`, fane:'behandling'});
   const linjer=o.linjer||[];
+  if(o.dvp){ const uf=(o.dvp.avvik||[]).filter(a=>!a.lukketTs && (!(a.hva||'').trim() || !a.frist)).length; if(uf) ut.push({t:`${uf===1?'Et avvik':uf+' avvik'} mangler beskrivelse eller frist`, fane:'behandling'}); }
   if(o.semin){ if(!seminAntall(o)) ut.push({t:'Ingen inseminasjoner, bomturer eller drektighetskontroller er registrert', fane:'behandling'}); }
   else if(!linjer.length) ut.push({t:'Ingen tjenester eller varer er lagt inn', fane:'avslutt'});
   linjer.filter(l=>!(+l.antall>0)).forEach(l=>ut.push({t:`${l.navn}: antall mangler`, fane:'avslutt'}));
@@ -1461,6 +1496,14 @@ function gjoremal(){
     const n=mangler.reduce((s,o)=>s+o.dyr.filter(manglerId).length,0), f=mangler[0];
     ut.push({k:'id', tittel:`${n} dyr mangler øremerke`, under:`${kunde(f.kundenr).navn}, ${fmtDag(f.dato)}${mangler.length>1?` og ${mangler.length-1} oppdrag til`:''}`, gjor:`apne('${f.id}','behandling')`});
   }
+  // DVP: registrering i Velferdsportalen, avvik med frist og kunder med frist for neste besøk
+  S.oppdrag.filter(o=>o.dvp && o.status==='fullfort' && !o.dvp.regTs).sort((a,b)=>a.dato.localeCompare(b.dato)).forEach(o=>ut.push({k:'dvpreg:'+o.id,
+    tittel:`Registrer DVP-besøket hos ${kunde(o.kundenr).navn}`, under:`I ${dvpPortal(o)} · besøkt ${fmtDag(o.dato)}`, varsel:o.dato<=addDays(-2), gjor:`apne('${o.id}','behandling')`}));
+  S.oppdrag.filter(o=>o.dvp).forEach(o=>aapneAvvik(o).filter(a=>a.frist && a.frist<=addDays(3)).forEach(a=>ut.push({k:'dvpavvik:'+a.id,
+    tittel:`Følg opp avvik hos ${kunde(o.kundenr).navn}${a.hva?': '+a.hva:''}`, under: a.frist<TODAY ? `Fristen gikk ut ${fmtDag(a.frist)}` : `Frist ${fmtDag(a.frist)}`, varsel:a.frist<=TODAY, gjor:`apne('${o.id}','behandling')`})));
+  const dvpSnart=dvpKunder().filter(x=>x.frist && x.frist<=addDays(60) && !x.planlagt);
+  if(dvpSnart.length) ut.push({k:'dvpfrist', tittel:`${dvpSnart.length} ${dvpSnart.length===1?'kunde har':'kunder har'} DVP-frist innen 60 dager`,
+    under: dvpSnart[0].frist<TODAY ? `Fristen har gått ut for ${kunde(dvpSnart[0].kundenr).navn}` : `Første frist ${fmtDag(dvpSnart[0].frist)}, ${kunde(dvpSnart[0].kundenr).navn}`, varsel:dvpSnart[0].frist<TODAY, gjor:`go('dvp','idag')`});
   const fors=S.oppdrag.filter(o=>apen(o) && !pabegynt(o) && o.dato<TODAY);
   if(fors.length) ut.push({k:'fors', tittel:`${fors.length} oppdrag fra tidligere dager er ikke avsluttet`, under:`Det eldste er fra ${fmtDag(fors.map(o=>o.dato).sort()[0])}`, gjor:`go('oppdrag','idag')`});
   return ut;
@@ -1571,7 +1614,7 @@ function oppdragKort(o){
   return `<button class="card item kort${valgtKl(o)}" onclick="apne('${o.id}')"${valgtKl(o)?' aria-current="true"':''}>
     <span class="row between" style="gap:6px"><strong class="grow">${esc(k.navn)}</strong>${dhpPill(o)}${pill(o)}</span>
     <span class="small muted blk">${esc(oNr(o))} · ${fmtDate(o.dato)}${esc(tidVis(o))}${paVakt(o)?' · <span style="color:var(--warn)">vakt</span>':''}</span>
-    ${isMia()&&planMerker(o)?`<span class="planmerker">${planMerker(o)}</span>`:(o.semin&&!apen(o)?'<span class="planmerker"><span class="merke">Semin</span></span>':'')}
+    ${isMia()&&planMerker(o)?`<span class="planmerker">${planMerker(o)}</span>`:((o.semin||o.dvp)&&!apen(o)?`<span class="planmerker"><span class="merke">${o.semin?'Semin':'DVP'}</span></span>`:'')}
     ${isMia()&&o.henvendelse?`<span class="small blk" style="margin-top:4px">${esc(o.henvendelse)}</span>`:''}
     ${!apen(o)&&sum(o)>0?`<span class="small muted blk" style="margin-top:4px">Sum eks. mva: ${kr(sum(o))} kr</span>`:''}
   </button>`;
@@ -1605,7 +1648,7 @@ function sisteKunder(n){
 function nyBestilling(kundenr, dato){
   if(!kanSkrive()) return;
   const d=dato||TODAY;
-  UI.nb={kundenr:kundenr||null, dato:d, tid:'', tekst:'', velgDato: d!==TODAY && d!==addDays(1), dyr:[], prefiks:null, naar:'passer', haster:false, ringFor:0, rort:{}, forvalgFor:null, semin:false};
+  UI.nb={kundenr:kundenr||null, dato:d, tid:'', tekst:'', velgDato: d!==TODAY && d!==addDays(1), dyr:[], prefiks:null, naar:'passer', haster:false, ringFor:0, rort:{}, forvalgFor:null, semin:false, dvp:false, dvpArt:null};
   visNyBestilling();
 }
 // Det bonden ønsket sist (tidlig/sent, ring før) foreslås når kunden velges, til Mia endrer det selv
@@ -1613,6 +1656,9 @@ function kundeVaner(nr){
   const s=S.oppdrag.filter(o=>o.kundenr===nr).sort((a,b)=>(b.henvendelseTs||b.dato||'').localeCompare(a.henvendelseTs||a.dato||''))[0];
   return s ? {naar: !s.tid && (s.naar==='tidlig'||s.naar==='sent') ? s.naar : null, ringFor: +s.ringFor||0} : {naar:null, ringFor:0};
 }
+// Fra DVP-frister: ny bestilling med DVP-besøk valgt
+function nyDvpBestilling(nr, art){ nyBestilling(nr); if(!UI.nb) return; UI.nb.dvp=true; UI.nb.dvpArt=art||null; visNyBestilling(); }
+function nbType(t){ UI.nb.semin=t==='semin'; UI.nb.dvp=t==='dvp'; visNyBestilling(); }
 function nbForvalg(s){
   if(!s.kundenr || s.forvalgFor===s.kundenr) return; s.forvalgFor=s.kundenr; const v=kundeVaner(s.kundenr);
   if(!s.rort.naar){ s.naar=v.naar||'passer'; s.naarFraKunde=!!v.naar; }
@@ -1647,14 +1693,15 @@ function visNyBestilling(){
     : `${siste.length?`<div class="row wrapf" style="gap:8px;margin-bottom:8px">${siste.map(k=>`<button class="chip" onclick="velgKunde(${k.nr})">${esc(k.navn)}</button>`).join('')}</div>`:''}
        <div class="picker"><input type="search" id="nb-k" placeholder="Søk navn, sted eller kundenummer" oninput="kundePick(this.value)" autocomplete="off"><div id="nb-kl"></div></div>`}
     <label class="f" id="nb-typel">Type</label>
-    <div class="seg" role="radiogroup" aria-labelledby="nb-typel" style="margin:0">${[[false,'Besøk'],[true,'Semin for Geno']].map(([v,t])=>`<button type="button" role="radio" aria-checked="${!!s.semin===v}" class="${!!s.semin===v?'on':''}" onclick="UI.nb.semin=${v};visNyBestilling()">${t}</button>`).join('')}</div>
+    <div class="seg" role="radiogroup" aria-labelledby="nb-typel" style="margin:0">${[['besok','Besøk'],['dvp','DVP-besøk'],['semin','Semin for Geno']].map(([v,t])=>{ const p=(s.semin?'semin':s.dvp?'dvp':'besok')===v; return `<button type="button" role="radio" aria-checked="${p}" class="${p?'on':''}" onclick="nbType('${v}')">${t}</button>`; }).join('')}</div>
+    ${s.dvp?`<label class="f" id="nb-artl">Dyreslag</label><div class="row wrapf" role="radiogroup" aria-labelledby="nb-artl" style="gap:8px">${Object.keys(DVP_ART).map(a=>{ const p=(s.dvpArt||(s.kundenr?dvpArtFor(s.kundenr):'Storfe'))===a; return `<button type="button" role="radio" aria-checked="${p}" class="chip${p?' on':''}" onclick="UI.nb.dvpArt='${a}';visNyBestilling()">${a}</button>`; }).join('')}</div>`:''}
     <label class="f">Dag</label>
     <div class="row wrapf" style="gap:8px">${[['I dag',TODAY],['I morgen',addDays(1)]].map(([t,d])=>`<button class="chip${s.dato===d&&!s.velgDato?' on':''}" onclick="UI.nb.dato='${d}';UI.nb.velgDato=false;visNyBestilling()">${t}</button>`).join('')}<button class="chip${s.velgDato?' on':''}" onclick="UI.nb.velgDato=true;visNyBestilling()">Velg dato</button></div>
     ${s.velgDato?`<div class="planklokke"><label class="f" for="nb-d">Dato</label><input type="date" id="nb-d" value="${s.dato}" onchange="UI.nb.dato=this.value||TODAY"></div>`:''}
     ${planFelter('nb')}
-    <label class="f" for="nb-h">Hva gjelder det?</label><textarea id="nb-h" oninput="UI.nb.tekst=this.value" placeholder="${s.semin?'F.eks. 2 kyr i brunst':'F.eks. ku med høy feber, ønsker besøk i dag'}">${esc(s.tekst)}</textarea>
+    <label class="f" for="nb-h">Hva gjelder det?</label><textarea id="nb-h" oninput="UI.nb.tekst=this.value" placeholder="${s.semin?'F.eks. 2 kyr i brunst':s.dvp?'F.eks. DVP-besøk før beitesesongen':'F.eks. ku med høy feber, ønsker besøk i dag'}">${esc(s.tekst)}</textarea>
     <p class="ts" style="margin:6px 0 0">Tidspunktet for henvendelsen lagres automatisk. Trykk mikrofonen på tastaturet for å snakke inn teksten.</p>
-    ${s.semin?'':`<div class="hjelpetikett"><label class="f" for="nb-id">Øremerker (valgfritt)</label>${hjelpKnapp('oremerker','øremerker')}</div>
+    ${s.semin||s.dvp?'':`<div class="hjelpetikett"><label class="f" for="nb-id">Øremerker (valgfritt)</label>${hjelpKnapp('oremerker','øremerker')}</div>
     <div class="nbid"><input type="text" class="nbpref" value="${esc(nbPrefiks())}" oninput="UI.nb.prefiks=this.value" placeholder="NO 12345" aria-label="Gårdsprefiks" autocapitalize="characters" autocomplete="off" spellcheck="false">
       <input type="text" id="nb-id" inputmode="numeric" enterkeyhint="next" placeholder="Nummeret på dyret" autocomplete="off" spellcheck="false" onkeydown="if(event.key==='Enter'){event.preventDefault();nbLeggTilId()}">
       <button class="btn ikon" type="button" onclick="nbLeggTilId()" aria-label="Legg til øremerket">+</button></div>
@@ -1694,11 +1741,12 @@ function lagreBestilling(){
   const d=document.getElementById('nb-d'); if(d && d.value) s.dato=d.value;
   if(document.getElementById('nb-id')) nbLeggTilId();
   const tid = s.naar==='fast' ? (s.tid||'') : '';
-  const tekst=(s.tekst||'').trim()||'(ingen beskrivelse)', o=nyttOppdrag(s.kundenr, s.dato||TODAY, tid, tekst), ider=s.dyr||[];
+  const tekst=(s.tekst||'').trim()||(s.dvp?'DVP-besøk':'(ingen beskrivelse)'), o=nyttOppdrag(s.kundenr, s.dato||TODAY, tid, tekst), ider=s.dyr||[];
   if(s.naar==='tidlig' || s.naar==='sent') o.naar=s.naar;
   if(s.haster) o.haster=true; if(s.ringFor) o.ringFor=s.ringFor;
   if(s.semin) o.semin={ins:0, bom:0, dk:0, km:0};
-  if(ider.length && !s.semin){
+  if(s.dvp){ o.dvp=nyDvp(s.dvpArt||dvpArtFor(s.kundenr)); o.journalTs=nowTs(); }
+  if(ider.length && !s.semin && !s.dvp){
     const kj=kjenteDyr(s.kundenr)[0], art=artFraTekst(tekst) || (kj&&kj.art) || 'Storfe';
     o.dyr=ider.map(id=>({id:uid(), art, individ:id, diagnose:'', behandling:'', notat:'', medisiner:[], fraBestilling:true}));
     o.journalTs=nowTs();
@@ -1760,10 +1808,53 @@ function seminSett(f, v){ const o=cur(); if(!o||!o.semin) return; o.semin[f]=Mat
   const m=document.getElementById('sm-'+f+'-minus'); if(m) m.disabled=!(o.semin[f]>0);
   const a=document.getElementById('sm-anslag'); if(a) a.textContent='Anslag '+krHel(genoKr([o]))+' kr'; }
 function seminSteg(f, d){ const o=cur(); if(!o||!o.semin) return; o.semin[f]=Math.max(0,(+o.semin[f]||0)+d); save(); render(); }
+function dvpKort(o, ed){
+  const d=o.dvp, portal=dvpPortal(o), dis=ed?'':' disabled';
+  const tidl=S.oppdrag.filter(x=>x.dvp && x.kundenr===o.kundenr && x.id!==o.id && x.dato<=o.dato).sort((a,b)=>b.dato.localeCompare(a.dato));
+  const forrige=tidl.find(x=>x.status==='fullfort'), gamle=tidl.flatMap(x=>aapneAvvik(x).map(a=>[a,x]));
+  const avvikRad = (a, x, i) => { const egen=x.id===o.id, lukket=!!a.lukketTs, sen=!lukket && a.frist && a.frist<TODAY;
+    const lukk = ed ? `<button class="btn sm" onclick="dvpLukk('${x.id}','${a.id}',${!lukket})">${lukket?'Åpne igjen':'Merk som lukket'}</button>` : '';
+    if(!egen || !ed || lukket) return `<div class="avvik${lukket?' lukket':''}"><strong class="blk">${esc(a.hva||'Avvik')}</strong>${a.tiltak?`<span class="sub">${esc(a.tiltak)}</span>`:''}
+      <div class="row between wrapf" style="gap:8px;margin-top:6px"><span class="small${sen?' varseltekst':' muted'}">${lukket?'Lukket '+fmtTs(a.lukketTs):(a.frist?(sen?'Fristen gikk ut ':'Frist ')+fmtDag(a.frist):'Ingen frist')}${egen?'':' · fra '+fmtKort(x.dato)}</span>${lukk}</div></div>`;
+    return `<div class="avvik"><label class="f" for="av-h-${i}" style="margin-top:0">Hva må utbedres</label><input type="text" id="av-h-${i}" value="${esc(a.hva||'')}" placeholder="F.eks. halthet, vanntilgang, reinhet" oninput="dvpAvvikSett(${i},'hva',this.value)">
+      <label class="f" for="av-t-${i}">Tiltak</label><textarea id="av-t-${i}" rows="2" oninput="dvpAvvikSett(${i},'tiltak',this.value)">${esc(a.tiltak||'')}</textarea>
+      <label class="f" for="av-f-${i}">Frist</label><div class="row wrapf" style="gap:8px;align-items:center"><input type="date" id="av-f-${i}" value="${a.frist||''}" style="max-width:190px" onchange="dvpAvvikSett(${i},'frist',this.value)">
+        <button class="chip" onclick="dvpAvvikFrist(${i},1)">1 dag</button><button class="chip" onclick="dvpAvvikFrist(${i},30)">30 dager</button></div>
+      <div class="row between wrapf" style="gap:8px;margin-top:10px">${lukk}<button class="linkbtn warn" onclick="dvpFjernAvvik(${i})">Fjern avviket</button></div></div>`; };
+  return `<section class="card dvpkort"><div class="row between" style="gap:8px;align-items:center"><h2 style="margin:0;font-size:18px">DVP-besøk</h2>${d.regTs?'<span class="merke ok">Registrert</span>':(!apen(o)&&o.status==='fullfort'?'<span class="merke varsel">Ikke registrert</span>':'')}</div>
+    <p class="ts" style="margin:2px 0 8px">Selve besøksrapporten registreres i ${portal}. Her har du forberedelse, notater og avvik med frist, så du blir minnet på oppfølgingen.</p>
+    ${ed?`<div class="row wrapf" role="radiogroup" aria-label="Dyreslag" style="gap:6px">${Object.keys(DVP_ART).map(a=>`<button type="button" role="radio" aria-checked="${d.art===a}" class="chip${d.art===a?' on':''}" onclick="dvpArt('${a}')">${a}</button>`).join('')}</div>`:`<p class="small" style="margin:0">Dyreslag: ${esc(d.art)}</p>`}
+    ${forrige?`<p class="small muted" style="margin:8px 0 0">Forrige DVP-besøk: ${esc(fmtDag(forrige.dato))}</p>`:''}
+    <h3>Før besøket</h3>
+    ${DVP_FORB.map(([k,t])=>`<label class="check"><input type="checkbox" ${d.forb&&d.forb[k]?'checked':''} onchange="dvpForb('${k}',this.checked)"${dis}> ${t}</label>`).join('')}
+    ${gamle.length?`<h3>Åpne avvik fra tidligere besøk</h3>${gamle.map(([a,x])=>avvikRad(a,x)).join('')}`:''}
+    <h3>Notater</h3>
+    ${dvpOmr(d.art).map(([k,t])=>`<label class="f" for="dvpn-${k}">${t}</label><textarea id="dvpn-${k}" rows="2" oninput="dvpNotat('${k}',this.value)"${ed?'':' readonly'}>${esc((d.notat||{})[k]||'')}</textarea>`).join('')}
+    <h3>Avvik</h3>
+    <p class="ts" style="margin:0 0 6px">Det som må utbedres (score 3), med tiltak og frist. Vanlig frist er 30 dager, eller 1 dag når det haster.</p>
+    ${(d.avvik||[]).map((a,i)=>avvikRad(a,o,i)).join('')||'<p class="small muted" style="margin:4px 0">Ingen avvik.</p>'}
+    ${ed?`<button class="btn sm" style="margin-top:4px" onclick="dvpNyttAvvik()">+ Avvik</button>`:''}
+    <div class="dvpreg">${d.regTs?`<span class="small">Registrert i ${portal} ${fmtTs(d.regTs)}.</span>${ed?` <button class="linkbtn" onclick="dvpReg(false)">Angre</button>`:''}`
+      : ed?`<button class="btn" style="width:100%" onclick="dvpReg(true)">Merk som registrert i ${portal}</button>`:`<span class="small muted">Ikke registrert i ${portal}.</span>`}</div>
+  </section>`;
+}
+function dvpArt(a){ const o=cur(); if(!o||!o.dvp) return; o.dvp.art=a; touchJournal(); save(); render(); }
+function dvpForb(k,v){ const o=cur(); if(!o||!o.dvp) return; o.dvp.forb=o.dvp.forb||{}; o.dvp.forb[k]=v; touchJournal(); lagreSnart(); }
+function dvpNotat(k,v){ const o=cur(); if(!o||!o.dvp) return; o.dvp.notat=o.dvp.notat||{}; o.dvp.notat[k]=v; touchJournal(); lagreSnart(); }
+function dvpNyttAvvik(){ const o=cur(); if(!o||!o.dvp) return; lagreNa(); o.dvp.avvik.push({id:uid(), hva:'', tiltak:'', frist:addDays(30), lukketTs:null}); touchJournal(); save(); render();
+  setTimeout(()=>{ const e=document.getElementById('av-h-'+(o.dvp.avvik.length-1)); if(e) e.focus(); }, 50); }
+function dvpAvvikSett(i,f,v){ const o=cur(), a=o&&o.dvp&&o.dvp.avvik[i]; if(!a) return; a[f]=v; touchJournal(); lagreSnart(); }
+function dvpAvvikFrist(i,n){ const o=cur(), a=o&&o.dvp&&o.dvp.avvik[i]; if(!a) return; lagreNa(); a.frist=addDays(n); touchJournal(); save(); render(); }
+function dvpFjernAvvik(i){ const o=cur(); if(!o||!o.dvp) return; lagreNa(); o.dvp.avvik.splice(i,1); touchJournal(); save(); render(); }
+// Avvik kan lukkes fra et senere DVP-besøk hos samme kunde
+function dvpLukk(oid, aid, lukk){ lagreNa(); const x=S.oppdrag.find(y=>y.id===oid), a=x&&x.dvp&&x.dvp.avvik.find(y=>y.id===aid); if(!a) return;
+  a.lukketTs = lukk ? nowTs() : null; x.journalTs=nowTs(); save(); render();
+  if(lukk) toast(`Avviket er merket som lukket. Lukk det i ${dvpPortal(x)} også.`); }
+function dvpReg(v){ const o=cur(); if(!o||!o.dvp) return; lagreNa(); o.dvp.regTs = v ? nowTs() : null; touchJournal(); save(); render(); if(v) toast('Merket som registrert'); }
 function faneBehandling(o,k,ed){
   const dyr=o.dyr||[];
-  let h=o.semin ? seminKort(o, ed) : '';
-  if(o.semin && !dyr.length) h+=ed?`<p class="small muted" style="margin:14px 2px 0">Gjør du også et sykebesøk hos bonden, legger du inn dyrene her som vanlig.</p>`:'';
+  let h=o.semin ? seminKort(o, ed) : o.dvp ? dvpKort(o, ed) : '';
+  if((o.semin||o.dvp) && !dyr.length) h+=ed?`<p class="small muted" style="margin:14px 2px 0">${o.dvp?'Behandler du også syke dyr, legger du dem inn her som vanlig.':'Gjør du også et sykebesøk hos bonden, legger du inn dyrene her som vanlig.'}</p>`:'';
   else if(!dyr.length) h+=`<div class="empty" style="padding:18px">Ingen dyr er registrert ennå.</div>`;
   const tomme=dyr.filter(tomtDyr).length;
   if(ed && tomme) h+=`<div class="banner info" style="margin-top:0">${tomme} ${tomme===1?'øremerke':'øremerker'} fra bestillingen. Trykk «+ Flere dyr» for å gi ${tomme===1?'dyret':'alle'} samme behandling, eller trykk på ett dyr.</div>`;
@@ -1888,8 +1979,9 @@ function faneAvsluttRed(o,k){
     return `<div class="rad linje"><span class="grow"><strong class="blk">${esc(l.navn)}</strong><span class="sub">${pris} · sum <span id="ls-${i}">${kr(l.antall*l.pris)} kr</span></span>${sist?`<button class="chip liten sistforslag" id="sf-${i}" onclick="settLinjeAntall(${i},${sist})">Sist her: ${fmtTall(sist)} ${esc(enh||'stk')}</button>`:''}</span>
       <label class="antall"><input type="number" min="0" step="any" inputmode="decimal" value="${l.antall}" class="${+l.antall>0?'':'tom'}" oninput="linjeSetLive(${i},this.value,this)" aria-label="Antall ${esc(l.navn)}"><span class="ts">${esc(enh||'stk')}</span></label>
       <button class="x" onclick="fjernLinje(${i})" aria-label="Fjern ${esc(l.navn)}">×</button></div>`; }).join('');
+  if(o.dvp && !dvpVare() && kanSkrive()) h+=`<div class="rad gjlinje">${IK.varsel}<span class="grow small">Det finnes ingen tjeneste for DVP-besøk i Varer og tjenester.</span><button class="btn sm" onclick="nyVareFraSok('DVP-besøk')">Legg inn</button></div>`;
   if(kjFeil(o)) h+=`<div class="rad gjlinje">${IK.varsel}<span class="grow small">${paVakt(o)?'Besøket er på vakt, men har vanlig kjøring.':'Besøket er ikke på vakt, men har kjøring vakt.'}</span><button class="btn sm" onclick="byttKjoring()">Bytt</button></div>`;
-  const har=new Set(o.linjer.map(l=>l.varenr)), fraJ=journalVarer(o, har), fav=mestBrukteVarer(4, new Set([...har, ...fraJ.map(v=>v.nr)]), arterIOppdrag(o));
+  const har=new Set(o.linjer.map(l=>l.varenr)), dvpV=o.dvp?dvpVare():null, fraJ=(dvpV&&!har.has(dvpV.nr)?[dvpV]:[]).concat(journalVarer(o, har).filter(v=>!dvpV||v.nr!==dvpV.nr)), fav=mestBrukteVarer(4, new Set([...har, ...fraJ.map(v=>v.nr)]), arterIOppdrag(o));
   if(fraJ.length) h+=`<div class="tilleggsrad fraj"><span class="tlbl">Fra journalen</span>${fraJ.map(v=>`<button class="chip" onclick="leggTilVare(${v.nr})">+ ${esc(v.navn)}</button>`).join('')}</div>`;
   h+=`<div class="tilleggsrad${fraJ.length?' uten-strek':''}">${fraJ.length&&fav.length?'<span class="tlbl">Mest brukt</span>':''}${fav.map(v=>`<button class="chip" onclick="leggTilVare(${v.nr})">+ ${esc(v.navn)}</button>`).join('')}</div>
     <div class="picker" style="padding:8px 14px 12px"><input type="search" placeholder="Søk etter annen vare eller tjeneste" oninput="varePick(this.value)" autocomplete="off" aria-label="Søk etter vare eller tjeneste"><div id="pick-vare"></div></div></div>`;
@@ -1949,8 +2041,8 @@ function varePick(q){
   el.innerHTML=`<div class="list">${l.length?l.map(x=>`<div class="opt" onclick="leggTilVare(${x.nr})"><span>${esc(x.navn)}</span><span class="muted small">${x.pris!=null?kr(x.pris)+' kr':''}${x.enhet?' / '+esc(x.enhet):''}</span></div>`).join(''):'<div class="opt muted">Ingen treff</div>'}${ny}</div>`;
 }
 // Ny vare fra søket under Avslutt. Ordrefilen til Duett bruker varenummeret, så varen må ligge i Varer og tjenester.
-function nyVareFraSok(){
-  const inp=document.querySelector('.picker input[type="search"]'), q=inp?inp.value.trim():'';
+function nyVareFraSok(navn){
+  const inp=document.querySelector('.picker input[type="search"]'), q=typeof navn==='string' ? navn : (inp?inp.value.trim():'');
   const nr=Math.max(1000,...S.varer.map(x=>+x.nr||0))+1;
   modal(`<h2>Ny vare eller tjeneste</h2>
     <label class="f" for="nvs-n">Navn</label><input type="text" id="nvs-n" value="${esc(q)}" maxlength="80">
@@ -1995,7 +2087,7 @@ function modalFast(html){ document.getElementById('modal').innerHTML=`<div class
 function ferdigKort(o){
   const n=nesteIdag(), avlyst=o.status==='avlyst';
   const fak = kunGeno(o) ? 'Semin betales av Geno og går ikke til fakturering.' : o.fakturer ? (avlyst?'Sendes likevel til fakturering.':'Klar til fakturering.') : 'Går ikke til fakturering.';
-  const nesteInfo = n => [n.haster?'Haster':'', tidTekst(n), n.ringFor?'Ring '+ringKort(n.ringFor)+' før':'', kunGeno(n)?'Semin':''].filter(Boolean).join(' · ').replace(/^./, c=>c.toUpperCase());
+  const nesteInfo = n => [n.haster?'Haster':'', tidTekst(n), n.ringFor?'Ring '+ringKort(n.ringFor)+' før':'', kunGeno(n)?'Semin':'', n.dvp?'DVP-besøk':''].filter(Boolean).join(' · ').replace(/^./, c=>c.toUpperCase());
   modalFast(`<div class="ferdig">
     <div class="ferdig-topp">${IK.ok}<div><h2 id="ferdig-h">${avlyst?'Oppdraget er avlyst':'Oppdraget er fullført'}</h2><p class="small muted" style="margin:0">${esc(kunde(o.kundenr).navn)}. ${fak}</p></div></div>
     ${n ? `<div class="nestekort"><span class="ts">Neste oppdrag i dag</span><strong>${esc(kunde(n.kundenr).navn)}</strong>${nesteInfo(n)?`<span class="small muted">${esc(nesteInfo(n))}</span>`:''}${n.henvendelse?`<span class="small">${esc(String(n.henvendelse).slice(0,90))}</span>`:''}</div>`
@@ -2458,6 +2550,7 @@ VIEWS.kunde = () => {
   <div class="row noprint" style="gap:8px;margin-bottom:10px">${kontaktKnapper(k)}</div>
   <div class="card"><div class="kv"><div>Kundenr.</div><div>${k.nr}</div>${k.kontakt?`<div>Kontakt</div><div>${esc(k.kontakt)}</div>`:''}
     <div>Adresse</div><div>${esc(adresseTekst(k))||'–'}</div><div>Telefon</div><div>${esc(k.tlf||'–')}</div>
+    ${isMia()?dvpKunder().filter(x=>x.kundenr===k.nr).map(x=>`<div>DVP ${esc(x.art.toLowerCase())}</div><div>Forrige ${esc(fmtKort(x.sist.dato))}${x.frist?` · frist <span class="${x.frist<TODAY?'varseltekst':''}">${esc(fmtKort(x.frist))}</span>`:''}${x.avvik?` · <span class="varseltekst">${x.avvik} ${x.avvik===1?'åpent avvik':'åpne avvik'}</span>`:''}</div>`).join(''):''}
     <div>Produsentnr.</div><div>${ed?`<input type="text" value="${esc(k.produsentnr||'')}" placeholder="Brukes i rapporten til Dyrehelseportalen" onchange="kunde(${k.nr}).produsentnr=this.value.trim();save();toast('Produsentnummeret er lagret')" style="max-width:260px" aria-label="Produsentnummer">`:esc(k.produsentnr||'–')}</div></div>
     <div class="row wrapf" style="margin-top:12px;gap:8px">${ed?`<button class="btn primary" onclick="nyBestilling(${k.nr})">+ Ny bestilling</button>`:''}${isMia()?`<button class="btn" onclick="journalUtdrag(${k.nr})">Journalutdrag</button>`:''}</div></div>
   ${isMia()&&Object.keys(dyr).length?`<h3>Dyr med journal</h3><div class="card list0">${Object.entries(dyr).sort((a,b)=>b[1].siste.localeCompare(a[1].siste)).map(([ind,d])=>`<button class="rad" onclick="dyrHistorikk(${js(ind)})">${artIkon(d.art)}<span class="grow"><strong class="blk">${merke(ind)}</strong><span class="sub">${esc(d.art)} · ${d.n} ${d.n===1?'gang':'ganger'} · sist ${esc(fmtKort(d.siste))}${d.diagnose?' · '+esc(kortTekst(d.diagnose,30).toLowerCase()):''}</span></span>${IK.pil}</button>`).join('')}</div>`:''}
@@ -2498,6 +2591,7 @@ const MI = {
   sok:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg>',
   dhp:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V2.8h6V4"/><path d="M8.5 12.5l2.5 2.5 4.5-5"/></svg>',
   maler:FAG.journal,
+  dvp:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M12 3l7.5 3v5.5c0 4.6-3.2 8.2-7.5 9.5-4.3-1.3-7.5-4.9-7.5-9.5V6z"/><path d="M8.8 12.2l2.3 2.3 4.2-4.6"/></svg>',
   medisin:FAG.sproyte,
   varer:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3.5 12.5V4h8.5l9 9-8.5 8.5z"/><circle cx="8" cy="8.5" r="1.4"/></svg>',
   satser:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 7h8M8 11h2M12 11h2M16 11h0M8 15h2M12 15h2M8 18h2M12 18h4"/></svg>',
@@ -2512,7 +2606,7 @@ const MI = {
 };
 ICON.dhp = ICON.dhp || MI.dhp;
 
-const APP_VERSJON = '02.12.2026 00.06';
+const APP_VERSJON = '02.12.2026 00.16';
 // Supportadressen står ikke i koden, som er offentlig på GitHub. Den hentes fra avtalen (Del 1, punkt 7),
 // som bare innloggede brukere kan lese. Endres adressen i en ny avtaleversjon, følger appen med.
 function supportEpost(){
@@ -2538,6 +2632,7 @@ function hjelpSkjul(id){ UI.hjelpApen[id]=false; const l=skjulteHjelp(); if(!l.i
   ['ht-','hk-'].forEach(p=>{ const el=document.getElementById(p+id); if(el) el.remove(); }); toast('Skjult. Du kan vise den igjen under Innstillinger.'); }
 function hjelpVisAlle(){ try{ localStorage.removeItem(HJELP_NOKKEL); }catch(e){} render(); toast('Hjelpetekstene vises igjen'); }
 const HVA_NYTT = [
+  ['02.12.2026', 'DVP-besøk: velg «DVP-besøk» i Ny bestilling. Besøket har forberedelse, notater og avvik med frist. Arbeidsdagen minner om registrering i Velferdsportalen og avvik som skal følges opp, og Mer → DVP-frister viser når kundene skal ha neste besøk.'],
   ['02.12.2026', 'Finner du ikke en vare eller tjeneste i søket under Avslutt, kan du legge den inn med en gang. Den lagres i Varer og tjenester.'],
   ['01.12.2026', 'Endrer du prisen på en tjeneste under Avslutt, spør appen om den nye prisen bare gjelder oppdraget, eller om prislisten også skal oppdateres.'],
   ['01.12.2026', 'Vaktplanen: «Jobber» trenger ikke klokkeslett, men kan ha det. Ny vakt er satt fra kl. 09.30 til 09.30 dagen etter, med vaktskifte kl. 06.00 mandag morgen.'],
@@ -2570,6 +2665,20 @@ function kopiStatus(){
   return { tekst: SISTE_KOPI ? fmtKort(iso(new Date(SISTE_KOPI))) : 'Ingen ennå', varsle,
     sub: varsle ? (dager===null ? 'Ta den første kopien nå' : `Siste kopi er ${dager} dager gammel`) : '' };
 }
+VIEWS.dvp = () => {
+  const l=dvpKunder(), ed=isMia()&&kanSkrive(), snart=addDays(60);
+  const rad = x => { const k=kunde(x.kundenr), sen=x.frist&&x.frist<TODAY, naer=x.frist&&!sen&&x.frist<=snart;
+    const st = x.planlagt ? `Bestilt ${fmtKort(x.planlagt.dato)}` : x.frist ? (sen?'Fristen gikk ut ':'Frist ')+fmtKort(x.frist) : 'Fristen står i '+(DVP_ART[x.art]||{}).portal;
+    return `<div class="rad dvprad"><button class="linkbtn grow" style="text-align:left;text-decoration:none;color:inherit" onclick="visKunde(${k.nr})"><strong class="blk">${esc(k.navn)}</strong>
+      <span class="sub">${esc(x.art)} · forrige ${esc(fmtKort(x.sist.dato))}${x.avvik?` · <span class="varseltekst">${x.avvik} ${x.avvik===1?'åpent avvik':'åpne avvik'}</span>`:''}</span>
+      <span class="sub${(sen||naer)&&!x.planlagt?' varseltekst':''}">${esc(st)}</span></button>
+      ${k.tlf?`<a class="btn ikon" href="${telLenke(k.tlf)}" aria-label="Ring ${esc(k.navn)}">${IK.tlf}</a>`:''}
+      ${x.planlagt?`<button class="btn sm" onclick="apne('${x.planlagt.id}')">Åpne</button>`:ed?`<button class="btn sm" onclick="nyDvpBestilling(${k.nr},'${x.art}')">Bestill</button>`:''}</div>`; };
+  return `${tilbakeKnapp('meny')}<h1 style="margin-top:2px">DVP-frister</h1>
+    <p class="small muted" style="margin-top:-4px">Fristen regnes fra forrige fullførte DVP-besøk i appen: 16 måneder for storfe og 18 for sau. Det er fristen i Velferdsportalen som gjelder. Bonden har ansvaret for å bestille, men du kan ta kontakt når fristen nærmer seg.</p>
+    ${l.length?`<div class="card list0">${l.map(rad).join('')}</div>`:`<div class="empty">Ingen DVP-besøk er fullført i appen ennå. Velg «DVP-besøk» i Ny bestilling, så kommer kunden hit når besøket er fullført.</div>`}
+    <div style="height:40px"></div>`;
+};
 function merRad(onclick, ikon, tittel, o){
   o=o||{};
   const verdi = o.tall ? `<span class="tall" aria-label="${o.tall} ${esc(o.tallTekst||'')}">${o.tall}</span>`
@@ -2607,6 +2716,7 @@ VIEWS.meny = () => {
   if(isMia()){
     h+=merGruppe('Oppdrag', [
         merRad("go('oppdrag','meny')", MI.oppdrag, 'Alle oppdrag'),
+        merRad("go('dvp','meny')", MI.dvp, 'DVP-frister', (()=>{ const n=dvpKunder().filter(x=>x.frist && x.frist<=addDays(60) && !x.planlagt).length; return n ? {tall:n, tallTekst:'med frist innen 60 dager'} : {}; })()),
         merRad("go('sok','meny')", MI.sok, 'Avansert søk')])
       + merGruppe('Lister og maler', [
         merRad("go('maler','meny')", MI.maler, 'Journalmaler', {verdi:String(S.maler.length)}),
@@ -2954,6 +3064,7 @@ const hjelpSpm = (vet, sp) => `
     ${vet?sp('Hvordan legger jeg inn en ny kunde?','Legg kunden inn i Duett, og eksporter kundelisten med alle kolonner. Importer den under Kunder → «Importer kunder fra fil». Da blir kundenummeret det samme som i Duett.'):''}
     ${vet?sp('Hvordan legger jeg opp dagens rute?','Legg inn bestillingene uten klokkeslett når du ikke vet det: velg «Når det passer», «Tidlig» eller «Sent», og trykk «Haster» for akutte saker. Arbeidsdagen viser haster først, deretter etter tid på dagen. Trykk «Endre rekkefølge» over «Senere i dag» og flytt dem i den rekkefølgen du kjører. Nye som haster, legger seg øverst. «Kjør dagens rute» følger samme rekkefølge.'):''}
     ${vet?sp('Hva gjør «Ring før»?','Velg 15 min, 30 min eller 1 time under «Ring før» i bestillingen når bonden vil ha en telefon før du kommer. Ring-knappen fremheves, og trykker du Naviger før du har ringt, spør appen om du vil ringe først. Neste gang du legger inn en bestilling hos samme kunde, er det samme valgt fra start.'):''}
+    ${vet?sp('Hvordan legger jeg inn et DVP-besøk?','Velg «DVP-besøk» og dyreslag i Ny bestilling. Under Behandling krysser du av forberedelsen, skriver notater og legger inn avvik med tiltak og frist. Selve rapporten registrerer du i Velferdsportalen som før, og trykker «Merk som registrert» etterpå. Til da står det som gjøremål på Arbeidsdagen. Avvik med frist innen tre dager står også der. Mer → DVP-frister viser når kundene skal ha neste besøk: 16 måneder etter forrige for storfe og 18 for sau.'):''}
     ${vet?sp('Hvordan legger jeg inn semin for Geno?','Velg «Semin for Geno» øverst i Ny bestilling. I besøket teller du opp inseminasjoner, bomturer, drektighetskontroller og km under Behandling. Seminoppdrag faktureres ikke kunden, men gir et anslag for lønn fra Geno i lønnsberegningen når satsene er lagt inn under Mer → Satser for lønn. Registrer inseminasjonene i Dyrehelseportalen som før.'):''}
     ${vet&&DB.v6!==false?sp('Hvordan legger jeg inn vaktlaget?','Legg inn kollegene under Mer → Vaktlag. I kalenderen trykker du «Legg inn i vaktplanen» og velger hvem, og om det er vakt eller jobb. Velg «Vaktlaget» øverst i kalenderen for å se alle, eller «Meg» for bare dine egne vakter. Bare dine egne vakter gjør at oppdrag merkes «på vakt».'):''}
     ${vet?sp('Hvordan slumrer jeg et gjøremål?','Trykk «I morgen» til høyre for gjøremålet. Det kommer tilbake i morgen, på alle enhetene dine. Under Mer → Innstillinger kan du vise gjøremålene bare noen timer om dagen, eller slå dem av.'):''}
