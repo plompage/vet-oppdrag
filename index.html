@@ -853,7 +853,7 @@ const fmtKl = s => s ? new Date(s).toLocaleTimeString('nb-NO',{hour:'2-digit',mi
 const localInput = d => { const x=new Date(d); return iso(x)+'T'+pad(x.getHours())+':'+pad(x.getMinutes()); };
 const uid = () => (crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36)+Math.random().toString(36).slice(2,12));
 const MND = ['januar','februar','mars','april','mai','juni','juli','august','september','oktober','november','desember'];
-function toast(t){ const el=document.getElementById('toast'); el.textContent=t; el.classList.add('on'); clearTimeout(toast._t); toast._t=setTimeout(()=>el.classList.remove('on'),2000); }
+function toast(t){ const el=document.getElementById('toast'); el.textContent=t; el.classList.add('on'); clearTimeout(toast._t); toast._t=setTimeout(()=>el.classList.remove('on'),Math.max(2000,String(t).length*55)); }
 function modal(html){ document.getElementById('modal').innerHTML=`<div class="modal-bg" onclick="if(event.target===this)closeModal()"><div class="modal">${html}</div></div>`; }
 // Tegner innholdet i en åpen dialog på nytt uten å hoppe til toppen
 function modalBehold(html){ const m=document.querySelector('#modal .modal'), bg=document.querySelector('#modal .modal-bg'); if(!m){ modal(html); return; }
@@ -1875,7 +1875,7 @@ function faneAvsluttRed(o,k){
   if(!o.linjer.length) h+=`<div style="padding:12px 14px"><div class="small muted">Ingen tjenester er lagt inn.</div><button class="btn sm" style="margin-top:8px" onclick="leggStandard()">Legg til grunnhonorar og ${paVakt(o)?'kjøring vakt':'kjøring'}</button></div>`;
   h+=o.linjer.map((l,i)=>{ const v=S.varer.find(x=>x.nr===l.varenr), enh=((v&&v.enhet)||'').toLowerCase();
     const fri = !v || v.pris==null || !(+v.pris>0) || v.type==='Beløp' || +l.pris!==+v.pris || UI.prisApen===i;
-    const pris = fri ? `à <input class="pris" type="number" min="0" step="any" inputmode="decimal" value="${l.pris}" oninput="linjePrisLive(${i},this.value)" aria-label="Pris for ${esc(l.navn)}"> kr${enh?' per '+esc(enh):''}`
+    const pris = fri ? `à <input class="pris" type="number" min="0" step="any" inputmode="decimal" value="${l.pris}" oninput="linjePrisLive(${i},this.value)" onchange="linjePrisFerdig(${i})" aria-label="Pris for ${esc(l.navn)}"> kr${enh?' per '+esc(enh):''}`
       : `<button class="linkbtn pris-lenke" onclick="UI.prisApen=${i};render()" aria-label="Endre prisen for ${esc(l.navn)}">à ${kr(l.pris)} kr${enh?' per '+esc(enh):''}</button>`;
     const sist = KM_FORSLAG && v && v.enhet && !(+l.antall>0) ? sistAntall(o.kundenr, l.varenr, o.id) : 0;
     return `<div class="rad linje"><span class="grow"><strong class="blk">${esc(l.navn)}</strong><span class="sub">${pris} · sum <span id="ls-${i}">${kr(l.antall*l.pris)} kr</span></span>${sist?`<button class="chip liten sistforslag" id="sf-${i}" onclick="settLinjeAntall(${i},${sist})">Sist her: ${fmtTall(sist)} ${esc(enh||'stk')}</button>`:''}</span>
@@ -1908,6 +1908,22 @@ function linjeSetLive(i,v,el){ const l=cur().linjer[i]; if(!l) return; l.antall=
   lagreSnart(); oppdaterSum(); }
 function sjekkInnhold(o){ const s=sjekk(o);
   return s.length ? s.map(x=>`<button class="rad" onclick="byttFane('${x.fane}')">${IK.varsel}<span class="grow">${esc(x.t)}</span>${IK.pil}</button>`).join('') : `<div class="rad">${IK.ok}<span class="grow">Alt ser komplett ut</span></div>`; }
+// Når prisen er endret for en vare med fast pris: gjelder den bare dette oppdraget, eller skal prislisten også endres?
+function linjePrisFerdig(i){
+  const o=cur(), l=o&&o.linjer[i]; if(!l || !kanSkrive()) return;
+  const v=S.varer.find(x=>x.nr===l.varenr);
+  if(!v || v.type==='Beløp' || !(+v.pris>0) || !(+l.pris>0) || +l.pris===+v.pris) return;
+  lagreNa();
+  modal(`<h2>Ny pris for ${esc(l.navn)}</h2>
+    <p>Du har endret prisen fra ${kr(v.pris)} kr til ${kr(l.pris)} kr.</p>
+    <p class="small muted">Oppdateres prislisten, brukes den nye prisen på nye oppdrag. Oppdrag som allerede er registrert, beholder prisen sin.</p>
+    <div class="row wrapf" style="justify-content:flex-end;gap:8px;margin-top:14px"><button class="btn" onclick="closeModal()">Bare dette oppdraget</button><button class="btn primary" onclick="oppdaterPrisliste(${v.nr},${+l.pris})">Oppdater prislisten også</button></div>`);
+}
+function oppdaterPrisliste(nr, pris){
+  const v=S.varer.find(x=>x.nr===nr); if(!v) return closeModal();
+  v.pris=pris; save(); closeModal(); render();
+  toast('Prislisten er oppdatert. Last ned ny varefil til Duett for å endre prisen der også.');
+}
 function linjePrisLive(i,v){ const l=cur().linjer[i]; if(!l) return; l.pris=+String(v).replace(',','.')||0; lagreSnart(); oppdaterSum(); }
 function oppdaterSum(){
   const o=cur(); if(!o) return;
@@ -2457,7 +2473,7 @@ const MI = {
 };
 ICON.dhp = ICON.dhp || MI.dhp;
 
-const APP_VERSJON = '01.12.2026 23.56';
+const APP_VERSJON = '01.12.2026 23.59';
 // Supportadressen står ikke i koden, som er offentlig på GitHub. Den hentes fra avtalen (Del 1, punkt 7),
 // som bare innloggede brukere kan lese. Endres adressen i en ny avtaleversjon, følger appen med.
 function supportEpost(){
@@ -2483,6 +2499,7 @@ function hjelpSkjul(id){ UI.hjelpApen[id]=false; const l=skjulteHjelp(); if(!l.i
   ['ht-','hk-'].forEach(p=>{ const el=document.getElementById(p+id); if(el) el.remove(); }); toast('Skjult. Du kan vise den igjen under Innstillinger.'); }
 function hjelpVisAlle(){ try{ localStorage.removeItem(HJELP_NOKKEL); }catch(e){} render(); toast('Hjelpetekstene vises igjen'); }
 const HVA_NYTT = [
+  ['01.12.2026', 'Endrer du prisen på en tjeneste under Avslutt, spør appen om den nye prisen bare gjelder oppdraget, eller om prislisten også skal oppdateres.'],
   ['01.12.2026', 'Vaktplanen: «Jobber» gjelder hele dagen, uten klokkeslett. Ny vakt er satt fra kl. 09.30 til 09.30 dagen etter, med vaktskifte kl. 06.00 mandag morgen.'],
   ['01.12.2026', 'Arbeidsdagen viser «Fullført i dag»: oppdragene du har avsluttet i dag, med antall dyr og hva som går til fakturering.'],
   ['01.12.2026', 'Forslaget «Sist her» for km er tatt bort, sammen med innstillingen for å fylle inn km fra forrige besøk. Skriv inn km for hvert besøk.'],
