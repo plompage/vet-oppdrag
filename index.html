@@ -426,6 +426,7 @@ nav.tabs button{position:relative}
 a.vaktna{color:var(--link);font-weight:700}
 /* Semin for Geno og satser */
 .seminkort{border-left:4px solid var(--brand)}
+.dyrferdig{width:100%;margin-top:14px}
 .seminrad{display:flex;align-items:center;gap:8px;padding:6px 0;border-top:1px solid var(--line)}
 .seminrad label{font-weight:600;min-width:0;hyphens:manual}
 .lonnlinje{padding:12px 14px;border-bottom:1px solid var(--line)}.lonnlinje .belop{white-space:nowrap;font-variant-numeric:tabular-nums}
@@ -1676,7 +1677,7 @@ function dyrKort(o,d,i){
   const tittel = d.gruppe ? `${esc(d.art)} · ${d.antall?d.antall+' dyr':'<span class="varsel">antall mangler</span>'}`
     : `${esc(d.art)}${manglerId(d)?' · <span class="varsel">øremerke mangler</span>':erTomId(d.individ)?'':` ${merke(d.individ)}`}`;
   const tidl = (!d.gruppe && !erTomId(d.individ)) ? tidligereFor(o, d.individ) : '';
-  return `<button class="card dyrkort" onclick="UI.dyrApen='${d.id}';render()">
+  return `<button class="card dyrkort" data-dyr="${d.id}" onclick="UI.dyrApen='${d.id}';render()">
     <span class="row between" style="gap:8px"><span class="dyrtittel grow">${artIkon(d.art)}<strong>${tittel}</strong></span>${d.gruppe?'<span class="merke">Gruppe</span>':''}<span class="endre">Endre</span></span>
     <span class="blk">${esc(d.diagnose)||'<span class="muted">Ingen diagnose ennå</span>'}${d.resultat?` · <strong>${esc(d.resultat)}</strong>`:''}</span>
     ${meds?`<span class="small muted blk">${meds}</span>`:''}
@@ -1693,7 +1694,7 @@ function dyrRediger(o,d,i){
   const med=d.medisiner||[], opts=d.gruppe?null:malResultat(malById(d.mal));
   const kj=(!d.gruppe && erTomId(d.individ)) ? kjenteDyr(o.kundenr,o.id).filter(x=>!(o.dyr||[]).some(y=>y.individ===x.individ)).slice(0,4) : [];
   return `<div class="dyr aapen">
-    <div class="row between"><strong>${d.gruppe?'Gruppe uten øremerker':'Dyr'}</strong><button class="btn sm" onclick="lagreNa();UI.dyrApen=null;render()">Ferdig</button></div>
+    <div class="row between"><strong>${d.gruppe?'Gruppe uten øremerker':'Dyr'}</strong></div>
     ${malVelger(o,i)}
     <div class="grid2"><div><label class="f" for="art-${d.id}">Dyreart</label><select id="art-${d.id}" onchange="dyrSet(${i},'art',this.value);render()">${ARTER.map(a=>`<option ${d.art===a?'selected':''}>${a}</option>`).join('')}</select></div>
     <div>${d.gruppe ? `<label class="f" for="ant-${d.id}">Antall dyr</label><input type="number" id="ant-${d.id}" inputmode="numeric" min="0" value="${d.antall??''}" oninput="dyrAntall(${i},this.value)">`
@@ -1709,8 +1710,11 @@ function dyrRediger(o,d,i){
       <label class="ts">Gitt<input type="datetime-local" value="${localInput(m.tid||nowTs())}" onchange="medSet(${i},${j},'tid',this.value)"></label></div></div>`).join('')}
     <div class="picker" style="margin-top:6px"><input type="search" placeholder="+ Legg til medisin (søk)" oninput="medPick(this.value,${i})" autocomplete="off" aria-label="Legg til medisin"><div id="pick-med-${i}"></div></div>
     <div class="row between" style="margin-top:10px">${!d.gruppe&&!erTomId(d.individ)?`<button class="linkbtn" onclick="dyrHistorikk(${js(d.individ)})">Historikk for dyret</button>`:'<span></span>'}<button class="btn ghost sm warn" onclick="fjernDyr(${i})">Fjern</button></div>
+    <button class="btn dyrferdig" onclick="dyrFerdig('${d.id}')">Ferdig med ${d.gruppe?'gruppen':'dyret'}</button>
   </div>`;
 }
+// Lukker dyret og viser kortet det ble til, så neste steg (flere dyr eller Avslutt) står rett under
+function dyrFerdig(id){ lagreNa(); UI.dyrApen=null; render(); const el=document.querySelector(`[data-dyr="${id}"]`); if(el){ el.scrollIntoView({block:'nearest'}); el.focus({preventScroll:true}); } }
 function touchJournal(){ cur().journalTs=nowTs(); }
 function dyrSet(i,f,v){ const d=cur().dyr[i]; if(!d) return; d[f]=v; touchJournal(); save(); }
 function dyrSetLive(i,f,v,el){ const d=cur().dyr[i]; if(!d) return; if(f==='individ'){ const n=normId(v); if(n!==v){ v=n; if(el) el.value=n; } } d[f]=v; touchJournal(); lagreSnart(); }
@@ -2313,7 +2317,7 @@ const MI = {
   om:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M12 11v5.5M12 7.6v.4"/></svg>',
   loggut:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M14 4h5v16h-5"/><path d="M9.5 8l-4 4 4 4M5.5 12H15"/></svg>'
 };
-const APP_VERSJON = '01.12.2026 10.11';
+const APP_VERSJON = '01.12.2026 10.19';
 // Supportadressen står ikke i koden, som er offentlig på GitHub. Den hentes fra avtalen (Del 1, punkt 7),
 // som bare innloggede brukere kan lese. Endres adressen i en ny avtaleversjon, følger appen med.
 function supportEpost(){
