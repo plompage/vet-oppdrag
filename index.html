@@ -1807,8 +1807,8 @@ function faneAvsluttRed(o,k){
     const pris = fri ? `à <input class="pris" type="number" min="0" step="any" inputmode="decimal" value="${l.pris}" oninput="linjePrisLive(${i},this.value)" aria-label="Pris for ${esc(l.navn)}"> kr${enh?' per '+esc(enh):''}`
       : `<button class="linkbtn pris-lenke" onclick="UI.prisApen=${i};render()" aria-label="Endre prisen for ${esc(l.navn)}">à ${kr(l.pris)} kr${enh?' per '+esc(enh):''}</button>`;
     const sist = v && v.enhet && !(+l.antall>0) ? sistAntall(o.kundenr, l.varenr, o.id) : 0;
-    return `<div class="rad linje"><span class="grow"><strong class="blk">${esc(l.navn)}</strong><span class="sub">${pris} · sum <span id="ls-${i}">${kr(l.antall*l.pris)} kr</span></span>${sist?`<button class="chip liten sistforslag" onclick="settLinjeAntall(${i},${sist})">Sist her: ${fmtTall(sist)} ${esc(enh||'stk')}</button>`:''}</span>
-      <label class="antall"><input type="number" min="0" step="any" inputmode="decimal" value="${l.antall}" class="${+l.antall>0?'':'tom'}" oninput="linjeSetLive(${i},this.value)" aria-label="Antall ${esc(l.navn)}"><span class="ts">${esc(enh||'stk')}</span></label>
+    return `<div class="rad linje"><span class="grow"><strong class="blk">${esc(l.navn)}</strong><span class="sub">${pris} · sum <span id="ls-${i}">${kr(l.antall*l.pris)} kr</span></span>${sist?`<button class="chip liten sistforslag" id="sf-${i}" onclick="settLinjeAntall(${i},${sist})">Sist her: ${fmtTall(sist)} ${esc(enh||'stk')}</button>`:''}</span>
+      <label class="antall"><input type="number" min="0" step="any" inputmode="decimal" value="${l.antall}" class="${+l.antall>0?'':'tom'}" oninput="linjeSetLive(${i},this.value,this)" aria-label="Antall ${esc(l.navn)}"><span class="ts">${esc(enh||'stk')}</span></label>
       <button class="x" onclick="fjernLinje(${i})" aria-label="Fjern ${esc(l.navn)}">×</button></div>`; }).join('');
   if(kjFeil(o)) h+=`<div class="rad gjlinje">${IK.varsel}<span class="grow small">${paVakt(o)?'Besøket er på vakt, men har vanlig kjøring.':'Besøket er ikke på vakt, men har kjøring vakt.'}</span><button class="btn sm" onclick="byttKjoring()">Bytt</button></div>`;
   const har=new Set(o.linjer.map(l=>l.varenr)), fraJ=journalVarer(o, har), fav=mestBrukteVarer(4, new Set([...har, ...fraJ.map(v=>v.nr)]));
@@ -1816,9 +1816,8 @@ function faneAvsluttRed(o,k){
   h+=`<div class="tilleggsrad${fraJ.length?' uten-strek':''}">${fraJ.length&&fav.length?'<span class="tlbl">Mest brukt</span>':''}${fav.map(v=>`<button class="chip" onclick="leggTilVare(${v.nr})">+ ${esc(v.navn)}</button>`).join('')}</div>
     <div class="picker" style="padding:8px 14px 12px"><input type="search" placeholder="Søk etter annen vare eller tjeneste" oninput="varePick(this.value)" autocomplete="off" aria-label="Søk etter vare eller tjeneste"><div id="pick-vare"></div></div></div>`;
   h+=sumKort(o);
-  const s=sjekk(o);
-  h+=`<h3>Sjekk før du avslutter</h3><div class="card list0">${s.length ? s.map(x=>`<button class="rad" onclick="byttFane('${x.fane}')">${IK.varsel}<span class="grow">${esc(x.t)}</span>${IK.pil}</button>`).join('') : `<div class="rad">${IK.ok}<span class="grow">Alt ser komplett ut</span></div>`}</div>`;
-  h+=`<div class="row" style="gap:8px;margin-top:12px"><button class="btn grow" onclick="avlysDialog()">Avlys</button><button class="btn grow" onclick="tidspunktDialog()">Flytt</button><button class="btn grow" onclick="nyKontrollDialog()">Ny kontroll</button></div>`;
+  h+=`<h3>Sjekk før du avslutter</h3><div class="card list0" id="sjekk-avslutt">${sjekkInnhold(o)}</div>`;
+  h+=`<div class="row" style="gap:8px;margin-top:12px"><button class="btn grow" onclick="avlysDialog()">Avlys</button><button class="btn grow" onclick="tidspunktDialog()">Endre</button><button class="btn grow" onclick="nyKontrollDialog()">Ny kontroll</button></div>`;
   return h;
 }
 function tjenesterLes(o){
@@ -1831,12 +1830,19 @@ function sumKort(o){
     <div class="row between small muted"><span>Inkl. mva</span><span id="sum-inkl">${kr(sum(o)*(1+MVA))} kr</span></div></div>`;
 }
 function settLinjeAntall(i,n){ const l=cur().linjer[i]; if(!l) return; l.antall=n; save(); render(); }
-function linjeSetLive(i,v){ const l=cur().linjer[i]; if(!l) return; l.antall=+String(v).replace(',','.')||0; lagreSnart(); oppdaterSum(); }
+// Feltet er markert mens antallet er 0. Markeringen, forslaget «Sist her» og sjekklisten følger med mens du skriver.
+function linjeSetLive(i,v,el){ const l=cur().linjer[i]; if(!l) return; l.antall=+String(v).replace(',','.')||0;
+  if(el) el.classList.toggle('tom', !(l.antall>0));
+  const sf=document.getElementById("sf-"+i); if(sf) sf.style.display = l.antall>0 ? "none" : "";
+  lagreSnart(); oppdaterSum(); }
+function sjekkInnhold(o){ const s=sjekk(o);
+  return s.length ? s.map(x=>`<button class="rad" onclick="byttFane('${x.fane}')">${IK.varsel}<span class="grow">${esc(x.t)}</span>${IK.pil}</button>`).join('') : `<div class="rad">${IK.ok}<span class="grow">Alt ser komplett ut</span></div>`; }
 function linjePrisLive(i,v){ const l=cur().linjer[i]; if(!l) return; l.pris=+String(v).replace(',','.')||0; lagreSnart(); oppdaterSum(); }
 function oppdaterSum(){
   const o=cur(); if(!o) return;
   o.linjer.forEach((l,i)=>{ const el=document.getElementById('ls-'+i); if(el) el.textContent=kr(l.antall*l.pris)+' kr'; });
   const a=document.getElementById('sum-eks'), b=document.getElementById('sum-inkl'); if(a) a.textContent=kr(sum(o))+' kr'; if(b) b.textContent=kr(sum(o)*(1+MVA))+' kr';
+  const sj=document.getElementById('sjekk-avslutt'); if(sj) sj.innerHTML=sjekkInnhold(o);
 }
 function fjernLinje(i){ cur().linjer.splice(i,1); UI.prisApen=null; save(); render(); }
 function leggStandard(){ standardTjenester(cur()); save(); render(); }
@@ -2340,7 +2346,7 @@ const MI = {
   om:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M12 11v5.5M12 7.6v.4"/></svg>',
   loggut:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M14 4h5v16h-5"/><path d="M9.5 8l-4 4 4 4M5.5 12H15"/></svg>'
 };
-const APP_VERSJON = '01.12.2026 13.22';
+const APP_VERSJON = '01.12.2026 21.43';
 // Supportadressen står ikke i koden, som er offentlig på GitHub. Den hentes fra avtalen (Del 1, punkt 7),
 // som bare innloggede brukere kan lese. Endres adressen i en ny avtaleversjon, følger appen med.
 function supportEpost(){
@@ -2349,6 +2355,7 @@ function supportEpost(){
   return m ? m[1].replace(/\.$/,'') : '';
 }
 const HVA_NYTT = [
+  ['01.12.2026', 'Rettet: under Avslutt forsvinner den oransje markeringen på km og «Kjøring vakt: antall mangler» i sjekklisten med en gang du skriver inn km. Knappen «Flytt» heter nå «Endre», som ellers i oppdraget.'],
   ['01.12.2026', 'Fakturering: «Alle utestående» viser alle avsluttede oppdrag som ikke er fakturert, uansett dato. Perioden settes av seg selv, og ligger det oppdrag som ikke er fakturert utenfor perioden du har valgt, får du beskjed.'],
   ['01.12.2026', 'Legg ved skjermbilder når du sender oss en melding. Du kan sladde kundenavn og journaltekst før bildet sendes, og bildene slettes når saken er lukket.'],
   ['01.12.2026', 'Send oss en melding fra Hjelp og kontakt, og les svaret i appen. Nytt vaktlag: legg inn kollegene under Mer → Vaktlag, og hvem som har vakt eller jobber i kalenderen. Kalenderen viser «Meg» eller «Vaktlaget», og I dag viser hvem som har vakt nå. Seminoppdrag for Geno kan legges inn i Ny bestilling, og lønnsberegningen viser et anslag for lønn fra Geno og vaktgodtgjørelse fra kommunen. «Ring før» har valgene 15 min, 30 min og 1 time.'],
