@@ -413,6 +413,28 @@ nav.tabs button{position:relative}
 .boble.fra-support{align-self:flex-start}
 .boble .ts{margin-bottom:2px}
 .bobletekst{white-space:pre-wrap;word-break:break-word}
+/* Skjermbilder i meldinger */
+.vedl{display:flex;flex-wrap:wrap;gap:12px;margin-top:10px;align-items:flex-start}
+.vedl-bilde{width:112px;display:flex;flex-direction:column;gap:6px}
+.vedl-bilde img,.vedl-vis img{display:block;width:112px;height:150px;object-fit:cover;object-position:top;border-radius:10px;border:1px solid var(--line);background:var(--bg)}
+.vedl-bilde .row{gap:6px}
+.vedl-bilde .btn.sm{flex:1;min-height:36px;padding:4px 6px;font-size:13px}
+.vedl-status{font-size:12px;font-weight:700;color:var(--muted)}
+.vedl-status.ok{color:var(--ok)}
+.vedl-legg{display:inline-flex;align-items:center;gap:8px}
+.vedl-legg svg{flex:none}
+.vedl-boks{margin-top:12px;padding:12px;border:1.5px dashed var(--field);border-radius:12px}
+.vedl-boks.drop{border-color:var(--brand);background:var(--brand-2)}
+.vedl-boks .ts{margin:8px 0 0}
+.vedl-vis{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.vedl-vis a{display:block;border-radius:10px}
+.vedl-vis img{width:96px;height:128px}
+.vedl-slettet{display:grid;place-items:center;width:96px;height:128px;border-radius:10px;border:1px dashed var(--field);font-size:12px;color:var(--muted);text-align:center;padding:6px}
+.sladd-flate{display:flex;justify-content:center;background:#1b1b1b;border-radius:10px;overflow:hidden;margin:10px 0}
+.modal.sladd-modal{max-width:min(980px,96vw)}
+.sladd-flate canvas{display:block;max-width:100%;max-height:60vh;touch-action:none;cursor:crosshair}
+.bildevis{display:flex;justify-content:center;background:#1b1b1b;border-radius:10px;overflow:hidden;margin:10px 0}
+.bildevis img{display:block;max-width:100%;max-height:72vh}
 /* Vaktlaget: farge per person, lys og mørk variant */
 .pprikk{flex:none;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font-size:13px;font-weight:800;color:#fff;background:var(--pl)}
 .klag{font-style:normal;position:absolute;left:4px;right:4px;bottom:3px;display:flex;gap:2px;justify-content:center}
@@ -1022,6 +1044,7 @@ const IK = {
   blyant:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg>',
   opp:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg>',
   ned:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M6 13l6 6 6-6"/></svg>',
+  bilde:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M21 16l-5-5-10 9"/></svg>',
   pluss:'<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2.4" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>'
 };
 const ICON = {
@@ -2317,7 +2340,7 @@ const MI = {
   om:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M12 11v5.5M12 7.6v.4"/></svg>',
   loggut:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M14 4h5v16h-5"/><path d="M9.5 8l-4 4 4 4M5.5 12H15"/></svg>'
 };
-const APP_VERSJON = '01.12.2026 13.02';
+const APP_VERSJON = '01.12.2026 13.22';
 // Supportadressen står ikke i koden, som er offentlig på GitHub. Den hentes fra avtalen (Del 1, punkt 7),
 // som bare innloggede brukere kan lese. Endres adressen i en ny avtaleversjon, følger appen med.
 function supportEpost(){
@@ -2326,6 +2349,8 @@ function supportEpost(){
   return m ? m[1].replace(/\.$/,'') : '';
 }
 const HVA_NYTT = [
+  ['01.12.2026', 'Fakturering: «Alle utestående» viser alle avsluttede oppdrag som ikke er fakturert, uansett dato. Perioden settes av seg selv, og ligger det oppdrag som ikke er fakturert utenfor perioden du har valgt, får du beskjed.'],
+  ['01.12.2026', 'Legg ved skjermbilder når du sender oss en melding. Du kan sladde kundenavn og journaltekst før bildet sendes, og bildene slettes når saken er lukket.'],
   ['01.12.2026', 'Send oss en melding fra Hjelp og kontakt, og les svaret i appen. Nytt vaktlag: legg inn kollegene under Mer → Vaktlag, og hvem som har vakt eller jobber i kalenderen. Kalenderen viser «Meg» eller «Vaktlaget», og I dag viser hvem som har vakt nå. Seminoppdrag for Geno kan legges inn i Ny bestilling, og lønnsberegningen viser et anslag for lønn fra Geno og vaktgodtgjørelse fra kommunen. «Ring før» har valgene 15 min, 30 min og 1 time.'],
   ['01.12.2026', 'Bestillinger trenger ikke klokkeslett. Velg «Når det passer», «Tidlig», «Sent» eller «Klokkeslett», og trykk «Haster» for akutte saker. I dag viser besøkene i den rekkefølgen, og under «Endre rekkefølge» flytter du dem slik du kjører. «Ring før» viser at bonden vil ha en telefon før du kommer, og Naviger minner deg på det. Vakt regnes ut fra når du faktisk startet besøket.'],
   ['01.12.2026', 'Søket etter varer og tjenester under Avslutt virker igjen. Tjenester som er koblet til journalmalen du har brukt, foreslås øverst under «Fra journalen». Km fylles ikke lenger inn av seg selv, fordi avstanden avhenger av hvor du kjører fra. Antallet fra forrige besøk hos kunden vises som et forslag du kan trykke på.'],
@@ -2483,6 +2508,7 @@ async function meldHent(){
     if(m.error) throw m.error;
     MSG.db=true; MSG.traader=t.data; MSG.meldinger=m.data; MSG.lastet=true;
     MSG.uleste=m.data.filter(x=>x.fra==='support' && !x.lest).length;
+    if(VEDL.ok===null) vedlSjekk();
     sb.rpc('support_svartid').then(r=>{ if(!r.error && r.data){ const f=JSON.stringify(MSG.svartid); MSG.svartid=r.data; if(f!==JSON.stringify(r.data) && ['hjelp','melding'].includes(UI.view) && !erIRedigering()) render(); } }).catch(()=>{});
     return true;
   }catch(e){ if(manglerTabell(e)) { MSG.db=false; MSG.lastet=true; } else console.error('Meldinger', e); return false; }
@@ -2490,23 +2516,35 @@ async function meldHent(){
 // Sjekkes sammen med lagringen, høyst hvert annet minutt, så tallet på nye svar kommer frem
 async function meldSjekk(){ if(MSG.db===false || Date.now()-MSG.sistSjekk<120000) return false; MSG.sistSjekk=Date.now(); const f=MSG.uleste; await meldHent(); return MSG.uleste!==f; }
 async function sendMelding(traad){
+  const k=traad?'svar':'ny', bilder=VEDL[k];
   const el=document.getElementById(traad?'sm-svar':'sm-t'), tekst=(el?el.value:'').trim();
-  if(!tekst){ toast('Skriv meldingen først'); if(el) el.focus(); return; }
+  if(!tekst && !bilder.length){ toast('Skriv meldingen først'); if(el) el.focus(); return; }
   if(navigator.onLine===false){ toast('Uten nett. Teksten ligger her til du er på nett igjen.'); return; }
   if(MSG.sender) return; MSG.sender=true;
-  const b=document.getElementById(traad?'sm-svar-b':'sm-b'); if(b){ b.disabled=true; b.textContent='Sender …'; }
+  const b=document.getElementById(traad?'sm-svar-b':'sm-b'), knapp=traad?'Send svar':'Send melding';
+  if(b){ b.disabled=true; b.textContent=bilder.length?'Laster opp …':'Sender …'; }
+  let stier=[];
   try{
-    const r=await sb.rpc('support_send',{p_traad:traad||null, p_type:MSG.type, p_tekst:tekst, p_info:{versjon:APP_VERSJON, rolle:isMia()?'veterinær':'fakturering', enhet:navigator.userAgent}});
-    if(r.error) throw r.error;
+    if(bilder.length){ stier=await vedlLastOpp(bilder); if(b) b.textContent='Sender …'; }
+    const arg={p_traad:traad||null, p_type:MSG.type, p_tekst:tekst, p_info:{versjon:APP_VERSJON, rolle:isMia()?'veterinær':'fakturering', enhet:navigator.userAgent}};
+    if(stier.length) arg.p_vedlegg=stier;
+    const r=await sb.rpc('support_send',arg);
+    if(r.error){ if(stier.length) vedlSlettFiler(stier); throw r.error; }
     if(traad) MSG.svar=''; else { MSG.tekst=''; MSG.traad=r.data; }
+    vedlTom(k);
     await meldHent(); MSG.sender=false;
     if(!traad){ UI.retur='hjelp'; UI.view='melding'; }
     render(); toast('Meldingen er sendt');
-  }catch(e){ MSG.sender=false; if(b){ b.disabled=false; b.textContent=traad?'Send svar':'Send melding'; }
-    if(manglerTabell(e)){ MSG.db=false; render(); toast('Meldinger er ikke slått på ennå. Bruk e-post.'); }
-    else toast('Kunne ikke sende: '+oversett(e.message||e)); }
+  }catch(e){ MSG.sender=false; if(b){ b.disabled=false; b.textContent=knapp; }
+    const t=String((e&&e.message)||e);
+    if(e && e.vedlegg && /bucket not found/i.test(t)){ VEDL.ok=false; vedlTom(k); render(); toast('Skjermbilder er ikke slått på ennå. Send meldingen uten.'); }
+    else if(e && e.vedlegg) toast('Kunne ikke laste opp skjermbildet. Prøv igjen.');
+    else if(stier.length && /p_vedlegg|PGRST202|schema cache/i.test(t+' '+(e.code||''))){ VEDL.ok=false; vedlTom(k); render(); toast('Skjermbilder er ikke slått på ennå. Send meldingen uten.'); }
+    else if(manglerTabell(e)){ MSG.db=false; render(); toast('Meldinger er ikke slått på ennå. Bruk e-post.'); }
+    else toast('Kunne ikke sende: '+oversett(t)); }
 }
 function apneTraad(id){
+  if(MSG.traad!==id) vedlTom('svar');
   MSG.traad=id; MSG.svar=''; go('melding','hjelp');
   const ul=MSG.meldinger.filter(m=>m.traad_id===id && m.fra==='support' && !m.lest);
   if(ul.length) sb.rpc('support_lest',{p_traad:id}).then(r=>{ if(r.error) return; ul.forEach(m=>{ m.lest=nowTs(); }); MSG.uleste=MSG.meldinger.filter(m=>m.fra==='support' && !m.lest).length; renderFrame(); });
@@ -2518,8 +2556,9 @@ function meldKort(){
     <p class="small" style="margin:4px 0 10px">Spørsmål, feil eller ønsker. Svaret kommer her i appen. ${esc(svartidTekst())}</p>
     <div class="row wrapf" style="gap:8px" role="radiogroup" aria-label="Hva gjelder meldingen?">${Object.entries(MSG_TYPE).map(([k,n])=>`<button type="button" class="chip${t===k?' on':''}" role="radio" aria-checked="${t===k}" onclick="MSG.type='${k}';render()">${n}</button>`).join('')}</div>
     <label class="f" for="sm-t">Melding</label>
-    <textarea id="sm-t" rows="5" maxlength="4000" oninput="MSG.tekst=this.value" placeholder="${ph}">${esc(MSG.tekst)}</textarea>
+    <textarea id="sm-t" rows="5" maxlength="4000" oninput="MSG.tekst=this.value" onpaste="vedlLim(event,'ny')" placeholder="${ph}">${esc(MSG.tekst)}</textarea>
     <p class="ts" style="margin:6px 0 0">${MSG_PERSON}</p>
+    ${vedlBoks('ny')}
     <button class="btn primary" id="sm-b" style="margin-top:12px" onclick="sendMelding()">Send melding</button></div>`;
 }
 function meldListe(){
@@ -2535,13 +2574,171 @@ VIEWS.melding = () => {
   const ms=MSG.meldinger.filter(m=>m.traad_id===t.id);
   return `${tilbakeKnapp('hjelp')}<h1 style="margin-top:2px">${esc(MSG_TYPE[t.type]||'Melding')}</h1>
     <div class="small muted" style="margin-bottom:12px">Sendt ${esc(fmtTs(t.opprettet))} · ${esc(MSG_STATUS[t.status]||'')}</div>
-    <div class="traad">${ms.map(m=>`<div class="boble ${m.fra==='support'?'fra-support':'fra-meg'}"><div class="ts">${m.fra==='support'?'Vet-oppdrag':'Du'} · ${esc(fmtTs(m.opprettet))}</div><div class="bobletekst">${esc(m.tekst)}</div></div>`).join('')}</div>
+    <div class="traad">${ms.map(m=>`<div class="boble ${m.fra==='support'?'fra-support':'fra-meg'}"><div class="ts">${m.fra==='support'?'Vet-oppdrag':'Du'} · ${esc(fmtTs(m.opprettet))}</div><div class="bobletekst">${esc(m.tekst)}</div>${vedlVis(m)}</div>`).join('')}</div>
     ${t.status==='lukket'?'<p class="small muted">Saken er lukket. Skriver du et svar, åpnes den igjen.</p>':(t.status==='ny'?`<p class="small muted">${esc(svartidTekst())}</p>`:'')}
-    <label class="f" for="sm-svar">Skriv et svar</label><textarea id="sm-svar" rows="3" maxlength="4000" oninput="MSG.svar=this.value">${esc(MSG.svar)}</textarea>
+    <label class="f" for="sm-svar">Skriv et svar</label><textarea id="sm-svar" rows="3" maxlength="4000" oninput="MSG.svar=this.value" onpaste="vedlLim(event,'svar')">${esc(MSG.svar)}</textarea>
     <p class="ts" style="margin:6px 0 0">${MSG_PERSON}</p>
+    ${vedlBoks('svar')}
     <button class="btn primary" id="sm-svar-b" style="margin-top:10px" onclick="sendMelding('${t.id}')">Send svar</button>
     <div style="height:40px"></div>`;
 };
+// ---------- Skjermbilder i meldinger ----------
+// Bildet tegnes på nytt i appen før det sendes: det krympes, og metadata som sted og tidspunkt blir borte.
+// Det som sladdes, males svart inn i selve bildet, så det som ligger under, forlater aldri enheten.
+// Bildene ligger i en privat lagringsplass (schema_v7.sql), og bare avsenderen og administrator kan hente dem.
+const VEDL = {maks:3, px:1600, bot:'support-vedlegg', ny:[], svar:[], ko:[], cache:{}, ok:null};
+const STI_OK = /^[0-9a-z-]{1,40}\/[0-9a-z-]{8,40}\.jpg$/i;
+// Kolonnen finnes bare når schema_v7.sql er kjørt. Før det vises ikke knappen.
+function vedlSjekk(){
+  VEDL.ok=undefined;
+  sb.from('support_meldinger').select('vedlegg').limit(1).then(r=>{
+    const f=r.error, mangler=f && (f.code==='42703' || /vedlegg/i.test(f.message||''));
+    VEDL.ok = !f ? true : mangler ? false : null;
+    if(VEDL.ok && ['hjelp','melding'].includes(UI.view) && !erIRedigering()) render();
+  }).catch(()=>{ VEDL.ok=null; });
+}
+function vedlTom(k){ VEDL[k].forEach(b=>{ if(b.url) URL.revokeObjectURL(b.url); }); VEDL[k]=[]; }
+function vedlBoks(k){
+  if(VEDL.ok!==true) return '';
+  return `<div class="vedl-boks" id="vb-${k}" ondragover="vedlDra(event,'${k}',1)" ondragleave="vedlDra(event,'${k}',0)" ondrop="vedlSlipp(event,'${k}')">${vedlInnhold(k)}</div>`;
+}
+function vedlInnhold(k){
+  const l=VEDL[k], feil=k==='ny' && MSG.type==='feil';
+  const status = b => b.ruter.length ? `<span class="vedl-status ok">${b.ruter.length} felt sladdet</span>` : `<span class="vedl-status">${b.sett?'Ingenting sladdet':'Ikke sett over'}</span>`;
+  return `${l.length?`<div class="vedl">${l.map((b,i)=>`<div class="vedl-bilde"><img src="${b.url}" alt="Skjermbilde ${i+1} som legges ved">${status(b)}
+      <div class="row"><button type="button" class="btn sm" onclick="sladdApne('${k}',${i})">Sladd</button><button type="button" class="btn sm" aria-label="Fjern skjermbilde ${i+1}" onclick="vedlFjern('${k}',${i})">Fjern</button></div></div>`).join('')}</div>`:''}
+    ${l.length<VEDL.maks?`<button type="button" class="btn vedl-legg"${l.length?' style="margin-top:12px"':''} onclick="vedlVelg('${k}')">${IK.bilde}${l.length?'Legg ved ett til':'Legg ved skjermbilde'}</button>`:''}
+    <input type="file" id="vf-${k}" accept="image/*" multiple hidden onchange="vedlFiler('${k}',this.files)">
+    <p class="ts">${feil?'Et skjermbilde av feilen hjelper oss å finne den raskere. ':'Et skjermbilde gjør det lettere for oss å se hva du mener. '}Sladd kundenavn og journaltekst før du sender. Skjermbildene slettes når saken er lukket.</p>
+    <details><summary class="ts" style="cursor:pointer;margin-top:6px">Slik tar du skjermbilde</summary>
+      <p class="ts" style="margin:6px 0 0">iPhone: trykk sideknappen og volum opp samtidig. Android: trykk av/på-knappen og volum ned samtidig. Velg så bildet med knappen over.<br>PC: Windows + Shift + S, og lim inn i meldingsfeltet med Ctrl + V. Mac: Cmd + Ctrl + Shift + 4, og lim inn med Cmd + V. Du kan også dra en bildefil hit.</p></details>`;
+}
+function vedlOppdater(k){ const el=document.getElementById('vb-'+k); if(el) el.innerHTML=vedlInnhold(k); }
+function vedlVelg(k){ const i=document.getElementById('vf-'+k); if(i){ i.value=''; i.click(); } }
+function vedlLim(e,k){
+  if(VEDL.ok!==true || !e.clipboardData) return;
+  const f=[...(e.clipboardData.files||[])].filter(x=>/^image\//.test(x.type)); if(!f.length) return;
+  e.preventDefault(); vedlFiler(k,f);
+}
+function vedlDra(e,k,paa){ if(!e.dataTransfer || ![...(e.dataTransfer.types||[])].includes('Files')) return; e.preventDefault(); const el=document.getElementById('vb-'+k); if(el) el.classList.toggle('drop',!!paa); }
+function vedlSlipp(e,k){ if(!e.dataTransfer) return; e.preventDefault(); vedlDra(e,k,0); vedlFiler(k,e.dataTransfer.files); }
+function bildeLes(fil){
+  return new Promise((ok,feil)=>{ const url=URL.createObjectURL(fil), img=new Image();
+    img.onload=()=>{ try{ const s=Math.min(1, VEDL.px/Math.max(img.naturalWidth,img.naturalHeight)), c=document.createElement('canvas');
+        c.width=Math.max(1,Math.round(img.naturalWidth*s)); c.height=Math.max(1,Math.round(img.naturalHeight*s));
+        const g=c.getContext('2d'); g.fillStyle='#fff'; g.fillRect(0,0,c.width,c.height); g.drawImage(img,0,0,c.width,c.height);
+        URL.revokeObjectURL(url); ok(c); }catch(e){ URL.revokeObjectURL(url); feil(e); } };
+    img.onerror=()=>{ URL.revokeObjectURL(url); feil(new Error('Ukjent bildeformat')); };
+    img.src=url; });
+}
+const tilJpeg = (c,q) => new Promise(ok=>c.toBlob(ok,'image/jpeg',q));
+function vedlLerret(b, ruter){ const c=document.createElement('canvas'); c.width=b.kilde.width; c.height=b.kilde.height; const g=c.getContext('2d'); g.drawImage(b.kilde,0,0); g.fillStyle='#000'; (ruter||b.ruter).forEach(r=>g.fillRect(r.x,r.y,r.w,r.h)); return c; }
+// Lagrer bildet som JPEG, og senker kvaliteten til det er under grensen på 2 MB
+async function vedlTegn(b){
+  const c=vedlLerret(b); let q=0.85, bl=await tilJpeg(c,q);
+  while(bl && bl.size>1900000 && q>0.4){ q-=0.15; bl=await tilJpeg(c,q); }
+  if(!bl) throw new Error('Kunne ikke lagre bildet');
+  if(b.url) URL.revokeObjectURL(b.url); b.blob=bl; b.url=URL.createObjectURL(bl);
+}
+async function vedlFiler(k, filer){
+  filer=[...(filer||[])].filter(f=>/^image\//.test(f.type||'') || /\.(png|jpe?g|webp|heic|heif|gif)$/i.test(f.name||''));
+  if(!filer.length){ toast('Velg et bilde'); return; }
+  const plass=VEDL.maks-VEDL[k].length; if(plass<=0){ toast('Høyst tre skjermbilder per melding'); return; }
+  const nye=[]; let feilet=0;
+  for(const f of filer.slice(0,plass)){
+    try{ const b={kilde:await bildeLes(f), ruter:[], sett:false, url:''}; await vedlTegn(b); VEDL[k].push(b); nye.push(VEDL[k].length-1); }
+    catch(e){ feilet++; }
+  }
+  vedlOppdater(k);
+  if(feilet) toast('Kunne ikke lese bildet. Prøv et vanlig skjermbilde (PNG eller JPG).');
+  else if(filer.length>plass) toast('Høyst tre skjermbilder per melding');
+  // Hvert nytt bilde åpnes for sladding med en gang, så ingenting sendes uten at det er sett over
+  VEDL.ko=nye.map(i=>[k,i,nye.length]); sladdNeste();
+}
+function vedlFjern(k,i){ const b=VEDL[k][i]; if(b && b.url) URL.revokeObjectURL(b.url); VEDL[k].splice(i,1); vedlOppdater(k); }
+async function vedlLastOpp(bilder){
+  const stier=[];
+  for(const b of bilder){
+    const sti=ME.user.id+'/'+uid()+'.jpg';
+    const r=await sb.storage.from(VEDL.bot).upload(sti, b.blob, {contentType:'image/jpeg', upsert:false});
+    if(r.error){ if(stier.length) vedlSlettFiler(stier); throw Object.assign(new Error(r.error.message||'Opplastingen feilet'), {vedlegg:true}); }
+    stier.push(sti);
+  }
+  return stier;
+}
+function vedlSlettFiler(stier){ try{ sb.storage.from(VEDL.bot).remove(stier).catch(()=>{}); }catch(e){} }
+// Sladding: dra over det som skal skjules. En vannrett strek blir et bånd som dekker en tekstlinje.
+const SLADD = {k:null, i:null, ruter:[], tegner:null, nr:0, av:0};
+function sladdNeste(){ if(!VEDL.ko.length) return; const [k,i,av]=VEDL.ko.shift(); sladdApne(k,i,av-VEDL.ko.length,av); }
+function sladdApne(k,i,nr,av){
+  const b=VEDL[k][i]; if(!b) return;
+  if(!av) VEDL.ko=[];
+  Object.assign(SLADD,{k,i,ruter:b.ruter.slice(),tegner:null,nr:nr||0,av:av||0});
+  const flere=SLADD.av>1, siste=!VEDL.ko.length;
+  modal(`<h2 style="margin:0 0 4px;font-size:19px">Sladd personopplysninger${flere?` <span class="ts" style="font-weight:600">· bilde ${SLADD.nr} av ${SLADD.av}</span>`:''}</h2>
+    <p class="small" style="margin:0">Dra over kundenavn, journaltekst og annet som ikke skal sendes. Det du sladder, blir svart i bildet, og det som er under, sendes ikke.</p>
+    <div class="sladd-flate"><canvas id="sladd-c" role="img" aria-label="Skjermbildet. Dra over et område for å sladde det."></canvas></div>
+    <div class="row" style="gap:8px;flex-wrap:wrap;align-items:center"><button type="button" class="btn" id="sladd-angre" onclick="sladdAngre()">Angre</button>
+      <span class="grow"></span><button type="button" class="btn primary" onclick="sladdFerdig()">${siste?'Ferdig':'Neste bilde'}</button></div>`);
+  const md=document.querySelector('#modal .modal'); if(md) md.classList.add('sladd-modal');
+  const c=document.getElementById('sladd-c'); c.width=b.kilde.width; c.height=b.kilde.height;
+  c.addEventListener('pointerdown',sladdNed); c.addEventListener('pointermove',sladdFlytt);
+  c.addEventListener('pointerup',sladdOpp); c.addEventListener('pointercancel',sladdOpp);
+  sladdTegn();
+}
+function sladdPunkt(e){ const c=e.currentTarget, r=c.getBoundingClientRect(); return {x:Math.max(0,Math.min(c.width,(e.clientX-r.left)*c.width/r.width)), y:Math.max(0,Math.min(c.height,(e.clientY-r.top)*c.height/r.height)), s:c.width/r.width}; }
+function sladdNed(e){ e.preventDefault(); try{ e.currentTarget.setPointerCapture(e.pointerId); }catch(x){} const p=sladdPunkt(e); SLADD.tegner={x0:p.x,y0:p.y,x:p.x,y:p.y,s:p.s}; }
+function sladdFlytt(e){ if(!SLADD.tegner) return; e.preventDefault(); const p=sladdPunkt(e); SLADD.tegner.x=p.x; SLADD.tegner.y=p.y; sladdTegn(); }
+function sladdRute(t, c){
+  // Minst 24 skjermpunkter høy og bred, så en strek over en tekstlinje dekker den
+  const min=24*t.s, w=Math.abs(t.x-t.x0), h=Math.abs(t.y-t.y0);
+  let x=Math.min(t.x0,t.x), y=Math.min(t.y0,t.y), W=w, H=h;
+  if(W<min){ x-= (min-W)/2; W=min; } if(H<min){ y-=(min-H)/2; H=min; }
+  if(c){ x=Math.max(0,x); y=Math.max(0,y); W=Math.min(W,c.width-x); H=Math.min(H,c.height-y); }
+  return {x:Math.round(x), y:Math.round(y), w:Math.round(W), h:Math.round(H)};
+}
+function sladdOpp(e){
+  const t=SLADD.tegner; SLADD.tegner=null; if(!t) return;
+  // Et trykk uten å dra lager ikke noe felt
+  if(Math.max(Math.abs(t.x-t.x0),Math.abs(t.y-t.y0)) >= 8*t.s) SLADD.ruter.push(sladdRute(t, document.getElementById('sladd-c')));
+  sladdTegn();
+}
+function sladdTegn(){
+  const c=document.getElementById('sladd-c'), b=VEDL[SLADD.k] && VEDL[SLADD.k][SLADD.i]; if(!c || !b) return;
+  const g=c.getContext('2d'); g.drawImage(b.kilde,0,0); g.fillStyle='#000'; SLADD.ruter.forEach(r=>g.fillRect(r.x,r.y,r.w,r.h));
+  if(SLADD.tegner){ const r=sladdRute(SLADD.tegner,c); g.fillStyle='rgba(0,0,0,.6)'; g.fillRect(r.x,r.y,r.w,r.h); g.strokeStyle='#ffd54a'; g.lineWidth=Math.max(2,2*SLADD.tegner.s); g.strokeRect(r.x,r.y,r.w,r.h); }
+  const a=document.getElementById('sladd-angre'); if(a) a.disabled=!SLADD.ruter.length;
+}
+function sladdAngre(){ SLADD.ruter.pop(); sladdTegn(); }
+async function sladdFerdig(){
+  const b=VEDL[SLADD.k] && VEDL[SLADD.k][SLADD.i]; if(!b){ closeModal(); return; }
+  b.ruter=SLADD.ruter.slice(); b.sett=true;
+  try{ await vedlTegn(b); }catch(e){ toast('Kunne ikke lagre bildet'); }
+  closeModal(); vedlOppdater(SLADD.k); sladdNeste();
+}
+// Bildene i en sendt melding hentes fra lagringsplassen når tråden vises
+function vedlVis(m){
+  const l=(m.vedlegg||[]).filter(p=>STI_OK.test(p)), s=m.info && +m.info.vedlegg_slettet;
+  if(!l.length && !s) return '';
+  setTimeout(vedlFyll,0);
+  return `<div class="vedl-vis">${l.map((p,i)=>`<a href="#" onclick="bildeApne('${p}');return false" aria-label="Åpne skjermbilde ${i+1}"><img data-sti="${p}" alt="Skjermbilde ${i+1}"></a>`).join('')}
+    ${s?`<span class="ts">${s===1?'Skjermbildet':'Skjermbildene'} ble slettet da saken ble lukket.</span>`:''}</div>`;
+}
+function vedlFyll(){
+  document.querySelectorAll('img[data-sti]').forEach(img=>{
+    const p=img.dataset.sti, c=VEDL.cache[p];
+    if(c==='slettet'){ const d=document.createElement('span'); d.className='vedl-slettet'; d.textContent='Skjermbildet er slettet'; (img.closest('a')||img).replaceWith(d); return; }
+    if(c){ if(img.getAttribute('src')!==c) img.src=c; return; }
+    if(c===undefined){ VEDL.cache[p]=null;
+      sb.storage.from(VEDL.bot).download(p).then(r=>{
+        if(r.error || !r.data){ VEDL.cache[p] = /not.?found|404/i.test(String((r.error&&(r.error.message||r.error.statusCode))||'')) ? 'slettet' : undefined; if(VEDL.cache[p]) vedlFyll(); return; }
+        VEDL.cache[p]=URL.createObjectURL(r.data); vedlFyll();
+      }).catch(()=>{ VEDL.cache[p]=undefined; });
+    }
+  });
+}
+function bildeApne(p){ const u=VEDL.cache[p]; if(!u || u==='slettet') return;
+  modal(`<h2 style="margin:0;font-size:19px">Skjermbilde</h2><div class="bildevis"><img src="${u}" alt="Skjermbildet i full størrelse"></div><button type="button" class="btn" onclick="closeModal()">Lukk</button>`); }
 const hjelpSpm = (vet, sp) => `
     ${sp('Kan jeg bruke appen uten nett?','Ja. Endringene lagres på enheten og sendes når nettet er tilbake. Kortet øverst i Mer viser om alt er lagret.')}
     ${vet?sp('Jeg har glemt journalpassordet','Trykk «Glemt journalpassordet?» når appen ber om passordet, og skriv inn gjenopprettingsnøkkelen. Deretter lager du et nytt passord.'):''}
@@ -2557,6 +2754,7 @@ const hjelpSpm = (vet, sp) => `
     ${vet?sp('Hvorfor slukker ikke skjermen under besøket?','Mens et besøk pågår, holder appen skjermen på, så du slipper å låse opp med skitne hender. Skjermen kan slukke igjen når besøket er fullført eller du går ut av det.'):''}
     ${sp('Kan jeg bruke appen på nettbrett eller PC?','Ja. På nettbrett liggende og på PC vises listen til venstre og oppdraget til høyre. Logg inn på samme måte som på telefonen.')}
     ${sp('Hvordan legger jeg appen på hjemskjermen?','På iPhone: åpne appen i Safari, trykk Del-knappen og velg «Legg til på Hjem-skjerm». På Android: åpne appen i Chrome, trykk menyen og velg «Installer app» eller «Legg til på startsiden».')}
+    ${VEDL.ok===true?sp('Kan jeg sende skjermbilde?','Ja. Trykk «Legg ved skjermbilde» under meldingen, eller lim inn bildet i meldingsfeltet på PC. Bildet åpnes for sladding med en gang: dra over kundenavn, journaltekst og annet som ikke skal sendes. Bildene kan bare ses av deg og av oss, og de slettes når saken er lukket.'):''}
     ${MSG.db===true?sp('Hvor kommer svaret på meldingen min?','Svaret kommer i appen, under Mer → Hjelp og kontakt. Mer får et tall når et nytt svar har kommet.'):''}
 `;
 VIEWS.hjelp = () => {
@@ -2748,11 +2946,17 @@ function fakturaLinjer(o){
 const oppdragTekst = o => `${oNr(o)} – ${fmtNo(o.dato)}${o.status==='avlyst'?' – Avlyst':''}`;
 const fakturaSum = o => fakturaLinjer(o).reduce((a,l)=>a+l.antall*l.pris,0);
 const periodeOppdrag = () => { const {fra,til}=UI.periode; return S.oppdrag.filter(o=>(!fra||o.dato>=fra) && (!til||o.dato<=til)); };
-function periodeVelger(medAar, ekstra){
-  const p=UI.periode;
-  return `<div class="card"><div class="grid2"><div><label class="f" style="margin-top:0" for="per-fra">Fra dato</label><input type="date" id="per-fra" value="${p.fra}" onchange="UI.periode.fra=this.value;render()"></div>
-  <div><label class="f" style="margin-top:0" for="per-til">Til dato</label><input type="date" id="per-til" value="${p.til}" onchange="UI.periode.til=this.value;render()"></div></div>
-  <div class="row wrapf" style="gap:6px;margin-top:8px">${[['Forrige måned',-1],['Denne måneden',0]].map(([t,n])=>`<button class="chip x" onclick="settMnd(${n})">${t}</button>`).join('')}${medAar?`<button class="chip x" onclick="UI.periode={fra:TODAY.slice(0,4)+'-01-01',til:TODAY};render()">Hittil i år</button>`:''}</div>${ekstra||''}</div>`;
+const mndPeriode = n => { const d=new Date(); d.setDate(1); d.setMonth(d.getMonth()+n); const e=new Date(d.getFullYear(),d.getMonth()+1,0); return {fra:iso(d), til:n===0?TODAY:iso(e)}; };
+// Alle oppdrag som ikke er fakturert, uansett dato. Perioden går fra det eldste til i dag.
+function utestaaende(){ const l=S.oppdrag.filter(fakturerbar); if(!l.length) return null; const ds=l.map(o=>o.dato).sort(); return {fra:ds[0], til:ds.at(-1)>TODAY?ds.at(-1):TODAY, n:l.length}; }
+function visUtestaaende(){ const u=utestaaende(); UI.periode = u ? {fra:u.fra, til:u.til, alle:true} : Object.assign({}, UI.periode, {alle:true}); UI.medFakturert=false; render(); if(!u) toast('Alt er fakturert'); }
+function periodeVelger(medAar, ekstra, medUte){
+  const p=UI.periode, lik = q => !p.alle && p.fra===q.fra && p.til===q.til;
+  const valg = (tekst, pa, klikk) => `<button class="chip ${pa?'on':'x'}" aria-pressed="${pa}" onclick="${klikk}">${tekst}</button>`;
+  const u = medUte ? utestaaende() : null;
+  return `<div class="card"><div class="grid2"><div><label class="f" style="margin-top:0" for="per-fra">Fra dato</label><input type="date" id="per-fra" value="${p.fra}" onchange="UI.periode.fra=this.value;delete UI.periode.alle;render()"></div>
+  <div><label class="f" style="margin-top:0" for="per-til">Til dato</label><input type="date" id="per-til" value="${p.til}" onchange="UI.periode.til=this.value;delete UI.periode.alle;render()"></div></div>
+  <div class="row wrapf" style="gap:6px;margin-top:8px">${[['Forrige måned',-1],['Denne måneden',0]].map(([t,n])=>valg(t, lik(mndPeriode(n)), `settMnd(${n})`)).join('')}${medAar?valg('Hittil i år', lik({fra:TODAY.slice(0,4)+'-01-01',til:TODAY}), `UI.periode={fra:TODAY.slice(0,4)+'-01-01',til:TODAY};render()`):''}${medUte?valg(`Alle utestående (${u?u.n:0})`, !!p.alle, 'visUtestaaende()'):''}</div>${ekstra||''}</div>`;
 }
 function kundeFilter(){
   const kn=UI.faktKunde, ant={};
@@ -2763,6 +2967,8 @@ function kundeFilter(){
     <option value="">Alle kunder (${Object.keys(ant).length})</option>${ks.map(k=>`<option value="${k.nr}" ${k.nr===kn?'selected':''}>${esc(k.navn)} (${ant[k.nr]||0})</option>`).join('')}</select>`;
 }
 VIEWS.eksport = () => {
+  // «Alle utestående» følger med: perioden flyttes når nye oppdrag avsluttes eller blir fakturert
+  if(UI.periode.alle){ const u=utestaaende(); if(u){ UI.periode.fra=u.fra; UI.periode.til=u.til; } }
   const kn=UI.faktKunde, medF=!!UI.medFakturert;
   const {os,per}=fakturaData(), valgte=os.filter(faktValgt), vPer={}; valgte.forEach(o=>{ (vPer[o.kundenr]=vPer[o.kundenr]||[]).push(o); });
   const nF=Object.keys(vPer).length, sum=valgte.reduce((s,o)=>s+fakturaSum(o),0);
@@ -2770,24 +2976,26 @@ VIEWS.eksport = () => {
   const ps=periodeOppdrag().filter(o=>!kn || o.kundenr===kn), fakt=ps.filter(o=>o.fakturert), fsum=fakt.reduce((s,o)=>s+fakturaSum(o),0), apneP=ps.filter(apen).length;
   const ikke=valgte.filter(o=>!o.fakturert), utenNr=valgte.filter(o=>!o.nr).length, venter=os.length-valgte.length;
   const varsler=valgte.map(o=>({o, v:faktVarsler(o)})).filter(x=>x.v.length);
+  const utenfor = UI.periode.alle ? [] : S.oppdrag.filter(o=>fakturerbar(o) && (o.dato<UI.periode.fra || o.dato>UI.periode.til) && (!kn || o.kundenr===kn));
   const hjem=!isMia();
   let h=`${hjem?'':tilbakeKnapp('meny')}<h1${hjem?'':' style="margin-top:2px"'}>Fakturering</h1>${hjem?kopiPaminnelse():''}
   ${periodeVelger(false, `<div style="margin-top:4px">${kundeFilter()}</div>
-    <label class="check" style="margin-top:12px"><input type="checkbox" id="fakt-medf" ${medF?'checked':''} onchange="UI.medFakturert=this.checked;render()"> Ta med oppdrag som allerede er fakturert</label>`)}`;
+    <label class="check" style="margin-top:12px"><input type="checkbox" id="fakt-medf" ${medF?'checked':''} onchange="UI.medFakturert=this.checked;render()"> Ta med oppdrag som allerede er fakturert</label>`, true)}`;
   // Sum og knapper øverst
-  h+=`<div class="card sumkort"><p class="lbl">Valgt for fakturering · ${esc(fmtNo(UI.periode.fra))}–${esc(fmtNo(UI.periode.til))}</p>
+  h+=`<div class="card sumkort"><p class="lbl">Valgt for fakturering · ${UI.periode.alle?'alle utestående, ':''}${esc(fmtNo(UI.periode.fra))}–${esc(fmtNo(UI.periode.til))}</p>
     ${kn?`<div class="small" style="margin-top:2px">${esc(kunde(kn).navn)} · <button class="linkbtn" onclick="UI.faktKunde=null;render()">Vis alle kunder</button></div>`:''}
     <div class="stortall">${kr(sum)} kr <span class="small muted">eks. mva</span></div>
     <div class="small muted">${kr(sum*(1+MVA))} kr inkl. mva · ${nF} ${nF===1?'faktura':'fakturaer'} · ${valgte.length} oppdrag${venter?` · ${venter} venter`:''}</div>
     ${medF && sumFakt>0 ? `<div class="small muted" style="margin-top:6px">Ikke fakturert ennå: ${kr(sumIkke)} kr · Allerede fakturert: ${kr(sumFakt)} kr</div>` : ''}
     ${!medF && fakt.length?`<div class="small muted" style="margin-top:6px">Allerede fakturert i perioden: ${kr(fsum)} kr eks. mva (${fakt.length} oppdrag)</div>`:''}
     ${apneP?`<div class="small muted" style="margin-top:2px">${apneP} oppdrag i perioden er ikke avsluttet ennå og er ikke med.</div>`:''}
+    ${utenfor.length?`<div class="faktvarsel">${IK.varsel}<span>${utenfor.length} ${utenfor.length===1?'avsluttet oppdrag':'avsluttede oppdrag'} utenfor perioden er ikke fakturert ennå. <button class="linkbtn" onclick="visUtestaaende()">Vis alle utestående</button></span></div>`:''}
     ${os.length?`<div class="fakthandling"><button class="btn primary" onclick="lastNedOrdrefil()" ${!valgte.length||utenNr?'disabled':''}>Last ned ordrefil (${nF} ${nF===1?'faktura':'fakturaer'})</button>
       ${ikke.length?`<button class="btn" onclick="merkFakturert()">Merk ${ikke.length} oppdrag som fakturert</button>`:''}</div>`:''}
     ${varsler.length?`<div class="faktvarsel">${IK.varsel}<span>${varsler.length} ${varsler.length===1?'oppdrag':'oppdrag'} bør sjekkes før fakturering: ${varsler.slice(0,3).map(x=>`<button class="linkbtn" onclick="UI.faktApen=UI.faktApen||{};UI.faktApen[${x.o.kundenr}]=true;render()">${esc(kunde(x.o.kundenr).navn)}</button>`).join(', ')}${varsler.length>3?' og flere':''}.</span></div>`:''}
     ${utenNr?`<div class="faktvarsel">${IK.varsel}<span>${utenNr} oppdrag har ikke fått oppdragsnummer ennå, fordi de ikke er lagret på serveren. Vent til lagreikonet øverst viser at alt er lagret.</span></div>`:''}
     <div style="margin-top:12px"><button class="linkbtn" onclick="go('lonn','eksport')">Lønnsberegning for perioden →</button></div></div>`;
-  if(!os.length) return h+`<div class="empty">${kn?'Ingen oppdrag for denne kunden i perioden.':'Ingen oppdrag å fakturere i perioden.'}</div><div style="height:40px"></div>`;
+  if(!os.length) return h+`<div class="empty">${UI.periode.alle && !medF ? (kn?'Alt er fakturert for denne kunden.':'Alt er fakturert.') : kn?'Ingen oppdrag for denne kunden i perioden.':'Ingen oppdrag å fakturere i perioden.'}</div><div style="height:40px"></div>`;
   // Én rad per faktura, i alfabetisk rekkefølge. Trykk på raden for å se fakturaen.
   const kunder=Object.keys(per).map(Number).sort((a,b)=>String(kunde(a).navn).localeCompare(String(kunde(b).navn),'nb'));
   const alle=os.every(faktValgt), ingen=!valgte.length;
@@ -2814,7 +3022,7 @@ VIEWS.eksport = () => {
   <div class="banner info" style="margin-top:12px">Sjekk at «Priser registrert som» står på netto under Firmaoppsett faktura i Duett. Kunde- og varenumrene må finnes i Duett.</div><div style="height:40px"></div>`;
   return h;
 };
-function settMnd(n){ const d=new Date(); d.setDate(1); d.setMonth(d.getMonth()+n); const f=iso(d); const e=new Date(d.getFullYear(),d.getMonth()+1,0); UI.periode={fra:f,til:n===0?TODAY:iso(e)}; render(); }
+function settMnd(n){ UI.periode=mndPeriode(n); render(); }
 function lastNedOrdrefil(bekreftet){
   if(!window.XLSX){ toast('Excel-biblioteket er ikke lastet. Sjekk nettet.'); return; }
   const {os,per}=fakturaData(true), p=UI.periode, nFakt=os.filter(o=>o.fakturert).length;
