@@ -1089,11 +1089,14 @@ function merke(id){
 }
 const faner = () => isMia()
   ? [['idag','I dag'],['kalender','Kalender'],['ny','Ny bestilling'],['kunder','Kunder'],['meny','Mer']]
-  : [['eksport','Fakturering'],['lonn','Lønn'],['oppdrag','Oppdrag'],['kunder','Kunder'],['meny','Mer']];
+  : kanSkrive()
+    ? [['eksport','Fakturering'],['dhp','Rapport'],['lonn','Lønn'],['kunder','Kunder'],['meny','Mer']]
+    : [['eksport','Fakturering'],['lonn','Lønn'],['oppdrag','Oppdrag'],['kunder','Kunder'],['meny','Mer']];
 function aktivFane(){
   const v=UI.view, r=UI.retur;
-  if(v==='detalj') return isMia() ? (['kunder','kunde','sok'].includes(UI.fra)?'kunder':UI.fra==='kalender'?'kalender':['dhp','eksport','meny'].includes(UI.fra)?'meny':'idag') : (UI.fra==='kunde'||UI.fra==='kunder'?'kunder':UI.fra==='oppdrag'?'oppdrag':'eksport');
-  if(v==='oppdrag') return isMia() ? (r==='meny'?'meny':'idag') : 'oppdrag';
+  if(v==='detalj') return isMia() ? (['kunder','kunde','sok'].includes(UI.fra)?'kunder':UI.fra==='kalender'?'kalender':['dhp','eksport','meny'].includes(UI.fra)?'meny':'idag') : (UI.fra==='kunde'||UI.fra==='kunder'?'kunder':UI.fra==='oppdrag'?(kanSkrive()?'meny':'oppdrag'):UI.fra==='dhp'?'dhp':UI.fra==='lonn'?'lonn':'eksport');
+  if(v==='oppdrag') return isMia() ? (r==='meny'?'meny':'idag') : (kanSkrive()?'meny':'oppdrag');
+  if(v==='dhp' && !isMia()) return 'dhp';
   if(v==='kunde' || v==='sok') return r==='meny' ? 'meny' : 'kunder';
   if(v==='eksport') return isMia() ? 'meny' : 'eksport';
   if(v==='lonn') return isMia() ? 'meny' : 'lonn';
@@ -1109,7 +1112,15 @@ function renderFrame(){
     ? (kanSkrive() ? `<button class="tabny" onclick="nyBestilling()" aria-label="Ny bestilling" title="Ny bestilling"><span>${IK.pluss}</span></button>` : '')
     : `<button class="${a===k?'on':''}" onclick="go('${k}')"${a===k?' aria-current="page"':''}${k==='meny'&&MSG.uleste?` aria-label="Mer, ${MSG.uleste} ${MSG.uleste===1?'nytt svar':'nye svar'}"`:''}>${ICON[k]}<span>${t}</span>${k==='meny'&&MSG.uleste?'<i class="tabprikk" aria-hidden="true"></i>':''}</button>`).join('');
 }
-function setRole(r){ lagreNa(); UI.role=r; UI.view = r==='mia' ? 'idag' : 'eksport'; UI.current=null; UI.retur=null; render(); toast(r==='mia'?'Visning: veterinær':'Visning: fakturering (bare i test)'); }
+// To arbeidsmoduser: «Klinikk» (mia) for arbeidet ute, «Kontor» (erik) for økonomi og rapportering.
+// Veterinæren bytter selv, og valget huskes på enheten. Regnskapsføreren har bare Kontor.
+const MODUS_NOKKEL = 'vet-modus';
+const lagretModus = () => { try{ return localStorage.getItem(MODUS_NOKKEL)==='erik' ? 'erik' : 'mia'; }catch(e){ return 'mia'; } };
+function setRole(r){ lagreNa(); UI.role=r; try{ localStorage.setItem(MODUS_NOKKEL, r); }catch(e){}
+  UI.view = r==='mia' ? 'idag' : 'eksport'; UI.current=null; UI.retur=null; UI.fra=null; closeModal(); render(); window.scrollTo(0,0);
+  toast(r==='mia' ? 'Klinikk: oppdrag, journal og kalender' : 'Kontor: fakturering, rapport og lønn'); }
+// Fra Kontor: åpne oppdraget i Klinikk for å endre det
+function endreIKlinikk(id){ setRole('mia'); UI.fra='idag'; apne(id,'avslutt'); }
 function go(v, fra){ lagreNa(); UI.view=v; UI.current=null; UI.dyrApen=null; UI.retur=fra||null; OVERGANG='inn-fade'; render(); window.scrollTo(0,0); }
 const FRA_NAVN = {idag:'I dag', kunde:'Kunden', kunder:'Kunder', kalender:'Kalender', sok:'Søk', eksport:'Fakturering', lonn:'Lønnsberegning', dhp:'Rapport', meny:'Mer', innstillinger:'Innstillinger', hjelp:'Hjelp', om:'Om', maler:'Maler', kopi:'Sikkerhetskopi', avtale:'Avtale', vaktlag:'Vaktlag', melding:'Melding', satser:'Satser for lønn'};
 const fraNavn = v => v==='oppdrag' ? (isMia()?'Alle oppdrag':'Oppdrag') : (FRA_NAVN[v]||'Tilbake');
@@ -1127,7 +1138,8 @@ function nesteIdag(){ const l=dagSortert(S.oppdrag.filter(o=>apen(o) && o.dato==
 const valgtKl = o => (toRuter() && UI.view==='detalj' && o.id===UI.current) ? ' valgtrad' : '';
 function render(){
   if(!ME.medlem) return;
-  if(!isMia() && ['maler','mal','medisiner','dhp','idag'].includes(UI.view)) UI.view='eksport';
+  if(!kanSkrive() && ['maler','mal','medisiner','dhp','idag'].includes(UI.view)) UI.view='eksport';
+  if(!isMia() && UI.view==='idag') UI.view='eksport';
   // På bred skjerm vises neste besøk til høyre med en gang
   if(toRuter() && isMia() && UI.view==='idag'){ const n=nesteIdag(); if(n){ UI.view='detalj'; UI.current=n.id; UI.fra='idag'; UI.fane='info'; UI.dyrApen=null; UI.prisApen=null; } }
   renderFrame(); renderSync();
@@ -1966,7 +1978,7 @@ function detaljFakturering(o){
     <div class="small muted" style="margin-bottom:10px">${esc(oNr(o))}</div>
     <div class="card"><div class="kv"><div>Kunde</div><div>${k.nr}${k.kontakt?' · '+esc(k.kontakt):''}</div><div>Adresse</div><div>${esc(adresseTekst(k))}</div><div>Telefon</div><div>${esc(k.tlf||'')}</div>
       <div>Dato</div><div>${fmtDate(o.dato)}${o.tid?' kl. '+esc(o.tid):''}</div><div>På vakt</div><div>${paVakt(o)?'Ja':'Nei'}</div></div></div>
-    <div class="lock">Journalopplysninger er bare tilgjengelige for veterinæren.</div>
+    ${kanSkrive() ? `<div class="card" style="background:var(--brand-2);border-color:transparent"><div class="small">Journal og behandling vises i Klinikk.</div>${o.fakturert?'':`<button class="btn sm" style="margin-top:8px" onclick="endreIKlinikk('${o.id}')">Åpne i Klinikk for å endre</button>`}</div>` : `<div class="lock">Journalopplysninger er bare tilgjengelige for veterinæren.</div>`}
     ${tjenesterLes(o)}${sumKort(o)}${o.fakturert?`<div class="lock" style="margin-top:12px">Fakturert ${fmtTs(o.fakturertTs)} – låst for endringer.</div>`:''}<div style="height:40px"></div>`;
 }
 
@@ -2387,7 +2399,9 @@ const MI = {
   om:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M12 11v5.5M12 7.6v.4"/></svg>',
   loggut:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M14 4h5v16h-5"/><path d="M9.5 8l-4 4 4 4M5.5 12H15"/></svg>'
 };
-const APP_VERSJON = '01.12.2026 23.01';
+ICON.dhp = ICON.dhp || MI.dhp;
+
+const APP_VERSJON = '01.12.2026 23.11';
 // Supportadressen står ikke i koden, som er offentlig på GitHub. Den hentes fra avtalen (Del 1, punkt 7),
 // som bare innloggede brukere kan lese. Endres adressen i en ny avtaleversjon, følger appen med.
 function supportEpost(){
@@ -2396,6 +2410,7 @@ function supportEpost(){
   return m ? m[1].replace(/\.$/,'') : '';
 }
 const HVA_NYTT = [
+  ['01.12.2026', 'To arbeidsmoduser: «Klinikk» for oppdrag, journal, kalender og vakt, og «Kontor» for fakturering, rapport til Dyrehelseportalen og lønn. Bytt øverst i Mer. Appen husker valget på hver enhet. Regnskapsføreren har bare Kontor.'],
   ['01.12.2026', 'Når et oppdrag er fullført eller avlyst, får du en bekreftelse som viser hvem som er neste. «Neste oppdrag» åpner det med en gang, og «Tilbake og gjør endringer» åpner oppdraget du nettopp avsluttet igjen.'],
   ['01.12.2026', 'Rettet: forslagene under Avslutt («Fra journalen» og «Mest brukt») tar ikke lenger med tjenester for andre dyrearter enn dyrene i oppdraget, for eksempel «Klinisk undersøkelse hund» når du har behandlet en ku.'],
   ['01.12.2026', 'Rettet: under Avslutt forsvinner den oransje markeringen på km og «Kjøring vakt: antall mangler» i sjekklisten med en gang du skriver inn km. Knappen «Flytt» heter nå «Endre», som ellers i oppdraget.'],
@@ -2416,7 +2431,7 @@ const initialer = s => String(s||'').split(/[\s\-.@]+/).filter(Boolean).slice(0,
 function kopiStatus(){
   const dager = SISTE_KOPI ? Math.floor((Date.now()-new Date(SISTE_KOPI).getTime())/864e5) : null;
   // Fakturering tar kopiene, så bare den rollen får varsel. I testmodus varsles ingen.
-  const varsle = !isMia() && !!(ME.medlem && ME.medlem.live) && (dager===null || dager>=30);
+  const varsle = !kanSkrive() && !!(ME.medlem && ME.medlem.live) && (dager===null || dager>=30);
   return { tekst: SISTE_KOPI ? fmtKort(iso(new Date(SISTE_KOPI))) : 'Ingen ennå', varsle,
     sub: varsle ? (dager===null ? 'Ta den første kopien nå' : `Siste kopi er ${dager} dager gammel`) : '' };
 }
@@ -2429,12 +2444,13 @@ function merRad(onclick, ikon, tittel, o){
 const merGruppe = (tittel, rader) => { const r=rader.filter(Boolean); return r.length ? `<h3>${tittel}</h3><div class="card list0">${r.join('')}</div>` : ''; };
 function profilKort(){
   const m=ME.medlem||{}, epost=(ME.user&&ME.user.email)||'', navn=m.navn||epost;
-  const rolle=[isMia()?'Veterinær':'Fakturering', m.eier?'eier':''].filter(Boolean).join(' · ');
+  const rolle=[kanSkrive()?'Veterinær':'Fakturering', m.eier?'eier':''].filter(Boolean).join(' · ');
   const st=syncStatus();
   return `<div class="card profil"><div class="row" style="gap:12px;align-items:center">
     <span class="initialer" aria-hidden="true">${esc(initialer(navn))}</span>
     <span class="grow" style="min-width:0"><strong class="blk">${esc(navn)}</strong><span class="sub">${esc(rolle)}${ME.praksis?' · '+esc(ME.praksis):''}</span><span class="sub" style="overflow-wrap:anywhere">${esc(epost)}</span></span></div>
-    ${m.testbruker?`<div class="seg" style="margin:12px 0 0" role="group" aria-label="Visning i test"><button class="${isMia()?'on':''}" onclick="setRole('mia')">Veterinær</button><button class="${!isMia()?'on':''}" onclick="setRole('erik')">Fakturering</button></div>`:''}
+    ${kanSkrive()||m.testbruker?`<div class="seg" style="margin:12px 0 0" role="group" aria-label="Arbeidsmodus"><button aria-pressed="${isMia()}" class="${isMia()?'on':''}" onclick="setRole('mia')">Klinikk</button><button aria-pressed="${!isMia()}" class="${!isMia()?'on':''}" onclick="setRole('erik')">Kontor</button></div>
+      <p class="ts" style="margin:8px 2px 0">${isMia()?'Klinisk arbeid: oppdrag, journal, kalender og vakt.':'Økonomi og rapportering: fakturering, rapport til Dyrehelseportalen og lønn.'}</p>`:''}
     <div class="profil-sync">${lagreIkon(st)}<span>${st.txt}</span></div>
 </div>`;
 }
@@ -2448,30 +2464,36 @@ VIEWS.meny = () => {
     merRad("go('hjelp','meny')", MI.hjelp, 'Hjelp og kontakt', {tall:MSG.uleste, tallTekst:MSG.uleste===1?'nytt svar':'nye svar', sub:MSG.uleste?'Du har fått svar':''}),
     avtaleRad,
     merRad("go('om','meny')", MI.om, 'Om Vet-oppdrag', {verdi:'Hva er nytt'})]);
-  const utseende = merGruppe('Innstillinger', [merRad("go('innstillinger','meny')", MI.innst, 'Innstillinger', {sub: isMia() ? 'Visning, gjøremål, besøk og sikkerhet' : 'Visning'})]);
+  const utseende = merGruppe('Innstillinger', [merRad("go('innstillinger','meny')", MI.innst, 'Innstillinger', {sub: kanSkrive() ? 'Visning, gjøremål, besøk og sikkerhet' : 'Visning'})]);
   let h=`<h1>Mer</h1>${profilKort()}`;
+  // Det som gjelder appen generelt (sikkerhetskopi, innstillinger, hjelp og om) står i begge modusene
+  const felles = merGruppe('Data og sikkerhet', [kopiRad]) + utseende + hjelp;
+  const vareRad = merRad("go('varer','meny')", MI.varer, 'Varer og tjenester', {verdi:String(S.varer.length)});
   if(isMia()){
     h+=merGruppe('Oppdrag', [
         merRad("go('oppdrag','meny')", MI.oppdrag, 'Alle oppdrag'),
         merRad("go('sok','meny')", MI.sok, 'Avansert søk')])
-      + merGruppe('Økonomi og rapportering', [
-        merRad("go('dhp','meny')", MI.dhp, 'Rapport til Dyrehelseportalen', {tall:urap, tallTekst:'ikke rapportert'}),
-        merRad("go('eksport','meny')", MI.faktura, 'Fakturering'),
-        merRad("go('lonn','meny')", MI.lonn, 'Lønnsberegning'),
-        merRad("go('satser','meny')", MI.satser, 'Satser for lønn', genoSatser().ins||vaktSatser().hverdag ? {} : {verdi:'Ikke lagt inn'})])
       + merGruppe('Lister og maler', [
         merRad("go('maler','meny')", MI.maler, 'Journalmaler', {verdi:String(S.maler.length)}),
         merRad("go('medisiner','meny')", MI.medisin, 'Medisinliste', {verdi:String(S.medisiner.filter(x=>x.aktiv!==false).length)}),
-        merRad("go('varer','meny')", MI.varer, 'Varer og tjenester', {verdi:String(S.varer.length)}),
+        vareRad,
         DB.v6===false ? '' : merRad("go('vaktlag','meny')", MI.vaktlag, 'Vaktlag', {verdi:String(aktiveKolleger().length)})])
-      + merGruppe('Data og sikkerhet', [kopiRad])
-      + utseende + hjelp;
+      + felles;
+  } else if(kanSkrive()){
+    h+=merGruppe('Økonomi og rapportering', [
+        merRad("go('satser','meny')", MI.satser, 'Satser for lønn', genoSatser().ins||vaktSatser().hverdag ? {} : {verdi:'Ikke lagt inn'})])
+      + merGruppe('Oppdrag', [
+        merRad("go('oppdrag','meny')", MI.oppdrag, 'Alle oppdrag'),
+        merRad("go('kalender','meny')", MI.kalender, 'Kalender'),
+        merRad("go('sok','meny')", MI.sok, 'Avansert søk')])
+      + merGruppe('Lister', [vareRad])
+      + felles;
   } else {
     h+=merGruppe('Data og sikkerhet', [kopiRad])
       + merGruppe('Oppdrag', [
         merRad("go('kalender','meny')", MI.kalender, 'Kalender'),
         merRad("go('sok','meny')", MI.sok, 'Avansert søk')])
-      + merGruppe('Lister', [merRad("go('varer','meny')", MI.varer, 'Varer og tjenester', {verdi:String(S.varer.length)})])
+      + merGruppe('Lister', [vareRad])
       + utseende + hjelp;
   }
   h+=`<div class="card list0" style="margin-top:18px"><button class="rad mrad" onclick="loggUt()"><span class="mi" aria-hidden="true">${MI.loggut}</span><span class="grow"><strong class="blk">Logg ut</strong></span></button></div>
@@ -2504,17 +2526,17 @@ function satserHtml(){
 }
 VIEWS.satser = () => `${tilbakeKnapp('meny')}<h1 style="margin-top:2px">Satser for lønn</h1>
   <p class="small muted" style="margin-top:-4px">Brukes til anslaget for lønn fra Geno og kommunen i lønnsberegningen. Gjelder hele praksisen.</p>
-  ${isMia()&&kanSkrive() ? satserHtml() : '<div class="card muted">Satsene legges inn av veterinæren.</div>'}<div style="height:40px"></div>`;
+  ${kanSkrive() ? satserHtml() : '<div class="card muted">Satsene legges inn av veterinæren.</div>'}<div style="height:40px"></div>`;
 const innGruppe = (tittel, innhold, fot) => `<h3>${tittel}</h3><div class="card list0 inngruppe">${innhold}</div>${fot?`<p class="innfot">${fot}</p>`:''}`;
 VIEWS.innstillinger = () => {
-  const vet=isMia() && kanSkrive(), tema=lesTema(), g=gjInn(), slumretN=Object.values(INN.b.slumret||{}).filter(t=>t>TODAY).length;
+  const vet=kanSkrive(), tema=lesTema(), g=gjInn(), slumretN=Object.values(INN.b.slumret||{}).filter(t=>t>TODAY).length;
   let h=`${tilbakeKnapp('meny')}<h1 style="margin-top:2px">Innstillinger</h1>`;
   h+=innGruppe('Visning',
     `<div class="innblokk"><strong class="blk">Utseende</strong>${innSeg([['auto','Automatisk'],['lys','Lys'],['mork','Mørk']], tema, 'settTema', 'Utseende')}
       <span class="sub">Mørk blender mindre om natta, for eksempel på vakt. «Automatisk» følger innstillingen på telefonen eller PC-en.</span></div>`
     + (vet ? innRad('inn-skjerm', 'Hold skjermen på under besøk', 'Skjermen slukker ikke mens et besøk pågår, så du slipper å låse opp med skitne hender. Bruker litt mer strøm.', bryter('inn-skjerm', skjermPaInn(), 'settSkjermPa(this.checked)')) : ''),
     'Gjelder bare denne enheten.');
-  if(isMia()){
+  if(vet){
     h+=innGruppe('Gjøremål',
       `<div class="innblokk"><strong class="blk">Visning av gjøremål</strong>${innSeg([['alltid','Alltid'],['tider','Noen timer'],['av','Av']], g.modus, 'settGjModus', 'Visning av gjøremål')}
         ${g.modus==='tider'?`<div class="grid2"><div><label class="f" for="gj-fra">Fra kl.</label><input type="time" id="gj-fra" value="${g.fra}" onchange="settGjTid('fra',this.value)"></div><div><label class="f" for="gj-til">Til kl.</label><input type="time" id="gj-til" value="${g.til}" onchange="settGjTid('til',this.value)"></div></div>`:''}
@@ -2534,7 +2556,7 @@ VIEWS.innstillinger = () => {
        <div class="innrad"><div class="grow"><strong class="blk">To-trinns innlogging</strong><span class="sub">Kreves for alle brukere. Flytter du til ny telefon, flytter du autentiseringsappen først.</span></div><span class="mverdi">På</span></div>`,
       'Gjelder deg.');
   }
-  if(INN.db===false && isMia()) h+=`<p class="innfot" style="margin-top:12px">Gjøremål og valgene for besøk lagres foreløpig bare på denne enheten. De følger med på alle enheter når databasen er oppdatert.</p>`;
+  if(INN.db===false && kanSkrive()) h+=`<p class="innfot" style="margin-top:12px">Gjøremål og valgene for besøk lagres foreløpig bare på denne enheten. De følger med på alle enheter når databasen er oppdatert.</p>`;
   return h+'<div style="height:40px"></div>';
 };
 // ================= Meldinger til support =================
@@ -2576,7 +2598,7 @@ async function sendMelding(traad){
   let stier=[];
   try{
     if(bilder.length){ stier=await vedlLastOpp(bilder); if(b) b.textContent='Sender …'; }
-    const arg={p_traad:traad||null, p_type:MSG.type, p_tekst:tekst, p_info:{versjon:APP_VERSJON, rolle:isMia()?'veterinær':'fakturering', enhet:navigator.userAgent}};
+    const arg={p_traad:traad||null, p_type:MSG.type, p_tekst:tekst, p_info:{versjon:APP_VERSJON, rolle:(kanSkrive()?'veterinær':'fakturering')+(kanSkrive()?(isMia()?' · klinikk':' · kontor'):''), enhet:navigator.userAgent}};
     if(stier.length) arg.p_vedlegg=stier;
     const r=await sb.rpc('support_send',arg);
     if(r.error){ if(stier.length) vedlSlettFiler(stier); throw r.error; }
@@ -2808,7 +2830,7 @@ const hjelpSpm = (vet, sp) => `
     ${MSG.db===true?sp('Hvor kommer svaret på meldingen min?','Svaret kommer i appen, under Mer → Hjelp og kontakt. Mer får et tall når et nytt svar har kommet.'):''}
 `;
 VIEWS.hjelp = () => {
-  const vet=isMia(), adr=supportEpost();
+  const vet=kanSkrive(), adr=supportEpost();
   if(!MSG.lastet && MSG.db!==false && !MSG.henter){ MSG.henter=true; meldHent().then(()=>{ MSG.henter=false; if(UI.view==='hjelp') render(); }); }
   const emne=encodeURIComponent('Vet-oppdrag: spørsmål eller feil');
   const kropp=encodeURIComponent(`Hva gjorde du, og hva skjedde?\n\n\nHva forventet du?\n\n\n(Ikke skriv kundenavn, journaltekst eller andre personopplysninger.)\n---\nVersjon: ${APP_VERSJON}\nRolle: ${vet?'veterinær':'fakturering'}\nEnhet: ${navigator.userAgent}`);
@@ -2917,7 +2939,7 @@ function lagreMed(){
 
 // ================= Varer og varefil =================
 VIEWS.varer = () => {
-  const q=UI.vq.toLowerCase(), ed=isMia()&&kanSkrive();
+  const q=UI.vq.toLowerCase(), ed=kanSkrive();
   const l=S.varer.filter(v=>!q||(v.navn+' '+v.nr).toLowerCase().includes(q)).sort((a,b)=>a.nr-b.nr);
   return `${tilbakeKnapp('meny')}<h1 style="margin-top:2px">Varer og tjenester</h1>
   <p class="small muted" style="margin-top:-4px">Varenumrene må være de samme som i Duett. Lag ny varefil og importer den i Duett når du har endret eller lagt til varer.</p>
@@ -3143,10 +3165,10 @@ const fmtTimer = n => (Math.round(n*10)/10).toLocaleString('nb-NO')+' t';
 function lonnEkstra(){
   const {fra,til}=UI.periode, g=genoBeregn(fra,til), v=vaktBeregn(fra,til), b=lonnBeregn(), L=g.kr+v.kr;
   if(!g.os.length && !g.apne && !(v.sum>0)) return '';
-  const satsTekst = hva => isMia() ? `Legg inn satsene for ${hva} under <button class="linkbtn" style="font-size:inherit" onclick="go('satser','lonn')">Satser for lønn</button>.` : `Satsene for ${hva} legges inn av veterinæren under Satser for lønn.`;
+  const satsTekst = hva => kanSkrive() ? `Legg inn satsene for ${hva} under <button class="linkbtn" style="font-size:inherit" onclick="go('satser','lonn')">Satser for lønn</button>.` : `Satsene for ${hva} legges inn av veterinæren under Satser for lønn.`;
   const deler=[g.ins&&`${g.ins} ${g.ins===1?'inseminasjon':'inseminasjoner'}`, g.bom&&`${g.bom} ${g.bom===1?'bomtur':'bomturer'}`, g.dk&&`${g.dk} ${g.dk===1?'drektighetskontroll':'drektighetskontroller'}`, g.km&&`${fmtTall(g.km)} km`].filter(Boolean);
   const linje = (t, v, sub, sterk) => `<div class="lonnlinje"><div class="row between" style="gap:12px;align-items:baseline"><span>${sterk?`<strong>${t}</strong>`:t}</span><span class="belop">${sterk?`<strong>${v}</strong>`:v}</span></div>${sub||''}</div>`;
-  return `<div class="row between" style="align-items:baseline"><h3>Lønn fra Geno og kommunen</h3>${isMia()&&kanSkrive()?`<button class="linkbtn" onclick="go('satser','lonn')">Endre satser</button>`:''}</div><div class="card list0">
+  return `<div class="row between" style="align-items:baseline"><h3>Lønn fra Geno og kommunen</h3>${kanSkrive()?`<button class="linkbtn" onclick="go('satser','lonn')">Endre satser</button>`:''}</div><div class="card list0">
       ${linje('Fra Geno (anslag)', g.satser?krHel(g.kr)+' kr':'–', `<div class="ts">${deler.length?deler.join(', '):'Ingen seminoppdrag'}${g.apne?` · ${g.apne} ikke avsluttet`:''}</div>${g.satser||!g.os.length?'':`<div class="ts">${satsTekst('Geno')}</div>`}`)}
       ${linje('Vaktgodtgjørelse fra kommunen (anslag)', v.satser?krHel(v.kr)+' kr':'–', `<div class="ts">${v.sum>0?`${fmtTimer(v.sum)} vakt: ${fmtTimer(v.timer.hverdag)} hverdag, ${fmtTimer(v.timer.helg)} helg, ${fmtTimer(v.timer.helligdag)} helligdag`:'Ingen vakter i perioden'}</div>${v.satser||!(v.sum>0)?'':`<div class="ts">${satsTekst('vakt')}</div>`}`)}
       ${linje('Sum lønn før skatt', krHel(L)+' kr', '', true)}
@@ -3210,7 +3232,7 @@ const LONN_MVA_HAND = 'Mva er skrevet inn for hånd. <button class="linkbtn" onc
 VIEWS.lonn = () => {
   const b=lonnBeregn(), c=b.c, std = c.skatt===LONN_STD.skatt && c.spar===LONN_STD.spar;
   return `${isMia()?tilbakeKnapp('meny'):''}<h1${isMia()?' style="margin-top:2px"':''}>Lønnsberegning</h1>
-    <p class="small muted" style="margin-top:-4px">Hva ${isMia()?'du':'Mia'} kan ta ut i lønn for perioden, og hva som skal settes av til skatt, mva og sparing.</p>
+    <p class="small muted" style="margin-top:-4px">Hva ${kanSkrive()?'du':'veterinæren'} kan ta ut i lønn for perioden, og hva som skal settes av til skatt, mva og sparing.</p>
     ${periodeVelger(true)}
     <div class="card"><p class="lbl">Grunnlag i perioden</p><div class="kv lonnkv" style="margin-top:6px">
       <div>Fakturert</div><div>${krHel(b.Ff)} kr</div>
@@ -3687,8 +3709,9 @@ async function fortsett(){
   }catch(e){ try{ m=JSON.parse(localStorage.getItem('vet5-medlem-'+ME.user.id)||'null'); }catch(x){} }
   if(!m) return loginBody(`<p><strong>Kontoen din har ikke tilgang ennå.</strong></p><p class="small muted">Du er logget inn som ${esc(ME.user.email)}, men kontoen er ikke koblet til en praksis. Be administrator kjøre roller.sql med denne e-postadressen.</p><button class="btn" onclick="loggUtNa()">Logg ut</button>`);
   if(m.aktiv===false || (m.status && m.status!=='aktiv')) return visStengt(m);
-  const rolle = m.rolle==='veterinaer' ? 'mia' : 'erik';
-  // Startside: «I dag» for veterinæren, «Fakturering» for den som fakturerer
+  // Veterinæren får arbeidsmodusen hun brukte sist på denne enheten (Klinikk eller Kontor). Regnskapsføreren har bare Kontor.
+  const rolle = m.rolle==='veterinaer' ? lagretModus() : 'erik';
+  // Startside: «I dag» i Klinikk, «Fakturering» i Kontor
   if(!ME.medlem || UI.role!==rolle){ UI.view = rolle==='mia' ? 'idag' : 'eksport'; UI.current=null; UI.retur=null; }
   ME.medlem=m; ME.praksis=m.praksisNavn||''; UI.role = rolle;
   AVTALE_TID=0; if(!(await avtaleSjekk())) return;
