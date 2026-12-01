@@ -383,6 +383,8 @@ button.rad:hover,tr.item:hover td{background:var(--hover)}
 .medrad{border-color:var(--line)}
 .picker .list{border-color:var(--line);box-shadow:0 8px 24px rgba(0,0,0,.18)}
 .picker .opt:hover{background:var(--brand-2)}
+.picker button.opt.nyvare{width:100%;border:0;border-top:1px solid var(--line);background:none;font:inherit;text-align:left;color:var(--brand);font-weight:600;border-radius:0}
+.picker button.opt.nyvare:focus-visible{outline:2px solid var(--brand);outline-offset:-2px}
 /* Treffene i et søkefelt inne i et kort med listerader vises i kortet, ikke over det: kortet klipper alt som stikker utenfor */
 .list0 .picker .list{position:static;margin-top:8px;max-height:none;box-shadow:none}
 .tilleggsrad .tlbl{flex-basis:100%;font-size:12.5px;font-weight:700;color:var(--muted);margin-bottom:-2px}
@@ -1941,7 +1943,38 @@ function leggStandard(){ standardTjenester(cur()); save(); render(); }
 function varePick(q){
   const el=document.getElementById('pick-vare'); if(!q.trim()){ el.innerHTML=''; return; }
   const l=rangert(aktiveVarer(), q, x=>x.navn+' '+x.nr).slice(0,10);
-  el.innerHTML=`<div class="list">${l.length?l.map(x=>`<div class="opt" onclick="leggTilVare(${x.nr})"><span>${esc(x.navn)}</span><span class="muted small">${x.pris!=null?kr(x.pris)+' kr':''}${x.enhet?' / '+esc(x.enhet):''}</span></div>`).join(''):'<div class="opt muted">Ingen treff</div>'}</div>`;
+  const lik=l.some(x=>x.navn.trim().toLowerCase()===q.trim().toLowerCase());
+  // Finnes ikke varen, kan den legges inn med en gang og lagres i Varer og tjenester
+  const ny = kanSkrive() && !lik ? `<button type="button" class="opt nyvare" onclick="nyVareFraSok()"><span>+ Legg inn «${esc(q.trim())}»</span><span class="muted small">ny vare eller tjeneste</span></button>` : '';
+  el.innerHTML=`<div class="list">${l.length?l.map(x=>`<div class="opt" onclick="leggTilVare(${x.nr})"><span>${esc(x.navn)}</span><span class="muted small">${x.pris!=null?kr(x.pris)+' kr':''}${x.enhet?' / '+esc(x.enhet):''}</span></div>`).join(''):'<div class="opt muted">Ingen treff</div>'}${ny}</div>`;
+}
+// Ny vare fra søket under Avslutt. Ordrefilen til Duett bruker varenummeret, så varen må ligge i Varer og tjenester.
+function nyVareFraSok(){
+  const inp=document.querySelector('.picker input[type="search"]'), q=inp?inp.value.trim():'';
+  const nr=Math.max(1000,...S.varer.map(x=>+x.nr||0))+1;
+  modal(`<h2>Ny vare eller tjeneste</h2>
+    <label class="f" for="nvs-n">Navn</label><input type="text" id="nvs-n" value="${esc(q)}" maxlength="80">
+    <div class="grid2"><div><label class="f" for="nvs-p">Pris eks. mva</label><input type="number" id="nvs-p" min="0" step="any" inputmode="decimal" placeholder="0"></div>
+    <div><label class="f" for="nvs-a">Antall</label><input type="number" id="nvs-a" min="0" step="any" inputmode="decimal" value="1"></div>
+    <div><label class="f" for="nvs-e">Enhet</label><input type="text" id="nvs-e" placeholder="Tom for stk, ellers km, time …" maxlength="20"></div>
+    <div><label class="f" for="nvs-k">Inntektskonto</label><select id="nvs-k"><option value="3020">3020 Tjenester</option><option value="3000">3000 Varer</option></select></div>
+    <div><label class="f" for="nvs-nr">Varenummer</label><input type="number" id="nvs-nr" value="${nr}" inputmode="numeric"></div></div>
+    <p class="ts" style="margin-top:8px">Varen legges på oppdraget og lagres i Varer og tjenester, så den kan velges igjen. Varenummeret må være ledig i Duett. Last ned ny varefil og importer den i Duett før du lager ordrefilen, ellers kjenner ikke Duett varen.</p>
+    <div class="row wrapf" style="justify-content:flex-end;gap:8px;margin-top:14px"><button class="btn" onclick="closeModal()">Avbryt</button><button class="btn primary" onclick="lagreVareFraSok()">Legg til og lagre</button></div>`);
+  setTimeout(()=>{ const p=document.getElementById('nvs-p'); if(p) p.focus(); }, 50);
+}
+function lagreVareFraSok(){
+  const o=cur(); if(!o) return closeModal();
+  const navn=document.getElementById('nvs-n').value.trim(); if(!navn){ toast('Skriv inn et navn'); return; }
+  const nr=+document.getElementById('nvs-nr').value; if(!(nr>0) || S.varer.some(x=>+x.nr===nr)){ toast('Varenummeret er i bruk eller ugyldig'); return; }
+  const finnes=S.varer.find(x=>x.aktiv!==false && x.navn.trim().toLowerCase()===navn.toLowerCase());
+  if(finnes){ closeModal(); leggTilVare(finnes.nr); toast('Varen fantes allerede og er lagt til'); return; }
+  const ps=document.getElementById('nvs-p').value, pris=ps===''?0:Math.max(0,+String(ps).replace(',','.')||0);
+  const antall=Math.max(0,+String(document.getElementById('nvs-a').value).replace(',','.')||0);
+  const v={nr, navn, pris, enhet:document.getElementById('nvs-e').value.trim(), konto:+document.getElementById('nvs-k').value, type:'Normal', aktiv:true};
+  S.varer.push(v); o.linjer.push({varenr:nr, navn, antall, pris});
+  save(); closeModal(); render();
+  toast(`${navn} er lagt til og lagret i Varer og tjenester. Husk ny varefil til Duett.`);
 }
 function leggTilVare(nr){ const v=S.varer.find(x=>x.nr===nr), o=cur(); if(!v) return; const l=o.linjer.find(x=>x.varenr===nr); if(l && !v.enhet) l.antall=(+l.antall||0)+1; else if(!l) o.linjer.push(nyLinje(v,o)); save(); render(); }
 function fullforBesok(){
@@ -2479,7 +2512,7 @@ const MI = {
 };
 ICON.dhp = ICON.dhp || MI.dhp;
 
-const APP_VERSJON = '02.12.2026 00.02';
+const APP_VERSJON = '02.12.2026 00.06';
 // Supportadressen står ikke i koden, som er offentlig på GitHub. Den hentes fra avtalen (Del 1, punkt 7),
 // som bare innloggede brukere kan lese. Endres adressen i en ny avtaleversjon, følger appen med.
 function supportEpost(){
@@ -2505,6 +2538,7 @@ function hjelpSkjul(id){ UI.hjelpApen[id]=false; const l=skjulteHjelp(); if(!l.i
   ['ht-','hk-'].forEach(p=>{ const el=document.getElementById(p+id); if(el) el.remove(); }); toast('Skjult. Du kan vise den igjen under Innstillinger.'); }
 function hjelpVisAlle(){ try{ localStorage.removeItem(HJELP_NOKKEL); }catch(e){} render(); toast('Hjelpetekstene vises igjen'); }
 const HVA_NYTT = [
+  ['02.12.2026', 'Finner du ikke en vare eller tjeneste i søket under Avslutt, kan du legge den inn med en gang. Den lagres i Varer og tjenester.'],
   ['01.12.2026', 'Endrer du prisen på en tjeneste under Avslutt, spør appen om den nye prisen bare gjelder oppdraget, eller om prislisten også skal oppdateres.'],
   ['01.12.2026', 'Vaktplanen: «Jobber» trenger ikke klokkeslett, men kan ha det. Ny vakt er satt fra kl. 09.30 til 09.30 dagen etter, med vaktskifte kl. 06.00 mandag morgen.'],
   ['01.12.2026', 'Arbeidsdagen viser «Fullført i dag»: oppdragene du har avsluttet i dag, med antall dyr og hva som går til fakturering.'],
