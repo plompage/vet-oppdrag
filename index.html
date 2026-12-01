@@ -942,8 +942,13 @@ const erMandag = ds => new Date(ds+'T12:00').getDay()===1;
 const vaktStart = ds => erMandag(ds) ? '06:00' : '09:30';
 const vaktSlutt = ds => erMandag(ds) ? '06:00' : '09:30';
 function vaktTid(v){
+  // Jobber uten klokkeslett: ingen tid, bare datoene når det er flere dager
   if(helDag(v)){ const f=iso(new Date(v.fra)), t=addDays(-1, iso(new Date(v.til)));
-    return t<=f ? 'Hele dagen' : `${fmtDateKort(f)} – ${fmtDateKort(t)}, hele dagene`; }
+    return t<=f ? '' : `${fmtDateKort(f)} – ${fmtDateKort(t)}`; }
+  if((v.type||'vakt')==='jobber'){ const f=iso(new Date(v.fra)), t=iso(new Date(v.til));
+    if(midnatt(v.til) && addDays(1,f)===t) return 'Fra kl. '+fmtKl(v.fra);
+    if(midnatt(v.fra) && f===t) return 'Til kl. '+fmtKl(v.til);
+    if(f===t) return `Kl. ${fmtKl(v.fra)} – ${fmtKl(v.til)}`; }
   return `${fmtDateKort(iso(new Date(v.fra)))} kl. ${fmtKl(v.fra)} – ${fmtDateKort(iso(new Date(v.til)))} kl. ${fmtKl(v.til)}`;
 }
 const vaktlagPa = () => DB.v6!==false && isMia();
@@ -2214,7 +2219,7 @@ VIEWS.kalender = () => {
   const dag=UI.kal.dag, os=dagSortert(perDag[dag]||[]);
   const vs=dagVakter(dag,'vakt'), js_=dagVakter(dag,'jobber'), red=isMia()&&kanSkrive();
   const vaktKort = v => { const p=vaktPerson(v), k=v.kollegaId?kollega(v.kollegaId):null;
-    return `<div class="card vaktkort"><div class="row" style="gap:10px;align-items:center">${lag?personPrikk(p):''}<span class="grow">${lag?`<strong class="blk">${esc(p.navn)}${p.meg?' (deg)':''}</strong>`:''}<span${lag?' class="sub"':''}>${esc(vaktTid(v))}</span>${v.serie?'<span class="ts blk">Del av en gjentakende serie</span>':''}</span>
+    return `<div class="card vaktkort"><div class="row" style="gap:10px;align-items:center">${lag?personPrikk(p):''}<span class="grow">${lag?`<strong class="blk">${esc(p.navn)}${p.meg?' (deg)':''}</strong>`:''}${vaktTid(v)?`<span${lag?' class="sub"':''}>${esc(vaktTid(v))}</span>`:''}${v.serie?'<span class="ts blk">Del av en gjentakende serie</span>':''}</span>
       ${k&&k.tlf&&!k.deleted?`<a class="btn ikon" href="${telLenke(k.tlf)}" aria-label="Ring ${esc(k.navn)}">${IK.tlf}</a>`:''}
       ${red?`<button class="btn ghost sm warn" onclick="slettVaktDialog('${v.id}')">Slett</button>`:''}</div></div>`; };
   const tom = t => `<div class="small muted" style="margin:0 2px 8px">${t}</div>`;
@@ -2245,15 +2250,15 @@ function nyVaktDialog(dag, hvem){
   modal(`<h2>${lag?'Legg inn i vaktplanen':'Ny vakt'}</h2>
     ${lag?`<div class="grid2"><div><label class="f" for="nv-h">Hvem</label><select id="nv-h"><option value="">${esc(minNavn())} (deg)</option>${ks.map(k=>`<option value="${k.id}"${hvem===k.id?' selected':''}>${esc(k.navn)}</option>`).join('')}</select></div>
       <div><label class="f" id="nv-tl">Type</label><div class="seg" role="radiogroup" aria-labelledby="nv-tl" style="margin:0">${[['vakt','Vakt'],['jobber','Jobber']].map(([k,t],i)=>`<button type="button" role="radio" aria-checked="${!i}" class="${i?'':'on'}" data-type="${k}" onclick="vaktType('${k}','${dag}')">${t}</button>`).join('')}</div></div></div>`:''}
-    <div class="grid2"><div><label class="f" for="nv-fd">Fra dato</label><input type="date" id="nv-fd" value="${dag}" onchange="vaktDato('fra')"></div><div class="nv-kl"><label class="f" for="nv-ft">Fra kl.</label><input type="time" id="nv-ft" value="${vaktStart(dag)}"></div>
-    <div><label class="f" for="nv-td">Til dato</label><input type="date" id="nv-td" value="${addDays(1,dag)}" onchange="vaktDato('til')"></div><div class="nv-kl"><label class="f" for="nv-tt">Til kl.</label><input type="time" id="nv-tt" value="${vaktSlutt(addDays(1,dag))}"></div></div>
+    <div class="grid2"><div><label class="f" for="nv-fd">Fra dato</label><input type="date" id="nv-fd" value="${dag}" onchange="vaktDato('fra')"></div><div class="nv-kl"><label class="f" for="nv-ft">Fra kl.<span class="valgfri" hidden> (valgfritt)</span></label><input type="time" id="nv-ft" value="${vaktStart(dag)}"></div>
+    <div><label class="f" for="nv-td">Til dato</label><input type="date" id="nv-td" value="${addDays(1,dag)}" onchange="vaktDato('til')"></div><div class="nv-kl"><label class="f" for="nv-tt">Til kl.<span class="valgfri" hidden> (valgfritt)</span></label><input type="time" id="nv-tt" value="${vaktSlutt(addDays(1,dag))}"></div></div>
     <div class="grid2"><div><label class="f">Gjenta</label><select id="nv-g"><option value="0">Nei</option><option value="1">Hver uke</option><option value="2">Hver 2. uke</option><option value="3">Hver 3. uke</option><option value="4">Hver 4. uke</option></select></div>
     <div><label class="f">Antall ganger</label><input type="number" id="nv-n" min="1" max="52" value="6"></div></div>
     <div class="ts" id="nv-info" style="margin-top:6px">${vaktInfo('vakt',lag)}</div>
-    <div class="row" style="justify-content:flex-end;gap:8px;margin-top:14px"><button class="btn" onclick="closeModal()">Avbryt</button><button class="btn primary" onclick="lagreVakt()">Lagre vakt</button></div>`);
+    <div class="row" style="justify-content:flex-end;gap:8px;margin-top:14px"><button class="btn" onclick="closeModal()">Avbryt</button><button class="btn primary" onclick="lagreVakt()">Lagre</button></div>`);
 }
 function vaktInfo(t, lag){
-  if(t==='jobber') return 'Jobber gjelder hele dagen, uten klokkeslett. Hver person bestemmer selv når de begynner og slutter. Velg flere dager med til-datoen.';
+  if(t==='jobber') return 'Klokkeslett er valgfritt. Uten klokkeslett vises bare at personen jobber den dagen. Velg flere dager med til-datoen.';
   return 'Vakt er satt fra kl. 09.30 til 09.30 dagen etter, og kan endres. Vaktskiftet mandag morgen er kl. 06.00: helgevakten slutter da, og mandagsvakten begynner.'
     + (lag ? ' Bare dine egne vakter gjør at oppdrag merkes «på vakt».' : ' Oppdrag som ligger innenfor en vakt, merkes automatisk «på vakt».');
 }
@@ -2262,8 +2267,8 @@ const valgtVaktType = () => { const b=document.querySelector('[data-type].on'); 
 function vaktType(t, dag){
   document.querySelectorAll('[data-type]').forEach(b=>{ const p=b.dataset.type===t; b.classList.toggle('on',p); b.setAttribute('aria-checked',p); });
   const set=(id,v)=>{ const e=document.getElementById(id); if(e) e.value=v; }, fd=document.getElementById('nv-fd').value||dag;
-  document.querySelectorAll('.nv-kl').forEach(e=>{ e.style.display = t==='jobber' ? 'none' : ''; });
-  if(t==='jobber') set('nv-td',fd); else { set('nv-ft',vaktStart(fd)); set('nv-td',addDays(1,fd)); set('nv-tt',vaktSlutt(addDays(1,fd))); }
+  document.querySelectorAll('.nv-kl .valgfri').forEach(e=>{ e.hidden = t!=='jobber'; });
+  if(t==='jobber'){ set('nv-td',fd); set('nv-ft',''); set('nv-tt',''); } else { set('nv-ft',vaktStart(fd)); set('nv-td',addDays(1,fd)); set('nv-tt',vaktSlutt(addDays(1,fd))); }
   const i=document.getElementById('nv-info'); if(i) i.textContent=vaktInfo(t, !!document.getElementById('nv-h'));
 }
 // Endres datoen, følger klokkeslettet standarden for den dagen
@@ -2278,9 +2283,10 @@ function lagreVakt(){
   const g=+document.getElementById('nv-g').value, n=g ? Math.min(52,Math.max(1,+document.getElementById('nv-n').value||1)) : 1;
   const fd=document.getElementById('nv-fd').value, td=document.getElementById('nv-td').value;
   if(!fd || !td){ toast('Velg dato'); return; }
-  // Jobber: fra midnatt den første dagen til midnatt etter den siste
-  const fra = type==='jobber' ? new Date(fd+'T00:00') : new Date(fd+'T'+(document.getElementById('nv-ft').value||'00:00'));
-  const til = type==='jobber' ? new Date(addDays(1,td)+'T00:00') : new Date(td+'T'+(document.getElementById('nv-tt').value||'00:00'));
+  // Jobber uten klokkeslett: fra midnatt den første dagen til midnatt etter den siste
+  const ft=document.getElementById('nv-ft').value, tt=document.getElementById('nv-tt').value, jb=type==='jobber';
+  const fra = new Date(fd+'T'+(ft||'00:00'));
+  const til = jb && !tt ? new Date(addDays(1,td)+'T00:00') : new Date(td+'T'+(tt||'00:00'));
   if(!(til>fra)){ toast(type==='jobber'?'Til-datoen kan ikke være før fra-datoen':'Slutten må være etter starten'); return; }
   const serie = n>1 ? uid() : null;
   for(let k=0;k<n;k++){ const f=new Date(fra), t=new Date(til); f.setDate(f.getDate()+k*7*g); t.setDate(t.getDate()+k*7*g);
@@ -2473,7 +2479,7 @@ const MI = {
 };
 ICON.dhp = ICON.dhp || MI.dhp;
 
-const APP_VERSJON = '01.12.2026 23.59';
+const APP_VERSJON = '02.12.2026 00.02';
 // Supportadressen står ikke i koden, som er offentlig på GitHub. Den hentes fra avtalen (Del 1, punkt 7),
 // som bare innloggede brukere kan lese. Endres adressen i en ny avtaleversjon, følger appen med.
 function supportEpost(){
@@ -2500,7 +2506,7 @@ function hjelpSkjul(id){ UI.hjelpApen[id]=false; const l=skjulteHjelp(); if(!l.i
 function hjelpVisAlle(){ try{ localStorage.removeItem(HJELP_NOKKEL); }catch(e){} render(); toast('Hjelpetekstene vises igjen'); }
 const HVA_NYTT = [
   ['01.12.2026', 'Endrer du prisen på en tjeneste under Avslutt, spør appen om den nye prisen bare gjelder oppdraget, eller om prislisten også skal oppdateres.'],
-  ['01.12.2026', 'Vaktplanen: «Jobber» gjelder hele dagen, uten klokkeslett. Ny vakt er satt fra kl. 09.30 til 09.30 dagen etter, med vaktskifte kl. 06.00 mandag morgen.'],
+  ['01.12.2026', 'Vaktplanen: «Jobber» trenger ikke klokkeslett, men kan ha det. Ny vakt er satt fra kl. 09.30 til 09.30 dagen etter, med vaktskifte kl. 06.00 mandag morgen.'],
   ['01.12.2026', 'Arbeidsdagen viser «Fullført i dag»: oppdragene du har avsluttet i dag, med antall dyr og hva som går til fakturering.'],
   ['01.12.2026', 'Forslaget «Sist her» for km er tatt bort, sammen med innstillingen for å fylle inn km fra forrige besøk. Skriv inn km for hvert besøk.'],
   ['01.12.2026', '«I dag» heter nå «Arbeidsdagen».'],
