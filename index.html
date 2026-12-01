@@ -413,6 +413,15 @@ nav.tabs button{position:relative}
 .boble.fra-support{align-self:flex-start}
 .boble .ts{margin-bottom:2px}
 .bobletekst{white-space:pre-wrap;word-break:break-word}
+/* Bekreftelse etter fullført eller avlyst oppdrag */
+.ferdig-topp{display:flex;gap:12px;align-items:flex-start}
+.ferdig-topp svg{flex:none;width:30px;height:30px;color:var(--ok)}
+.ferdig-topp h2{margin:0 0 4px;font-size:20px}
+.nestekort{display:flex;flex-direction:column;gap:3px;background:var(--brand-2);border-radius:12px;padding:12px 14px;margin:16px 0 4px}
+.nestekort strong{font-size:17px}
+.ferdig-knapper{display:flex;flex-direction:column;gap:8px;margin-top:14px}
+.ferdig-knapper .btn{width:100%}
+.ferdig-knapper .linkbtn{align-self:center;min-height:44px;padding:8px 14px}
 /* Skjermbilder i meldinger */
 .vedl{display:flex;flex-wrap:wrap;gap:12px;margin-top:10px;align-items:flex-start}
 .vedl-bilde{width:112px;display:flex;flex-direction:column;gap:6px}
@@ -1869,14 +1878,34 @@ function fullforBesok(){
   if(s.length){ modal(`<h2>Fullføre besøket?</h2><p class="small">Dette mangler fortsatt:</p><ul class="small" style="padding-left:18px">${s.map(x=>`<li>${esc(x.t)}</li>`).join('')}</ul><p class="small muted">Du kan fylle ut resten senere. Fullførte oppdrag kan åpnes igjen til de er fakturert.</p><div class="row" style="justify-content:flex-end;gap:8px;margin-top:12px"><button class="btn" onclick="closeModal()">Gå tilbake</button><button class="btn primary" onclick="closeModal();bekreftFullfor()">Fullfør likevel</button></div>`); return; }
   bekreftFullfor();
 }
-function bekreftFullfor(){ const o=cur(); o.status='fullfort'; o.fakturer=!kunGeno(o); o.ferdigTs=nowTs(); save(); toast(kunGeno(o)?'Fullført. Semin betales av Geno og går ikke til fakturering':'Fullført og klar til fakturering'); tilbake(); }
+function bekreftFullfor(){ const o=cur(); UI.forrigeStatus=o.status; o.status='fullfort'; o.fakturer=!kunGeno(o); o.ferdigTs=nowTs(); save(); render(); ferdigKort(o); }
 function avlysDialog(){
   modal(`<h2>Avlyse besøket?</h2><p class="small muted">Oppdraget ble ikke utført.</p>
     <label class="check" style="margin:8px 0"><input type="checkbox" id="avl-fak"> Send likevel til fakturering, for eksempel kjøring eller tid brukt</label>
     <div class="ts">Det som står under tjenester og varer, blir fakturert.</div>
     <div class="row" style="justify-content:flex-end;gap:8px;margin-top:14px"><button class="btn" onclick="closeModal()">Tilbake</button><button class="btn primary" onclick="bekreftAvlys()">Avlys</button></div>`);
 }
-function bekreftAvlys(){ const o=cur(); o.status='avlyst'; o.fakturer=document.getElementById('avl-fak').checked; o.ferdigTs=nowTs(); save(); closeModal(); toast(o.fakturer?'Avlyst – sendes til fakturering':'Avlyst'); tilbake(); }
+function bekreftAvlys(){ const o=cur(); UI.forrigeStatus=o.status; o.status='avlyst'; o.fakturer=document.getElementById('avl-fak').checked; o.ferdigTs=nowTs(); save(); closeModal(); render(); ferdigKort(o); }
+// Bekreftelsen etter fullført eller avlyst oppdrag. Den blir stående til man velger: neste oppdrag, tilbake for å endre, eller I dag.
+function modalFast(html){ document.getElementById('modal').innerHTML=`<div class="modal-bg"><div class="modal" role="dialog" aria-modal="true" aria-labelledby="ferdig-h">${html}</div></div>`; }
+function ferdigKort(o){
+  const n=nesteIdag(), avlyst=o.status==='avlyst';
+  const fak = kunGeno(o) ? 'Semin betales av Geno og går ikke til fakturering.' : o.fakturer ? (avlyst?'Sendes likevel til fakturering.':'Klar til fakturering.') : 'Går ikke til fakturering.';
+  const nesteInfo = n => [n.haster?'Haster':'', tidTekst(n), n.ringFor?'Ring '+ringKort(n.ringFor)+' før':'', kunGeno(n)?'Semin':''].filter(Boolean).join(' · ').replace(/^./, c=>c.toUpperCase());
+  modalFast(`<div class="ferdig">
+    <div class="ferdig-topp">${IK.ok}<div><h2 id="ferdig-h">${avlyst?'Oppdraget er avlyst':'Oppdraget er fullført'}</h2><p class="small muted" style="margin:0">${esc(kunde(o.kundenr).navn)}. ${fak}</p></div></div>
+    ${n ? `<div class="nestekort"><span class="ts">Neste oppdrag i dag</span><strong>${esc(kunde(n.kundenr).navn)}</strong>${nesteInfo(n)?`<span class="small muted">${esc(nesteInfo(n))}</span>`:''}${n.henvendelse?`<span class="small">${esc(String(n.henvendelse).slice(0,90))}</span>`:''}</div>`
+        : `<div class="nestekort"><strong>Ingen flere oppdrag i dag</strong></div>`}
+    <div class="ferdig-knapper">
+      ${n ? `<button class="btn primary" onclick="tilNeste('${n.id}')">Neste oppdrag</button>` : `<button class="btn primary" onclick="closeModal();tilbake()">Til I dag</button>`}
+      <button class="btn" onclick="angreFerdig()">Tilbake og gjør endringer</button>
+      ${n ? `<button class="linkbtn" onclick="closeModal();tilbake()">Til I dag</button>` : ''}
+    </div></div>`);
+  setTimeout(()=>{ const b=document.querySelector('#modal .ferdig .btn.primary'); if(b) b.focus(); },0);
+}
+function tilNeste(id){ closeModal(); UI.fra='idag'; apne(id,'info'); }
+// Åpner oppdraget igjen med samme status som før, og går til Avslutt
+function angreFerdig(){ const o=cur(); closeModal(); if(!o) return; o.status=UI.forrigeStatus && apen({status:UI.forrigeStatus}) ? UI.forrigeStatus : 'bestilt'; o.ferdigTs=null; o.fakturer=false; UI.forrigeStatus=null; save(); UI.fane='avslutt'; render(); toast('Oppdraget er åpnet igjen'); }
 function gjenapne(){ const o=cur(); o.status='bestilt'; o.ferdigTs=null; o.fakturer=false; save(); render(); toast('Oppdraget er åpnet igjen'); }
 function besokMeny(){
   modal(`<h2>${esc(kunde(cur().kundenr).navn)}</h2><div style="display:flex;flex-direction:column;gap:8px">
@@ -2358,7 +2387,7 @@ const MI = {
   om:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M12 11v5.5M12 7.6v.4"/></svg>',
   loggut:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M14 4h5v16h-5"/><path d="M9.5 8l-4 4 4 4M5.5 12H15"/></svg>'
 };
-const APP_VERSJON = '01.12.2026 22.01';
+const APP_VERSJON = '01.12.2026 23.01';
 // Supportadressen står ikke i koden, som er offentlig på GitHub. Den hentes fra avtalen (Del 1, punkt 7),
 // som bare innloggede brukere kan lese. Endres adressen i en ny avtaleversjon, følger appen med.
 function supportEpost(){
@@ -2367,6 +2396,7 @@ function supportEpost(){
   return m ? m[1].replace(/\.$/,'') : '';
 }
 const HVA_NYTT = [
+  ['01.12.2026', 'Når et oppdrag er fullført eller avlyst, får du en bekreftelse som viser hvem som er neste. «Neste oppdrag» åpner det med en gang, og «Tilbake og gjør endringer» åpner oppdraget du nettopp avsluttet igjen.'],
   ['01.12.2026', 'Rettet: forslagene under Avslutt («Fra journalen» og «Mest brukt») tar ikke lenger med tjenester for andre dyrearter enn dyrene i oppdraget, for eksempel «Klinisk undersøkelse hund» når du har behandlet en ku.'],
   ['01.12.2026', 'Rettet: under Avslutt forsvinner den oransje markeringen på km og «Kjøring vakt: antall mangler» i sjekklisten med en gang du skriver inn km. Knappen «Flytt» heter nå «Endre», som ellers i oppdraget.'],
   ['01.12.2026', 'Fakturering: «Alle utestående» viser alle avsluttede oppdrag som ikke er fakturert, uansett dato. Perioden settes av seg selv, og ligger det oppdrag som ikke er fakturert utenfor perioden du har valgt, får du beskjed.'],
