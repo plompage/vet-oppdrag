@@ -1348,7 +1348,9 @@ function sistAntall(kundenr, nr, utenId){
   const l=S.oppdrag.filter(o=>o.kundenr===kundenr && o.id!==utenId).sort((a,b)=>b.dato.localeCompare(a.dato)).flatMap(o=>(o.linjer||[]).filter(x=>x.varenr===nr && +x.antall>0));
   return l.length ? +l[0].antall : 0;
 }
-const nyLinje = (v,o) => ({varenr:v.nr, navn:v.navn, antall: v.enhet ? (innP('kmForslag', false) ? sistAntall(o.kundenr, v.nr) : 0) : 1, pris:v.pris||0});
+// Km fra forrige besøk foreslås ikke (bestemt 01.12): avstanden avhenger av for mye til at forslaget blir godt nok.
+const KM_FORSLAG = false;
+const nyLinje = (v,o) => ({varenr:v.nr, navn:v.navn, antall: v.enhet ? (KM_FORSLAG && innP('kmForslag', false) ? sistAntall(o.kundenr, v.nr) : 0) : 1, pris:v.pris||0});
 const grunnhonorarNavn = o => { const d=toDate(o.dato).getDay(); return d===6 ? 'Grunnhonorar helg' : d===0 ? 'Grunnhonorar søndag' : 'Grunnhonorar'; };
 function standardTjenester(o){
   if((o.linjer||[]).length) return;
@@ -1854,7 +1856,7 @@ function faneAvsluttRed(o,k){
     const fri = !v || v.pris==null || !(+v.pris>0) || v.type==='Beløp' || +l.pris!==+v.pris || UI.prisApen===i;
     const pris = fri ? `à <input class="pris" type="number" min="0" step="any" inputmode="decimal" value="${l.pris}" oninput="linjePrisLive(${i},this.value)" aria-label="Pris for ${esc(l.navn)}"> kr${enh?' per '+esc(enh):''}`
       : `<button class="linkbtn pris-lenke" onclick="UI.prisApen=${i};render()" aria-label="Endre prisen for ${esc(l.navn)}">à ${kr(l.pris)} kr${enh?' per '+esc(enh):''}</button>`;
-    const sist = v && v.enhet && !(+l.antall>0) ? sistAntall(o.kundenr, l.varenr, o.id) : 0;
+    const sist = KM_FORSLAG && v && v.enhet && !(+l.antall>0) ? sistAntall(o.kundenr, l.varenr, o.id) : 0;
     return `<div class="rad linje"><span class="grow"><strong class="blk">${esc(l.navn)}</strong><span class="sub">${pris} · sum <span id="ls-${i}">${kr(l.antall*l.pris)} kr</span></span>${sist?`<button class="chip liten sistforslag" id="sf-${i}" onclick="settLinjeAntall(${i},${sist})">Sist her: ${fmtTall(sist)} ${esc(enh||'stk')}</button>`:''}</span>
       <label class="antall"><input type="number" min="0" step="any" inputmode="decimal" value="${l.antall}" class="${+l.antall>0?'':'tom'}" oninput="linjeSetLive(${i},this.value,this)" aria-label="Antall ${esc(l.navn)}"><span class="ts">${esc(enh||'stk')}</span></label>
       <button class="x" onclick="fjernLinje(${i})" aria-label="Fjern ${esc(l.navn)}">×</button></div>`; }).join('');
@@ -2416,7 +2418,7 @@ const MI = {
 };
 ICON.dhp = ICON.dhp || MI.dhp;
 
-const APP_VERSJON = '01.12.2026 23.45';
+const APP_VERSJON = '01.12.2026 23.50';
 // Supportadressen står ikke i koden, som er offentlig på GitHub. Den hentes fra avtalen (Del 1, punkt 7),
 // som bare innloggede brukere kan lese. Endres adressen i en ny avtaleversjon, følger appen med.
 function supportEpost(){
@@ -2442,6 +2444,7 @@ function hjelpSkjul(id){ UI.hjelpApen[id]=false; const l=skjulteHjelp(); if(!l.i
   ['ht-','hk-'].forEach(p=>{ const el=document.getElementById(p+id); if(el) el.remove(); }); toast('Skjult. Du kan vise den igjen under Innstillinger.'); }
 function hjelpVisAlle(){ try{ localStorage.removeItem(HJELP_NOKKEL); }catch(e){} render(); toast('Hjelpetekstene vises igjen'); }
 const HVA_NYTT = [
+  ['01.12.2026', 'Forslaget «Sist her» for km er tatt bort, sammen med innstillingen for å fylle inn km fra forrige besøk. Skriv inn km for hvert besøk.'],
   ['01.12.2026', '«I dag» heter nå «Arbeidsdagen».'],
   ['01.12.2026', 'Hjelpetekstene for tid på dagen, ring før og øremerker i ny bestilling ligger bak et i-ikon. Trykk «Ikke vis igjen» når du har lest den. Under Innstillinger kan du få den tilbake.'],
   ['01.12.2026', 'To arbeidsmoduser: «Klinikk» for oppdrag, journal, kalender og vakt, og «Kontor» for fakturering, rapport til Dyrehelseportalen og lønn. Bytt øverst i Mer. Appen husker valget på hver enhet. Regnskapsføreren har bare Kontor.'],
@@ -2581,7 +2584,7 @@ VIEWS.innstillinger = () => {
   if(vet){
     h+=innGruppe('Besøk',
       innRad('inn-std', 'Grunnhonorar og kjøring når besøket starter', '«Start besøk» legger på grunnhonorar og kjøring, eller kjøring vakt når besøket er på vakt.', bryter('inn-std', innP('autoTjenester', true), "settPraksisVerdi('autoTjenester',this.checked)"))
-      + innRad('inn-km', 'Fyll inn km fra forrige besøk hos kunden', 'Passer når du kjører fra samme sted hver gang. Av: feltet står tomt, og antallet fra forrige gang vises som et forslag du kan trykke på.', bryter('inn-km', innP('kmForslag', false), "settPraksisVerdi('kmForslag',this.checked)"))
+      + (!KM_FORSLAG ? '' : innRad('inn-km', 'Fyll inn km fra forrige besøk hos kunden', 'Passer når du kjører fra samme sted hver gang. Av: feltet står tomt, og antallet fra forrige gang vises som et forslag du kan trykke på.', bryter('inn-km', innP('kmForslag', false), "settPraksisVerdi('kmForslag',this.checked)")))
       + `<div class="innblokk"><strong class="blk" id="inn-arter">Øremerke kreves for</strong><div class="artvalg" role="group" aria-labelledby="inn-arter">${ARTER.filter(a=>a!=='Annet').map(a=>`<label class="check"><input type="checkbox" ${idArter().includes(a)?'checked':''} onchange="settIdArt('${a}',this.checked)"> ${a}</label>`).join('')}</div>
         <span class="sub">Styrer sjekklisten før besøket fullføres, gjøremålet om dyr som mangler øremerke, og varselet i rapporten til Dyrehelseportalen.</span></div>`,
       'Gjelder hele praksisen.');
