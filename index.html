@@ -2317,7 +2317,7 @@ const MI = {
   om:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M12 11v5.5M12 7.6v.4"/></svg>',
   loggut:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M14 4h5v16h-5"/><path d="M9.5 8l-4 4 4 4M5.5 12H15"/></svg>'
 };
-const APP_VERSJON = '01.12.2026 10.19';
+const APP_VERSJON = '01.12.2026 13.02';
 // Supportadressen står ikke i koden, som er offentlig på GitHub. Den hentes fra avtalen (Del 1, punkt 7),
 // som bare innloggede brukere kan lese. Endres adressen i en ny avtaleversjon, følger appen med.
 function supportEpost(){
@@ -2465,7 +2465,14 @@ VIEWS.innstillinger = () => {
 // ================= Meldinger til support =================
 // Kunden skriver i appen, og svaret kommer tilbake her. Administrator svarer fra adminsiden.
 // Før schema_v6.sql er kjørt, vises e-postadressen som før.
-const MSG = {db:null, traader:[], meldinger:[], lastet:false, uleste:0, sistSjekk:0, type:'sporsmal', tekst:'', svar:'', traad:null, sender:false};
+const MSG = {db:null, traader:[], meldinger:[], lastet:false, uleste:0, sistSjekk:0, type:'sporsmal', tekst:'', svar:'', traad:null, sender:false, svartid:null};
+// Svartid: medianen av tiden til første svar de siste 90 dagene (svartid.sql). Med færre enn fem besvarte saker
+// blir tallet tilfeldig, så da står det som før.
+function svartidTekst(){
+  const t=MSG.svartid; if(!t || !(t.antall>=5) || t.median_min==null) return 'Du får normalt svar innen to virkedager.';
+  const m=+t.median_min, tekst = m<=60 ? 'innen 1 time' : m<=120 ? 'innen 2 timer' : m<24*60 ? 'innen ca. '+Math.ceil(m/60)+' timer' : m<48*60 ? 'innen ett døgn' : 'innen ca. '+Math.ceil(m/1440)+' døgn';
+  return `Vanligvis svar ${tekst}, ut fra svarene de siste 90 dagene.`;
+}
 const MSG_TYPE = {sporsmal:'Spørsmål', feil:'Feil', onske:'Ønske'};
 const MSG_STATUS = {ny:'Sendt', besvart:'Besvart', lukket:'Lukket'};
 async function meldHent(){
@@ -2476,6 +2483,7 @@ async function meldHent(){
     if(m.error) throw m.error;
     MSG.db=true; MSG.traader=t.data; MSG.meldinger=m.data; MSG.lastet=true;
     MSG.uleste=m.data.filter(x=>x.fra==='support' && !x.lest).length;
+    sb.rpc('support_svartid').then(r=>{ if(!r.error && r.data){ const f=JSON.stringify(MSG.svartid); MSG.svartid=r.data; if(f!==JSON.stringify(r.data) && ['hjelp','melding'].includes(UI.view) && !erIRedigering()) render(); } }).catch(()=>{});
     return true;
   }catch(e){ if(manglerTabell(e)) { MSG.db=false; MSG.lastet=true; } else console.error('Meldinger', e); return false; }
 }
@@ -2507,7 +2515,7 @@ const MSG_PERSON = 'Ikke skriv kundenavn, journaltekst eller andre personopplysn
 function meldKort(){
   const t=MSG.type, ph = t==='feil' ? 'Hva gjorde du, og hva skjedde? Hva forventet du?' : t==='onske' ? 'Hva ønsker du, og hva skal det hjelpe deg med?' : 'Hva lurer du på?';
   return `<div class="card"><h2 style="margin:0;font-size:18px">Send oss en melding</h2>
-    <p class="small" style="margin:4px 0 10px">Spørsmål, feil eller ønsker. Svaret kommer her i appen, normalt innen to virkedager.</p>
+    <p class="small" style="margin:4px 0 10px">Spørsmål, feil eller ønsker. Svaret kommer her i appen. ${esc(svartidTekst())}</p>
     <div class="row wrapf" style="gap:8px" role="radiogroup" aria-label="Hva gjelder meldingen?">${Object.entries(MSG_TYPE).map(([k,n])=>`<button type="button" class="chip${t===k?' on':''}" role="radio" aria-checked="${t===k}" onclick="MSG.type='${k}';render()">${n}</button>`).join('')}</div>
     <label class="f" for="sm-t">Melding</label>
     <textarea id="sm-t" rows="5" maxlength="4000" oninput="MSG.tekst=this.value" placeholder="${ph}">${esc(MSG.tekst)}</textarea>
@@ -2528,7 +2536,7 @@ VIEWS.melding = () => {
   return `${tilbakeKnapp('hjelp')}<h1 style="margin-top:2px">${esc(MSG_TYPE[t.type]||'Melding')}</h1>
     <div class="small muted" style="margin-bottom:12px">Sendt ${esc(fmtTs(t.opprettet))} · ${esc(MSG_STATUS[t.status]||'')}</div>
     <div class="traad">${ms.map(m=>`<div class="boble ${m.fra==='support'?'fra-support':'fra-meg'}"><div class="ts">${m.fra==='support'?'Vet-oppdrag':'Du'} · ${esc(fmtTs(m.opprettet))}</div><div class="bobletekst">${esc(m.tekst)}</div></div>`).join('')}</div>
-    ${t.status==='lukket'?'<p class="small muted">Saken er lukket. Skriver du et svar, åpnes den igjen.</p>':(t.status==='ny'?'<p class="small muted">Du får normalt svar innen to virkedager.</p>':'')}
+    ${t.status==='lukket'?'<p class="small muted">Saken er lukket. Skriver du et svar, åpnes den igjen.</p>':(t.status==='ny'?`<p class="small muted">${esc(svartidTekst())}</p>`:'')}
     <label class="f" for="sm-svar">Skriv et svar</label><textarea id="sm-svar" rows="3" maxlength="4000" oninput="MSG.svar=this.value">${esc(MSG.svar)}</textarea>
     <p class="ts" style="margin:6px 0 0">${MSG_PERSON}</p>
     <button class="btn primary" id="sm-svar-b" style="margin-top:10px" onclick="sendMelding('${t.id}')">Send svar</button>

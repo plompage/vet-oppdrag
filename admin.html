@@ -445,6 +445,7 @@ async function start(){
 async function lastAlt(){
   const [p,b,a,l,m]=await Promise.allSettled([rpc('admin_praksiser'), rpc('admin_brukere'), rpc('admin_avtaler'), rpc('admin_logg_liste',{p_antall:300}), rpc('admin_support_liste')]);
   if(m.status==='fulfilled'){ A.sup.db=true; A.sup.liste=m.value||[]; } else A.sup.db=false;
+  try{ A.sup.svartid=await rpc('support_svartid'); }catch(e){ A.sup.svartid=null; }
   if(p.status==='fulfilled') A.praksiser=p.value||[]; else toast(feiltekst(p.reason));
   if(b.status==='fulfilled') A.brukere=b.value||[];
   if(a.status==='fulfilled') A.avtaler=a.value||{versjoner:[],aksept:[]};
@@ -483,12 +484,21 @@ function avtaleTekst(p){
 const SAK_TYPE = {sporsmal:'Spørsmål', feil:'Feil', onske:'Ønske'};
 const SAK_STATUS = {ny:'Venter på svar', besvart:'Besvart', lukket:'Lukket'};
 const sakPill = t => t.status==='ny' ? '<span class="pill s-utsatt">Venter på svar</span>' : t.status==='besvart' ? '<span class="pill s-fullfort">Besvart</span>' : '<span class="pill s-bestilt">Lukket</span>';
-async function lastSupport(){ try{ A.sup.liste=await rpc('admin_support_liste')||[]; A.sup.db=true; }catch(e){ A.sup.db=false; } }
+async function lastSupport(){ try{ A.sup.liste=await rpc('admin_support_liste')||[]; A.sup.db=true; }catch(e){ A.sup.db=false; }
+  try{ A.sup.svartid=await rpc('support_svartid'); }catch(e){ A.sup.svartid=null; } }
+// Svartiden kundene ser: medianen av tiden til første svar de siste 90 dagene
+function svartidLinje(){
+  const t=A.sup.svartid; if(!t) return '<p class="small muted" style="margin:0 0 10px">Svartid vises når svartid.sql er kjørt.</p>';
+  if(!(t.antall>=5)) return `<p class="small muted" style="margin:0 0 10px">Svartid: ${t.antall} besvarte saker de siste 90 dagene. Kundene ser «normalt innen to virkedager» til det er minst fem.</p>`;
+  const m=+t.median_min, tid = m<60 ? m+' min' : m<48*60 ? (Math.round(m/6)/10).toLocaleString('nb-NO')+' timer' : (Math.round(m/144)/10).toLocaleString('nb-NO')+' døgn';
+  return `<p class="small muted" style="margin:0 0 10px">Svartid de siste 90 dagene: <strong>${tid}</strong> (median, ${t.antall} besvarte saker). Kundene ser dette i appen.</p>`;
+}
 function visMeldinger(){
   if(A.sup.db===false) return `<h1>Meldinger</h1><div class="card">Meldinger er ikke slått på ennå. Kjør <span class="mono">schema_v6.sql</span> i Supabase → SQL Editor, og last siden på nytt. Til da sender kundene e-post.</div>`;
   const f=A.sup.filter, l=A.sup.liste.filter(t=>f==='alle' || (f==='apne' ? t.status!=='lukket' : t.status==='lukket'));
   const ant = k => A.sup.liste.filter(t=>k==='alle' || (k==='apne' ? t.status!=='lukket' : t.status==='lukket')).length;
   return `<div class="row between"><h1>Meldinger</h1><button class="btn" onclick="lastSupport().then(render)">Oppdater</button></div>
+  ${svartidLinje()}
   <div class="chips" style="margin:0 0 10px">${[['apne','Åpne'],['lukket','Lukket'],['alle','Alle']].map(([k,t])=>`<button class="chip ${f===k?'on':'x'}" onclick="A.sup.filter='${k}';renderInnhold()">${t} (${ant(k)})</button>`).join('')}</div>
   ${l.length ? `<div class="card list0 tabellramme"><table class="atabell"><thead><tr><th>Status</th><th>Kunde</th><th>Fra</th><th>Type</th><th>Siste melding</th><th>Sist</th></tr></thead><tbody>
     ${l.map(t=>`<tr class="klikk${t.uleste?' ulest':''}" onclick="apneSak(${js(t.id)})"><td>${sakPill(t)}${t.uleste?` <span class="ateller" aria-label="${t.uleste} nye">${t.uleste}</span>`:''}</td>
