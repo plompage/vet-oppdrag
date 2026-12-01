@@ -1614,7 +1614,7 @@ function visNyBestilling(){
       <input type="text" id="nb-id" inputmode="numeric" enterkeyhint="next" placeholder="Nummeret på dyret" autocomplete="off" spellcheck="false" onkeydown="if(event.key==='Enter'){event.preventDefault();nbLeggTilId()}">
       <button class="btn ikon" type="button" onclick="nbLeggTilId()" aria-label="Legg til øremerket">+</button></div>
     <div id="nb-ider">${nbIderHtml()}</div>
-    <p class="ts" style="margin:6px 0 0">Skriv nummeret og trykk Enter for neste dyr. Leser du inn tallene med mikrofonen, blir hvert tall ett dyr. Øremerkene ligger klare på dyrene i besøket.</p>`}
+    <p class="ts" style="margin:6px 0 0">Første felt er gårdens del av øremerket, hentet fra kunden. Skriv bare dyrets eget nummer og trykk + eller Enter, så er feltet klart for neste dyr. Du kan også snakke inn flere numre med mikrofonen på tastaturet, for eksempel «417 418 420», så blir det tre dyr. Dyrene ligger klare i journalen når du starter besøket.</p>`}
     <button class="btn primary stor" style="width:100%;margin-top:12px" onclick="lagreBestilling()">Opprett oppdrag</button>`);
 }
 // Gårdsprefikset fylles inn fra kunden, så Mia bare skriver resten av nummeret mens bonden snakker
@@ -2401,7 +2401,7 @@ const MI = {
 };
 ICON.dhp = ICON.dhp || MI.dhp;
 
-const APP_VERSJON = '01.12.2026 23.16';
+const APP_VERSJON = '01.12.2026 23.22';
 // Supportadressen står ikke i koden, som er offentlig på GitHub. Den hentes fra avtalen (Del 1, punkt 7),
 // som bare innloggede brukere kan lese. Endres adressen i en ny avtaleversjon, følger appen med.
 function supportEpost(){
