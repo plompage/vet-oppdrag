@@ -399,8 +399,43 @@ button.rad:hover,tr.item:hover td{background:var(--hover)}
 .rekkerad .nr{flex:none;width:28px;height:28px;border-radius:50%;background:var(--brand-2);color:var(--brand-ink);display:grid;place-items:center;font-weight:700;font-size:14px;font-variant-numeric:tabular-nums}
 .rekkerad .btn.ikon{flex:none}
 .planklokke{max-width:220px;margin-top:8px}
-.planbrytere{margin-top:12px;border-top:1px solid var(--line)}.planbrytere .innrad{padding-left:0;padding-right:0}
+.planvalg{display:flex;flex-wrap:wrap;align-items:center;gap:8px 8px;margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}
+.planskille{width:1px;align-self:stretch;background:var(--line);margin:0 4px}
+.planlbl{font-size:14px;font-weight:700;color:var(--muted)}
+.chip.haster.on{background:var(--warn);border-color:var(--warn);color:var(--on-warn)}
 .somsist{margin-left:8px;font-size:12px;font-weight:600;color:var(--muted);text-transform:none;letter-spacing:0}
+/* Meldinger til support */
+nav.tabs button{position:relative}
+.tabprikk{position:absolute;top:6px;left:calc(50% + 10px);width:11px;height:11px;border-radius:50%;background:var(--warn);box-shadow:0 0 0 2px var(--nav)}
+.traad{display:flex;flex-direction:column;gap:10px;margin-bottom:14px}
+.boble{max-width:88%;border-radius:14px;padding:10px 14px;border:1px solid var(--line);background:var(--card)}
+.boble.fra-meg{align-self:flex-end;background:var(--brand-2);border-color:transparent}
+.boble.fra-support{align-self:flex-start}
+.boble .ts{margin-bottom:2px}
+.bobletekst{white-space:pre-wrap;word-break:break-word}
+/* Vaktlaget: farge per person, lys og mørk variant */
+.pprikk{flex:none;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font-size:13px;font-weight:800;color:#fff;background:var(--pl)}
+.klag{font-style:normal;position:absolute;left:4px;right:4px;bottom:3px;display:flex;gap:2px;justify-content:center}
+.klag b{flex:1;max-width:12px;height:4px;border-radius:2px;background:var(--pl)}
+.klegfarge{display:inline-block;width:12px;height:12px;border-radius:3px;background:var(--pl)}
+.fargevalg{width:40px;height:40px;border-radius:50%;border:3px solid transparent;background:var(--pl);cursor:pointer;box-shadow:0 0 0 1px var(--line)}
+.fargevalg.on{border-color:var(--card);box-shadow:0 0 0 3px var(--ink)}
+.kollegarad .btn.ikon{flex:none}
+.kalvalg{margin:0}
+.vaktkort{padding:10px 14px}
+a.vaktna{color:var(--link);font-weight:700}
+/* Semin for Geno og satser */
+.seminkort{border-left:4px solid var(--brand)}
+.seminrad{display:flex;align-items:center;gap:8px;padding:6px 0;border-top:1px solid var(--line)}
+.seminrad label{font-weight:600;min-width:0;hyphens:manual}
+.lonnlinje{padding:12px 14px;border-bottom:1px solid var(--line)}.lonnlinje .belop{white-space:nowrap;font-variant-numeric:tabular-nums}
+.seminrad input{width:78px;text-align:center;font-variant-numeric:tabular-nums}
+.seminrad .btn.ikon{flex:none;font-size:20px;font-weight:700}
+.satsfelt{display:flex;align-items:center;gap:6px;flex:none}
+.satsfelt input{width:104px;text-align:right;font-variant-numeric:tabular-nums}
+:root[data-tema=mork] .pprikk,:root[data-tema=mork] .klag b,:root[data-tema=mork] .klegfarge,:root[data-tema=mork] .fargevalg{background:var(--pm)}
+:root[data-tema=mork] .pprikk{color:#0A0F1C}
+@media (prefers-color-scheme: dark){:root:not([data-tema=lys]) .pprikk,:root:not([data-tema=lys]) .klag b,:root:not([data-tema=lys]) .klegfarge,:root:not([data-tema=lys]) .fargevalg{background:var(--pm)}:root:not([data-tema=lys]) .pprikk{color:#0A0F1C}}
 .lock{background:var(--grey-2);color:var(--muted)}
 .banner{background:var(--warn-2);color:var(--warn)}
 .banner.info{background:var(--brand-2);color:var(--brand-ink)}
@@ -426,7 +461,7 @@ button.rad:hover,tr.item:hover td{background:var(--hover)}
 .ikon-ok{color:var(--ok)} .ikon-varsel{color:var(--warn)}
 .gjlinje{background:var(--warn-2)}
 .fakt .okt{background:var(--grey-2)}
-.kd{border:1px solid transparent}
+.kd{border:1px solid transparent;position:relative}
 .kd.vakt{background:var(--warn-2)}
 .kd.idag span{background:var(--brand);color:var(--on-brand);font-weight:800;border-radius:50%;width:32px;height:32px;display:flex;align-items:center;justify-content:center;flex:none}
 .kd.idag.ut span{opacity:1}
@@ -783,7 +818,7 @@ function kopierTekst(t){ try{ navigator.clipboard.writeText(t).then(()=>toast('K
 function lastNedBlob(blob, navn){ const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=navn; document.body.appendChild(a); a.click(); setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},800); }
 
 // ================= Tilstand =================
-let S = {kunder:[], oppdrag:[], maler:[], varer:[], medisiner:[], vakter:[]};
+let S = {kunder:[], oppdrag:[], maler:[], varer:[], medisiner:[], vakter:[], kolleger:[]};
 let UI = {role:'mia', view:'idag', listTab:'apne', current:null, kunde:null, mal:null,
   fane:'info', fra:null, retur:null, dyrApen:null, prisApen:null, nb:null, fd:null, kundeFra:null, kq:'', faktKunde:null, medFakturert:false,
   sok:{q:'',fra:'',til:'',individ:'',status:'',vare:'',dhp:false},
@@ -817,12 +852,16 @@ const flyttRetning = o => { if(!o.opprinnelig) return ''; const ny=o.dato+' '+(o
 const pill = o => { if(pabegynt(o)) return '<span class="pill s-pabegynt">Påbegynt</span>'; const k=statusKey(o); let t=STATUS[k]; if(o.status==='flyttet') t=flyttRetning(o)||'Flyttet'; if(o.status==='avlyst' && !o.fakturert && o.fakturer) t+=' · faktureres'; return `<span class="pill s-${k==='flyttet'?'utsatt':k}">${t}</span>`; };
 const harMed = o => alleMedLinjer(o).length>0;
 const dhpPill = o => (isMia() && !apen(o) && harMed(o)) ? (o.dhpTs ? `<span class="merke ok" title="Rapportert til Dyrehelseportalen ${fmtTs(o.dhpTs)}">Rapportert</span>` : `<span class="merke varsel">Ikke rapportert</span>`) : '';
-const fakturerbar = o => !o.fakturert && (o.status==='fullfort' || (o.status==='avlyst' && o.fakturer));
+// Semin for Geno faktureres ikke kunden. Et seminoppdrag uten tjenester og medisiner går derfor ikke til fakturering.
+const SEMIN_FELT = [['ins','Inseminasjoner'],['bom','Bomturer'],['dk','Drektighets\u00ADkontroller'],['km','Kjøring, km']];
+const seminAntall = o => o && o.semin ? (+o.semin.ins||0)+(+o.semin.bom||0)+(+o.semin.dk||0) : 0;
+const kunGeno = o => !!o.semin && !(o.linjer||[]).length && !(medSum(o)>0);
+const fakturerbar = o => !o.fakturert && !kunGeno(o) && (o.status==='fullfort' || (o.status==='avlyst' && o.fakturer));
 const apen = o => o.status==='bestilt' || o.status==='utsatt' || o.status==='flyttet';
 // Påbegynt: åpent besøk der noe allerede er registrert. Alt lagres fortløpende, så besøket kan fullføres senere.
 // Et dyr som bare har øremerke fra bestillingen, er ikke behandlet ennå
 const tomtDyr = d => !!d.fraBestilling && !(d.diagnose||'').trim() && !(d.behandling||'').trim() && !(d.notat||'').trim() && !(d.medisiner||[]).length && !d.resultat;
-const pabegynt = o => apen(o) && !o.fakturert && ((o.dyr||[]).some(d=>!tomtDyr(d)) || (o.flokk||[]).length>0 || (o.linjer||[]).length>0);
+const pabegynt = o => apen(o) && !o.fakturert && ((o.dyr||[]).some(d=>!tomtDyr(d)) || (o.flokk||[]).length>0 || (o.linjer||[]).length>0 || seminAntall(o)>0 || !!(o.semin&&+o.semin.km));
 // Eldre format hadde «medisiner til flokk» i en egen liste. Gjøres om til grupper uten øremerker.
 function migrerFlokk(o){
   if(!o || !(o.flokk||[]).length) return o;
@@ -834,15 +873,42 @@ function migrerFlokk(o){
 }
 const oNr = o => o.nr ? 'Oppdrag '+o.nr : 'Nytt oppdrag';
 // Vakt
-const aktiveVakter = () => S.vakter.filter(v=>!v.deleted);
+// Egne vakter: uten kollega og av typen vakt. Bare de styrer vakt på oppdrag og vaktgodtgjørelsen.
+const egenVakt = w => !w.kollegaId && (w.type||'vakt')==='vakt';
+const aktiveVakter = () => S.vakter.filter(v=>!v.deleted && egenVakt(v));
+const alleVakter = () => S.vakter.filter(v=>!v.deleted);
+// ---- Vaktlaget ----
+// Farge per kollega, med en lys og en mørk variant så kontrasten holder i begge utseender. Navnet står alltid ved siden av.
+const FARGER = {oransje:['#C2410C','#FDBA74'], gronn:['#15803D','#86EFAC'], lilla:['#7E22CE','#D8B4FE'], turkis:['#0E7490','#67E8F9'],
+  rod:['#B91C1C','#FCA5A5'], rosa:['#BE185D','#F9A8D4'], oliven:['#4D7C0F','#BEF264'], brun:['#92400E','#FCD34D']};
+const FARGE_NAVN = {oransje:'Oransje', gronn:'Grønn', lilla:'Lilla', turkis:'Turkis', rod:'Rød', rosa:'Rosa', oliven:'Oliven', brun:'Brun'};
+const aktiveKolleger = () => S.kolleger.filter(c=>!c.deleted).sort((a,b)=>a.navn.localeCompare(b.navn,'nb'));
+const kollega = id => S.kolleger.find(c=>c.id===id);
+const forbokstaver = n => String(n||'').trim().split(/\s+/).filter(Boolean).map(w=>w[0]).slice(0,2).join('').toUpperCase();
+const minNavn = () => (ME.medlem && ME.medlem.navn) || 'Meg';
+const vaktPerson = v => v.kollegaId ? (kollega(v.kollegaId) || {navn:'Tidligere kollega', farge:''}) : {navn:minNavn(), farge:'', meg:true};
+const fargeStil = p => { const f=p.meg ? null : FARGER[p.farge] || FARGER.turkis; return f ? `--pl:${f[0]};--pm:${f[1]}` : '--pl:var(--brand);--pm:var(--brand)'; };
+const personPrikk = p => `<span class="pprikk" style="${fargeStil(p)}" aria-hidden="true">${esc(forbokstaver(p.navn))}</span>`;
+const vaktlagPa = () => DB.v6!==false && isMia();
+// Når neste egne vakt starter, hvis det er i dag eller i morgen
+function nesteVaktTekst(){
+  const n=Date.now(), x=aktiveVakter().filter(v=>new Date(v.fra).getTime()>n).sort((a,b)=>a.fra.localeCompare(b.fra))[0]; if(!x) return '';
+  const d=iso(new Date(x.fra)); return d===TODAY ? ' · Vakt fra kl. '+fmtKl(x.fra) : d===addDays(1) ? ' · Vakt i morgen fra kl. '+fmtKl(x.fra) : '';
+}
+// Hvem i vaktlaget som har vakt akkurat nå, når det ikke er deg
+function lagVaktNa(){ const t=Date.now(); return alleVakter().find(v=>v.kollegaId && (v.type||'vakt')==='vakt' && new Date(v.fra).getTime()<=t && t<new Date(v.til).getTime()); }
 // Vakt regnes ut fra når besøket faktisk startet. Før det: fast klokkeslett, ellers kl. 12.
 const oppdragTid = o => o.startTs ? new Date(o.startTs) : new Date(o.dato+'T'+(o.tid||'12:00'));
 // ---- Planen for dagen: når på dagen, haster, rekkefølge og ring før ----
 // Veterinæren vet sjelden klokkeslettet når bonden ringer. Hun vet om det haster, om bonden vil ha besøk tidlig eller sent,
 // og etter hvert hvilken rekkefølge hun kjører i. Lagres kryptert sammen med journalen.
-const NAAR = {passer:'Når det passer', tidlig:'Tidlig', sent:'Sent', fast:'Fast tid'};
+const NAAR = {passer:'Når det passer', tidlig:'Tidlig', sent:'Sent', fast:'Klokkeslett'};
+// Ring før: 15 min, 30 min eller 1 time
+const RING_VALG = [15,30,60];
+const ringKort = n => n>=60 ? (n===60?'1 time':Math.round(n/60)+' timer') : n+' min';
+const ringLang = n => n>=60 ? (n===60?'én time':Math.round(n/60)+' timer') : n+' minutter';
 const naarAv = o => o.tid ? 'fast' : (o.naar && o.naar!=='fast' ? o.naar : 'passer');
-const PLAN_FELT = ['naar','haster','rekke','ringFor','ringtTs','startTs'];
+const PLAN_FELT = ['naar','haster','rekke','ringFor','ringtTs','startTs','semin'];
 const planAv = o => { const p={}; PLAN_FELT.forEach(f=>{ if(o[f]!==undefined && o[f]!==null && o[f]!==false && o[f]!=='') p[f]=o[f]; }); return p; };
 const planFra = p => { const o={}; if(p && typeof p==='object') PLAN_FELT.forEach(f=>{ if(p[f]!==undefined) o[f]=p[f]; }); return o; };
 const tidVis = o => o.tid ? ' kl. '+o.tid : (tidTekst(o) ? ' · '+tidTekst(o) : '');
@@ -913,6 +979,16 @@ function seedVakter(){
   const at = (days,h) => { const d=new Date(); d.setDate(d.getDate()+days); d.setHours(h,0,0,0); return d.toISOString(); };
   return [{id:uid(),fra:at(-4,12),til:at(-3,8),serie:null,deleted:false},{id:uid(),fra:at(3,16),til:at(5,8),serie:null,deleted:false}];
 }
+// Oppdiktede kolleger i vaktlaget for testpraksisen
+const seedKolleger = () => [
+  {id:uid(), navn:'Kari Lien', tlf:'900 00 101', epost:'', sted:'Lien dyreklinikk', farge:'oransje', deleted:false},
+  {id:uid(), navn:'Ola Bakken', tlf:'900 00 102', epost:'', sted:'Bakken veterinærtjeneste', farge:'gronn', deleted:false},
+  {id:uid(), navn:'Siri Moe', tlf:'900 00 103', epost:'', sted:'', farge:'lilla', deleted:false}];
+function seedLagVakter(k){
+  const at = (days,h) => { const d=new Date(); d.setDate(d.getDate()+days); d.setHours(h,0,0,0); return d.toISOString(); };
+  const v = (i,fra,fh,til,th,type) => ({id:uid(), fra:at(fra,fh), til:at(til,th), serie:null, deleted:false, kollegaId:k[i].id, type:type||'vakt'});
+  return [v(0,-1,16,0,8), v(1,0,16,1,8), v(2,1,16,3,8), v(0,6,16,7,8), v(1,0,8,0,16,'jobber'), v(2,0,8,0,16,'jobber')];
+}
 const seedVarer = () => SEED.varer.map(v=>Object.assign({},v));
 const seedMedisiner = () => SEED.med.map(m=>({id:uid(),navn:m.navn,pris:m.pris,enhet:'',aktiv:true}));
 function seedMaler(){
@@ -941,6 +1017,8 @@ const IK = {
   ok:'<svg class="ikon-ok" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true" style="flex:none"><path d="M5 12l5 5 9-10"/></svg>',
   varsel:'<svg class="ikon-varsel" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true" style="flex:none"><path d="M12 4l9 16H3z"/><path d="M12 10v4M12 17v.5"/></svg>',
   slumre:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg>',
+  sms:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/><path d="M8 10h8M8 13h5"/></svg>',
+  blyant:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg>',
   opp:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg>',
   ned:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M6 13l6 6 6-6"/></svg>',
   pluss:'<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2.4" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>'
@@ -987,7 +1065,7 @@ function aktivFane(){
   if(v==='eksport') return isMia() ? 'meny' : 'eksport';
   if(v==='lonn') return isMia() ? 'meny' : 'lonn';
   if(v==='kalender') return isMia() ? 'kalender' : 'meny';
-  if(['dhp','maler','mal','varer','medisiner','kopi','avtale','hjelp','om','innstillinger'].includes(v)) return 'meny';
+  if(['dhp','maler','mal','varer','medisiner','kopi','avtale','hjelp','melding','om','innstillinger','vaktlag'].includes(v)) return 'meny';
   return v;
 }
 // Rollen vises i Mer. Testbrukere bytter visning der.
@@ -996,11 +1074,11 @@ function renderFrame(){
   const a=aktivFane();
   document.getElementById('tabs').innerHTML = faner().map(([k,t])=> k==='ny'
     ? (kanSkrive() ? `<button class="tabny" onclick="nyBestilling()" aria-label="Ny bestilling" title="Ny bestilling"><span>${IK.pluss}</span></button>` : '')
-    : `<button class="${a===k?'on':''}" onclick="go('${k}')"${a===k?' aria-current="page"':''}>${ICON[k]}<span>${t}</span></button>`).join('');
+    : `<button class="${a===k?'on':''}" onclick="go('${k}')"${a===k?' aria-current="page"':''}${k==='meny'&&MSG.uleste?` aria-label="Mer, ${MSG.uleste} ${MSG.uleste===1?'nytt svar':'nye svar'}"`:''}>${ICON[k]}<span>${t}</span>${k==='meny'&&MSG.uleste?'<i class="tabprikk" aria-hidden="true"></i>':''}</button>`).join('');
 }
 function setRole(r){ lagreNa(); UI.role=r; UI.view = r==='mia' ? 'idag' : 'eksport'; UI.current=null; UI.retur=null; render(); toast(r==='mia'?'Visning: veterinær':'Visning: fakturering (bare i test)'); }
 function go(v, fra){ lagreNa(); UI.view=v; UI.current=null; UI.dyrApen=null; UI.retur=fra||null; OVERGANG='inn-fade'; render(); window.scrollTo(0,0); }
-const FRA_NAVN = {idag:'I dag', kunde:'Kunden', kunder:'Kunder', kalender:'Kalender', sok:'Søk', eksport:'Fakturering', lonn:'Lønnsberegning', dhp:'Rapport', meny:'Mer', innstillinger:'Innstillinger', hjelp:'Hjelp', om:'Om', maler:'Maler', kopi:'Sikkerhetskopi', avtale:'Avtale'};
+const FRA_NAVN = {idag:'I dag', kunde:'Kunden', kunder:'Kunder', kalender:'Kalender', sok:'Søk', eksport:'Fakturering', lonn:'Lønnsberegning', dhp:'Rapport', meny:'Mer', innstillinger:'Innstillinger', hjelp:'Hjelp', om:'Om', maler:'Maler', kopi:'Sikkerhetskopi', avtale:'Avtale', vaktlag:'Vaktlag', melding:'Melding'};
 const fraNavn = v => v==='oppdrag' ? (isMia()?'Alle oppdrag':'Oppdrag') : (FRA_NAVN[v]||'Tilbake');
 const tilbakeKnapp = std => { const v=UI.retur||std; return `<div class="noprint tilbake"><button class="linkbtn" onclick="go('${v}')">← ${fraNavn(v)}</button></div>`; };
 const VIEWS = {};
@@ -1113,6 +1191,7 @@ function settGjModus(m){ settBruker(b=>{ b.gjoremal=Object.assign(gjInn(),{modus
 function settGjTid(f,v){ if(!/^\d\d:\d\d$/.test(v||'')) return; settBruker(b=>{ const g=gjInn(); g[f]=v; b.gjoremal=g; }); }
 // Praksisens valg for besøket (standard: på)
 const innP = (k, std) => (INN.p[k]===undefined ? std : INN.p[k]);
+function settSats(obj, felt, v){ const n=tallFra(v); settPraksis(p=>{ const o=Object.assign({}, p[obj]||{}); if(n==null) delete o[felt]; else o[felt]=Math.max(0,n); p[obj]=o; }); toast('Lagret for hele praksisen'); }
 function settPraksisVerdi(k, v){ settPraksis(p=>{ p[k]=v; }); render(); toast('Lagret for hele praksisen'); }
 // Skjermen holdes på under besøk: valget gjelder denne enheten
 const skjermPaInn = () => { try{ return localStorage.getItem('vet-skjerm')!=='av'; }catch(e){ return true; } };
@@ -1153,14 +1232,14 @@ const kartLenke = k => ER_ANDROID
 const maRinge = o => !!(o && o.ringFor && apen(o) && !ringtIdag(o) && !pabegynt(o) && kanSkrive());
 const kartA = (k, kl, inn, onclick) => `<a class="${kl}" href="${kartLenke(k)}"${ER_ANDROID?'':' target="_blank" rel="noopener"'}${onclick?` onclick="${onclick}"`:''}>${inn}</a>`;
 const kontaktKnapper = (k, o) => { const r=maRinge(o) && k.tlf;
-  return (k.tlf ? `<a class="btn grow${r?' ringfor':''}" href="${telLenke(k.tlf)}"${r?` onclick="ringt('${o.id}')" aria-label="Ring. ${esc(k.navn)} vil ha en telefon ${o.ringFor} minutter før du kommer."`:''}>${IK.tlf}Ring</a>` : `<button class="btn grow" disabled>${IK.tlf}Ring</button>`) +
+  return (k.tlf ? `<a class="btn grow${r?' ringfor':''}" href="${telLenke(k.tlf)}"${r?` onclick="ringt('${o.id}')" aria-label="Ring. ${esc(k.navn)} vil ha en telefon ${ringLang(o.ringFor)} før du kommer."`:''}>${IK.tlf}Ring</a>` : `<button class="btn grow" disabled>${IK.tlf}Ring</button>`) +
   (adresseTekst(k) ? (r ? `<button class="btn grow" onclick="ringForstVarsel('${o.id}')">${IK.nav}Naviger</button>` : kartA(k, 'btn grow', IK.nav+'Naviger')) : `<button class="btn grow" disabled>${IK.nav}Naviger</button>`); };
-const planMerker = o => !apen(o) ? '' : (o.haster?'<span class="merke varsel">Haster</span>':'')
-  + (o.ringFor ? (ringtIdag(o) ? `<span class="merke ok">Ringt kl. ${fmtKl(o.ringtTs)}</span>` : `<span class="merke ring">Ring ${o.ringFor} min før</span>`) : '');
+const planMerker = o => !apen(o) ? '' : (o.semin?'<span class="merke">Semin</span>':'') + (o.haster?'<span class="merke varsel">Haster</span>':'')
+  + (o.ringFor ? (ringtIdag(o) ? `<span class="merke ok">Ringt kl. ${fmtKl(o.ringtTs)}</span>` : `<span class="merke ring">Ring ${ringKort(o.ringFor)} før</span>`) : '');
 function ringt(id){ const o=S.oppdrag.find(x=>x.id===id); if(!o) return; o.ringtTs=nowTs(); save(); setTimeout(()=>{ closeModal(); render(); }, 400); }
 function ringForstVarsel(id){
   const o=S.oppdrag.find(x=>x.id===id), k=kunde(o.kundenr);
-  modal(`<h2>Ring før du kjører</h2><p>${esc(k.navn)} vil ha en telefon ${o.ringFor} minutter før du kommer.</p>
+  modal(`<h2>Ring før du kjører</h2><p>${esc(k.navn)} vil ha en telefon ${ringLang(o.ringFor)} før du kommer.</p>
     <div style="display:flex;flex-direction:column;gap:8px;margin-top:12px"><a class="btn primary stor" href="${telLenke(k.tlf)}" onclick="ringt('${o.id}')">${IK.tlf}Ring ${esc(k.kontakt||k.navn)}</a>
     ${kartA(k, 'btn', IK.nav+'Naviger uten å ringe', 'closeModal()')}
     <button class="btn ghost" onclick="ringt('${o.id}')">Jeg har ringt</button></div>`);
@@ -1268,7 +1347,8 @@ function sjekk(o){
   const grUten=dyr.filter(d=>d.gruppe && !(+d.antall>0)).length; if(grUten) ut.push({t:`${grUten===1?'En gruppe':grUten+' grupper'} mangler antall dyr`, fane:'behandling'});
   const tomme=dyr.filter(d=>/__/.test((d.diagnose||'')+(d.behandling||''))).length; if(tomme) ut.push({t:`Tomme felt (__) fra malen i ${tomme} ${fl(tomme)}`, fane:'behandling'});
   const linjer=o.linjer||[];
-  if(!linjer.length) ut.push({t:'Ingen tjenester eller varer er lagt inn', fane:'avslutt'});
+  if(o.semin){ if(!seminAntall(o)) ut.push({t:'Ingen inseminasjoner, bomturer eller drektighetskontroller er registrert', fane:'behandling'}); }
+  else if(!linjer.length) ut.push({t:'Ingen tjenester eller varer er lagt inn', fane:'avslutt'});
   linjer.filter(l=>!(+l.antall>0)).forEach(l=>ut.push({t:`${l.navn}: antall mangler`, fane:'avslutt'}));
   linjer.filter(l=>+l.antall>0 && !(+l.pris>0)).forEach(l=>ut.push({t:`${l.navn} har ingen pris`, fane:'avslutt'}));
   if(kjFeil(o)) ut.push({t: paVakt(o) ? 'Besøket er på vakt, men har vanlig kjøring' : 'Besøket er ikke på vakt, men har kjøring vakt', fane:'avslutt'});
@@ -1318,7 +1398,8 @@ VIEWS.idag = () => {
   const idag=dagSortert(open.filter(o=>o.dato===TODAY)), imorgen=dagSortert(open.filter(o=>o.dato===addDays(1)));
   const neste=idag.find(pabegynt) || idag[0], resten=idag.filter(o=>o!==neste);
   const g=gjVises() ? gjoremal().filter(x=>!slumret(x.k)) : [], v=vaktNa(), ferdige=S.oppdrag.filter(o=>o.dato===TODAY && !apen(o)).length;
-  let h=`<h1 style="margin-bottom:0">I dag</h1><div class="small muted" style="margin-bottom:12px">${esc(stor(fmtDag(TODAY)))} · ${v?'På vakt til '+esc(fmtKort(iso(new Date(v.til))))+' kl. '+fmtKl(v.til):'Ikke på vakt'}</div>`;
+  const lv = !v && vaktlagPa() ? lagVaktNa() : null, lk = lv ? kollega(lv.kollegaId) : null;
+  let h=`<h1 style="margin-bottom:0">I dag</h1><div class="small muted" style="margin-bottom:12px">${esc(stor(fmtDag(TODAY)))} · ${v?'På vakt til '+esc(fmtKort(iso(new Date(v.til))))+' kl. '+fmtKl(v.til):'Ikke på vakt'+nesteVaktTekst()}${lk?` · Vakt nå: ${lk.tlf?`<a class="vaktna" href="${telLenke(lk.tlf)}" aria-label="Vakt nå: ${esc(lk.navn)}. Ring">${esc(lk.navn)}</a>`:esc(lk.navn)}`:''}</div>`;
   if(g.length){ const lukket=!!INN.b.gjSammen;
     h+=`<section class="card gj list0"><button class="gjhode" onclick="gjSammen()" aria-expanded="${!lukket}"><h2 class="lbl" style="color:var(--ink);font-size:16px;margin:0">Gjøremål</h2><span class="tall" aria-label="${g.length} gjøremål">${g.length}</span><span class="grow"></span><span class="gjvis">${lukket?'Vis':'Skjul'}</span>${IK.pil}</button>
       ${lukket?'':g.map(x=>`<div class="gjrad"><button class="rad" onclick="${x.gjor}"><span class="grow"><strong class="blk">${esc(x.tittel)}</strong><span class="sub${x.varsel?' varsel':''}">${esc(x.under)}</span></span>${IK.pil}</button><button class="slumre" onclick="slumre(${js(x.k)})" aria-label="Slumre til i morgen: ${esc(x.tittel)}" title="Slumre til i morgen">${IK.slumre}<span>I morgen</span></button></div>`).join('')}</section>`; }
@@ -1368,7 +1449,7 @@ function dagensRute(idag){
   const n=st.length, enLenke=n<=RUTE_PER_LENKE, ring=st.filter(x=>maRinge(x.o));
   return `<div class="dagrute">${enLenke
     ? `<a class="btn" href="${ruteLenke(st)}" target="_blank" rel="noopener">${FAG.rute}Kjør dagens rute · ${n} gårder</a>`
-    : `<button class="btn" onclick="visDagensRute()">${FAG.rute}Kjør dagens rute · ${n} gårder</button>`}${ring.length?`<p class="ts">Ring før du kommer: ${ring.map(x=>esc(x.k.navn)+' ('+x.o.ringFor+' min)').join(', ')}</p>`:''}</div>`;
+    : `<button class="btn" onclick="visDagensRute()">${FAG.rute}Kjør dagens rute · ${n} gårder</button>`}${ring.length?`<p class="ts">Ring før du kommer: ${ring.map(x=>esc(x.k.navn)+' ('+ringKort(x.o.ringFor)+')').join(', ')}</p>`:''}</div>`;
 }
 function visDagensRute(){
   const l=dagSortert(S.oppdrag.filter(o=>apen(o) && o.dato===TODAY)), st=ruteStopp(l), deler=[];
@@ -1380,7 +1461,7 @@ function visDagensRute(){
 function startBesok(id){
   const o=S.oppdrag.find(x=>x.id===id); if(!o) return;
   if(kanSkrive() && apen(o) && !o.fakturert && !o.startTs){ o.startTs=nowTs(); save(); }   // faktisk tid, før kjøring velges
-  if(kanSkrive() && apen(o) && !o.fakturert && !(o.linjer||[]).length && innP('autoTjenester', true)){ standardTjenester(o); save(); }
+  if(kanSkrive() && apen(o) && !o.fakturert && !o.semin && !(o.linjer||[]).length && innP('autoTjenester', true)){ standardTjenester(o); save(); }
   apne(id,'behandling');
 }
 
@@ -1390,7 +1471,7 @@ function oppdragKort(o){
   return `<button class="card item kort${valgtKl(o)}" onclick="apne('${o.id}')"${valgtKl(o)?' aria-current="true"':''}>
     <span class="row between" style="gap:6px"><strong class="grow">${esc(k.navn)}</strong>${dhpPill(o)}${pill(o)}</span>
     <span class="small muted blk">${esc(oNr(o))} · ${fmtDate(o.dato)}${esc(tidVis(o))}${paVakt(o)?' · <span style="color:var(--warn)">vakt</span>':''}</span>
-    ${isMia()&&planMerker(o)?`<span class="planmerker">${planMerker(o)}</span>`:''}
+    ${isMia()&&planMerker(o)?`<span class="planmerker">${planMerker(o)}</span>`:(o.semin&&!apen(o)?'<span class="planmerker"><span class="merke">Semin</span></span>':'')}
     ${isMia()&&o.henvendelse?`<span class="small blk" style="margin-top:4px">${esc(o.henvendelse)}</span>`:''}
     ${!apen(o)&&sum(o)>0?`<span class="small muted blk" style="margin-top:4px">Sum eks. mva: ${kr(sum(o))} kr</span>`:''}
   </button>`;
@@ -1424,7 +1505,7 @@ function sisteKunder(n){
 function nyBestilling(kundenr, dato){
   if(!kanSkrive()) return;
   const d=dato||TODAY;
-  UI.nb={kundenr:kundenr||null, dato:d, tid:'', tekst:'', velgDato: d!==TODAY && d!==addDays(1), dyr:[], prefiks:null, naar:'passer', haster:false, ringFor:0, rort:{}, forvalgFor:null};
+  UI.nb={kundenr:kundenr||null, dato:d, tid:'', tekst:'', velgDato: d!==TODAY && d!==addDays(1), dyr:[], prefiks:null, naar:'passer', haster:false, ringFor:0, rort:{}, forvalgFor:null, semin:false};
   visNyBestilling();
 }
 // Det bonden ønsket sist (tidlig/sent, ring før) foreslås når kunden velges, til Mia endrer det selv
@@ -1443,9 +1524,10 @@ function planFelter(k){
   return `<label class="f">Tid på dagen${s.naarFraKunde&&!s.rort.naar?som:''}</label>
     <div class="row wrapf" style="gap:8px">${Object.entries(NAAR).map(([v,t])=>`<button type="button" class="chip${s.naar===v?' on':''}" aria-pressed="${s.naar===v}" onclick="planSett('${k}','naar','${v}')">${t}</button>`).join('')}</div>
     ${s.naar==='fast'?`<div class="planklokke"><label class="f" for="${k}-t">Klokkeslett</label><input type="time" id="${k}-t" value="${esc(s.tid||'')}" onchange="UI.${k}.tid=this.value"></div>`:''}
-    <div class="planbrytere">${innRad(k+'-haster','Haster','Legges øverst på I dag.', bryter(k+'-haster', s.haster, `UI.${k}.haster=this.checked`))}
-    ${innRad(k+'-ring','Ring før'+(s.ringFraKunde&&!s.rort.ring?som:''),'Bonden vil ha en telefon før du kommer.', bryter(k+'-ring', s.ringFor>0, `planSett('${k}','ringFor',this.checked?15:0)`))}
-    ${s.ringFor>0?`<div class="row wrapf" style="gap:8px;padding:0 0 10px">${[10,15,30,60].map(m=>`<button type="button" class="chip${s.ringFor===m?' on':''}" aria-pressed="${s.ringFor===m}" onclick="planSett('${k}','ringFor',${m})">${m} min før</button>`).join('')}</div>`:''}</div>`;
+    <div class="planvalg"><button type="button" class="chip haster${s.haster?' on':''}" aria-pressed="${!!s.haster}" onclick="planSett('${k}','haster',${!s.haster})">Haster</button>
+      <span class="planskille" aria-hidden="true"></span>
+      <span class="planlbl" id="${k}-ringlbl">Ring før${s.ringFraKunde&&!s.rort.ring?som:''}</span>
+      <span class="row wrapf" style="gap:6px" role="radiogroup" aria-labelledby="${k}-ringlbl">${[0,...RING_VALG].map(m=>`<button type="button" class="chip liten${(+s.ringFor||0)===m?' on':''}" role="radio" aria-checked="${(+s.ringFor||0)===m}" onclick="planSett('${k}','ringFor',${m})">${m?ringKort(m):'Nei'}</button>`).join('')}</span></div>`;
 }
 function planSett(k, f, v){
   const s=UI[k]; if(!s) return; const t=document.getElementById(k+'-t'); if(t) s.tid=t.value;
@@ -1462,18 +1544,20 @@ function visNyBestilling(){
     ${valgt ? `<div class="valgt row between"><span><strong>${esc(valgt.navn)}</strong> <span class="ts">${valgt.nr}${valgt.sted?' · '+esc(valgt.sted):''}</span></span><button class="linkbtn" onclick="UI.nb.kundenr=null;visNyBestilling()">Bytt</button></div>`
     : `${siste.length?`<div class="row wrapf" style="gap:8px;margin-bottom:8px">${siste.map(k=>`<button class="chip" onclick="velgKunde(${k.nr})">${esc(k.navn)}</button>`).join('')}</div>`:''}
        <div class="picker"><input type="search" id="nb-k" placeholder="Søk navn, sted eller kundenummer" oninput="kundePick(this.value)" autocomplete="off"><div id="nb-kl"></div></div>`}
+    <label class="f" id="nb-typel">Type</label>
+    <div class="seg" role="radiogroup" aria-labelledby="nb-typel" style="margin:0">${[[false,'Besøk'],[true,'Semin for Geno']].map(([v,t])=>`<button type="button" role="radio" aria-checked="${!!s.semin===v}" class="${!!s.semin===v?'on':''}" onclick="UI.nb.semin=${v};visNyBestilling()">${t}</button>`).join('')}</div>
     <label class="f">Dag</label>
     <div class="row wrapf" style="gap:8px">${[['I dag',TODAY],['I morgen',addDays(1)]].map(([t,d])=>`<button class="chip${s.dato===d&&!s.velgDato?' on':''}" onclick="UI.nb.dato='${d}';UI.nb.velgDato=false;visNyBestilling()">${t}</button>`).join('')}<button class="chip${s.velgDato?' on':''}" onclick="UI.nb.velgDato=true;visNyBestilling()">Velg dato</button></div>
     ${s.velgDato?`<div class="planklokke"><label class="f" for="nb-d">Dato</label><input type="date" id="nb-d" value="${s.dato}" onchange="UI.nb.dato=this.value||TODAY"></div>`:''}
     ${planFelter('nb')}
-    <label class="f" for="nb-h">Hva gjelder det?</label><textarea id="nb-h" oninput="UI.nb.tekst=this.value" placeholder="F.eks. ku med høy feber, ønsker besøk i dag">${esc(s.tekst)}</textarea>
+    <label class="f" for="nb-h">Hva gjelder det?</label><textarea id="nb-h" oninput="UI.nb.tekst=this.value" placeholder="${s.semin?'F.eks. 2 kyr i brunst':'F.eks. ku med høy feber, ønsker besøk i dag'}">${esc(s.tekst)}</textarea>
     <p class="ts" style="margin:6px 0 0">Tidspunktet for henvendelsen lagres automatisk. Trykk mikrofonen på tastaturet for å snakke inn teksten.</p>
-    <label class="f" for="nb-id">Øremerker (valgfritt)</label>
+    ${s.semin?'':`<label class="f" for="nb-id">Øremerker (valgfritt)</label>
     <div class="nbid"><input type="text" class="nbpref" value="${esc(nbPrefiks())}" oninput="UI.nb.prefiks=this.value" placeholder="NO 12345" aria-label="Gårdsprefiks" autocapitalize="characters" autocomplete="off" spellcheck="false">
       <input type="text" id="nb-id" inputmode="numeric" enterkeyhint="next" placeholder="Nummeret på dyret" autocomplete="off" spellcheck="false" onkeydown="if(event.key==='Enter'){event.preventDefault();nbLeggTilId()}">
       <button class="btn ikon" type="button" onclick="nbLeggTilId()" aria-label="Legg til øremerket">+</button></div>
     <div id="nb-ider">${nbIderHtml()}</div>
-    <p class="ts" style="margin:6px 0 0">Skriv nummeret og trykk Enter for neste dyr. Leser du inn tallene med mikrofonen, blir hvert tall ett dyr. Øremerkene ligger klare på dyrene i besøket.</p>
+    <p class="ts" style="margin:6px 0 0">Skriv nummeret og trykk Enter for neste dyr. Leser du inn tallene med mikrofonen, blir hvert tall ett dyr. Øremerkene ligger klare på dyrene i besøket.</p>`}
     <button class="btn primary stor" style="width:100%;margin-top:12px" onclick="lagreBestilling()">Opprett oppdrag</button>`);
 }
 // Gårdsprefikset fylles inn fra kunden, så Mia bare skriver resten av nummeret mens bonden snakker
@@ -1511,7 +1595,8 @@ function lagreBestilling(){
   const tekst=(s.tekst||'').trim()||'(ingen beskrivelse)', o=nyttOppdrag(s.kundenr, s.dato||TODAY, tid, tekst), ider=s.dyr||[];
   if(s.naar==='tidlig' || s.naar==='sent') o.naar=s.naar;
   if(s.haster) o.haster=true; if(s.ringFor) o.ringFor=s.ringFor;
-  if(ider.length){
+  if(s.semin) o.semin={ins:0, bom:0, dk:0, km:0};
+  if(ider.length && !s.semin){
     const kj=kjenteDyr(s.kundenr)[0], art=artFraTekst(tekst) || (kj&&kj.art) || 'Storfe';
     o.dyr=ider.map(id=>({id:uid(), art, individ:id, diagnose:'', behandling:'', notat:'', medisiner:[], fraBestilling:true}));
     o.journalTs=nowTs();
@@ -1551,7 +1636,7 @@ function faneInfo(o,k,ed){
   const tidl=S.oppdrag.filter(x=>x.kundenr===o.kundenr && x.id!==o.id && !apen(x) && x.dato<=TODAY).sort((a,b)=>b.dato.localeCompare(a.dato)).slice(0,3);
   return `<div class="card"><div class="kv">
       <div>Henvendelse</div><div>${esc(o.henvendelse)}<div class="ts">Mottatt ${fmtTs(o.henvendelseTs)}</div></div>
-      <div>Tidspunkt</div><div>${fmtDate(o.dato)}${o.tid?' kl. '+esc(o.tid):' · '+esc(NAAR[naarAv(o)].toLowerCase())}${o.haster?' · haster':''}${o.ringFor?`<div class="ts">Ring ${o.ringFor} min før${o.ringtTs?' · ringt '+fmtTs(o.ringtTs):''}</div>`:''}${o.startTs?`<div class="ts">Startet ${fmtTs(o.startTs)}</div>`:''}${o.opprinnelig?`<div class="ts">Opprinnelig ${fmtDate(o.opprinnelig.slice(0,10))}${o.opprinnelig.length>10?' kl. '+esc(o.opprinnelig.slice(11)):''} · ${(flyttRetning(o)||'flyttet').toLowerCase()}</div>`:(o.utsattFra?`<div class="ts">Utsatt fra ${fmtDate(o.utsattFra)}</div>`:'')}${ed?`<div><button class="linkbtn" onclick="tidspunktDialog()">Endre</button></div>`:''}</div>
+      <div>Tidspunkt</div><div>${fmtDate(o.dato)}${o.tid?' kl. '+esc(o.tid):' · '+esc(NAAR[naarAv(o)].toLowerCase())}${o.haster?' · haster':''}${o.ringFor?`<div class="ts">Ring ${ringKort(o.ringFor)} før${o.ringtTs?' · ringt '+fmtTs(o.ringtTs):''}</div>`:''}${o.startTs?`<div class="ts">Startet ${fmtTs(o.startTs)}</div>`:''}${o.opprinnelig?`<div class="ts">Opprinnelig ${fmtDate(o.opprinnelig.slice(0,10))}${o.opprinnelig.length>10?' kl. '+esc(o.opprinnelig.slice(11)):''} · ${(flyttRetning(o)||'flyttet').toLowerCase()}</div>`:(o.utsattFra?`<div class="ts">Utsatt fra ${fmtDate(o.utsattFra)}</div>`:'')}${ed?`<div><button class="linkbtn" onclick="tidspunktDialog()">Endre</button></div>`:''}</div>
       <div>På vakt</div><div>${vaktFelt(o, ed)}</div>
       <div>Kunde</div><div><button class="linkbtn" onclick="visKunde(${k.nr})">${esc(k.navn)} (${k.nr})</button>${k.kontakt?'<br>'+esc(k.kontakt):''}</div>
       <div>Adresse</div><div>${esc(adresseTekst(k))||'–'}</div>
@@ -1560,10 +1645,24 @@ function faneInfo(o,k,ed){
     </div></div>
     ${tidl.length?`<h3>Tidligere på gården</h3><div class="card list0">${tidl.map(x=>`<button class="rad" onclick="apne('${x.id}')"><span class="tid">${esc(fmtKort(x.dato))}</span><span class="grow sub" style="color:var(--ink);font-size:14px;margin:0">${esc(oppsummer(x))}</span>${IK.pil}</button>`).join('')}</div>`:''}`;
 }
+function seminKort(o, ed){
+  const s=o.semin, g=genoSatser(), est=genoKr([o]);
+  return `<section class="card seminkort"><div class="row between" style="gap:8px"><h2 style="margin:0;font-size:18px">Semin for Geno</h2>${g.ins?`<span class="small muted" id="sm-anslag">Anslag ${krHel(est)} kr</span>`:''}</div>
+    <p class="ts" style="margin:2px 0 8px">Betales av Geno og faktureres ikke kunden. Registrer inseminasjonene i Dyrehelseportalen som før.</p>
+    ${SEMIN_FELT.map(([f,t])=>`<div class="seminrad"><label class="grow" for="sm-${f}">${t}</label>${ed?`<button class="btn ikon" id="sm-${f}-minus" onclick="seminSteg('${f}',-1)" aria-label="Færre: ${t}" ${(+s[f]||0)>0?'':'disabled'}>−</button>`:''}
+      <input type="number" id="sm-${f}" inputmode="${f==='km'?'decimal':'numeric'}" min="0" step="${f==='km'?'any':'1'}" value="${+s[f]||0}" ${ed?`oninput="seminSett('${f}',this.value)"`:'disabled'} aria-label="${t}">
+      ${ed?`<button class="btn ikon" onclick="seminSteg('${f}',1)" aria-label="Flere: ${t}">+</button>`:''}</div>`).join('')}
+    ${!g.ins && isMia() ? `<p class="ts" style="margin:8px 0 0">Legg inn satsene fra Geno under <button class="linkbtn" style="font-size:inherit" onclick="go('innstillinger')">Mer → Innstillinger</button>, så vises et anslag.</p>`:''}</section>`;
+}
+function seminSett(f, v){ const o=cur(); if(!o||!o.semin) return; o.semin[f]=Math.max(0, f==='km' ? (tallFra(v)||0) : Math.round(tallFra(v)||0)); lagreSnart();
+  const m=document.getElementById('sm-'+f+'-minus'); if(m) m.disabled=!(o.semin[f]>0);
+  const a=document.getElementById('sm-anslag'); if(a) a.textContent='Anslag '+krHel(genoKr([o]))+' kr'; }
+function seminSteg(f, d){ const o=cur(); if(!o||!o.semin) return; o.semin[f]=Math.max(0,(+o.semin[f]||0)+d); save(); render(); }
 function faneBehandling(o,k,ed){
   const dyr=o.dyr||[];
-  let h='';
-  if(!dyr.length) h+=`<div class="empty" style="padding:18px">Ingen dyr er registrert ennå.</div>`;
+  let h=o.semin ? seminKort(o, ed) : '';
+  if(o.semin && !dyr.length) h+=ed?`<p class="small muted" style="margin:14px 2px 0">Gjør du også et sykebesøk hos bonden, legger du inn dyrene her som vanlig.</p>`:'';
+  else if(!dyr.length) h+=`<div class="empty" style="padding:18px">Ingen dyr er registrert ennå.</div>`;
   const tomme=dyr.filter(tomtDyr).length;
   if(ed && tomme) h+=`<div class="banner info" style="margin-top:0">${tomme} ${tomme===1?'øremerke':'øremerker'} fra bestillingen. Trykk «+ Flere dyr» for å gi ${tomme===1?'dyret':'alle'} samme behandling, eller trykk på ett dyr.</div>`;
   dyr.forEach((d,i)=>{ h += !ed ? dyrVis(d) : (UI.dyrApen===d.id ? dyrRediger(o,d,i) : dyrKort(o,d,i)); });
@@ -1661,12 +1760,19 @@ function dyrHistorikk(ind){
 
 // Avslutt
 function faneAvslutt(o,k,ed){
-  if(!ed){
+  const seminInfo = o.semin ? `<div class="banner info" style="margin-top:0">Semin betales av Geno og står ikke her. Legg bare inn tjenester og varer som skal faktureres kunden, for eksempel ved et sykebesøk.</div>` : '';
+  if(!ed) return faneAvsluttLes(o) ;
+  return seminInfo + faneAvsluttRed(o,k);
+}
+function faneAvsluttLes(o){
+  {
     let s='';
     if(o.fakturert) s+=`<div class="lock" style="margin-bottom:12px">Fakturert ${fmtTs(o.fakturertTs)}. Oppdraget er låst for endringer.</div>`;
     else if(!apen(o)) s+=`<div class="card" style="background:var(--brand-2);border-color:transparent"><div class="small">${o.status==='avlyst'?'Avlyst':'Fullført'} ${fmtTs(o.ferdigTs)}. ${fakturerbar(o)?'Klar til fakturering.':'Går ikke til fakturering.'}${harMed(o)?(o.dhpTs?' Rapportert til Dyrehelseportalen '+fmtTs(o.dhpTs)+'.':` <button class="linkbtn" style="font-size:inherit" onclick="apneDhpFor('${o.id}')">Ikke rapportert til Dyrehelseportalen →</button>`):''}</div>${kanSkrive()?`<button class="btn sm" style="margin-top:8px" onclick="gjenapne()">Åpne igjen for endringer</button>`:''}</div>`;
     return s+tjenesterLes(o)+sumKort(o);
   }
+}
+function faneAvsluttRed(o,k){
   let h=`<h3>Tjenester og varer</h3><div class="card list0">`;
   if(!o.linjer.length) h+=`<div style="padding:12px 14px"><div class="small muted">Ingen tjenester er lagt inn.</div><button class="btn sm" style="margin-top:8px" onclick="leggStandard()">Legg til grunnhonorar og ${paVakt(o)?'kjøring vakt':'kjøring'}</button></div>`;
   h+=o.linjer.map((l,i)=>{ const v=S.varer.find(x=>x.nr===l.varenr), enh=((v&&v.enhet)||'').toLowerCase();
@@ -1718,7 +1824,7 @@ function fullforBesok(){
   if(s.length){ modal(`<h2>Fullføre besøket?</h2><p class="small">Dette mangler fortsatt:</p><ul class="small" style="padding-left:18px">${s.map(x=>`<li>${esc(x.t)}</li>`).join('')}</ul><p class="small muted">Du kan fylle ut resten senere. Fullførte oppdrag kan åpnes igjen til de er fakturert.</p><div class="row" style="justify-content:flex-end;gap:8px;margin-top:12px"><button class="btn" onclick="closeModal()">Gå tilbake</button><button class="btn primary" onclick="closeModal();bekreftFullfor()">Fullfør likevel</button></div>`); return; }
   bekreftFullfor();
 }
-function bekreftFullfor(){ const o=cur(); o.status='fullfort'; o.fakturer=true; o.ferdigTs=nowTs(); save(); toast('Fullført og klar til fakturering'); tilbake(); }
+function bekreftFullfor(){ const o=cur(); o.status='fullfort'; o.fakturer=!kunGeno(o); o.ferdigTs=nowTs(); save(); toast(kunGeno(o)?'Fullført. Semin betales av Geno og går ikke til fakturering':'Fullført og klar til fakturering'); tilbake(); }
 function avlysDialog(){
   modal(`<h2>Avlyse besøket?</h2><p class="small muted">Oppdraget ble ikke utført.</p>
     <label class="check" style="margin:8px 0"><input type="checkbox" id="avl-fak"> Send likevel til fakturering, for eksempel kjøring eller tid brukt</label>
@@ -1949,53 +2055,80 @@ VIEWS.kalender = () => {
   const [y,m]=UI.kal.ym.split('-').map(Number);
   const first=new Date(y,m-1,1), start=new Date(first); start.setDate(1-((first.getDay()+6)%7));
   const perDag={}; S.oppdrag.forEach(o=>{ (perDag[o.dato]=perDag[o.dato]||[]).push(o); });
-  const vaktDag = ds => { const a=new Date(ds+'T00:00').getTime(), b=a+864e5; return aktiveVakter().some(v=>new Date(v.fra).getTime()<b && new Date(v.til).getTime()>a); };
+  // Meg: egne vakter. Vaktlaget: alle i laget, hver med sin farge.
+  const harLag = vaktlagPa() && (aktiveKolleger().length>0 || alleVakter().some(v=>v.kollegaId));
+  const lag = harLag && kalVis()==='lag';
+  const iDag = (v,ds) => { const a=new Date(ds+'T00:00').getTime(), b=a+864e5; return new Date(v.fra).getTime()<b && new Date(v.til).getTime()>a; };
+  const dagVakter = (ds,type) => alleVakter().filter(v=>(v.type||'vakt')===type && (lag || !v.kollegaId) && iDag(v,ds)).sort((p,q)=>p.fra.localeCompare(q.fra));
+  const vaktDag = ds => aktiveVakter().some(v=>iDag(v,ds));
+  const personer = ds => { const sett=new Map(); dagVakter(ds,'vakt').forEach(v=>{ const k=v.kollegaId||'meg'; if(!sett.has(k)) sett.set(k, vaktPerson(v)); }); return [...sett.values()]; };
   let cells='';
   for(let i=0;i<42;i++){
     const d=new Date(start); d.setDate(start.getDate()+i); const ds=iso(d), inM=d.getMonth()===m-1, n=(perDag[ds]||[]).length;
     if(i===35 && !inM) break;
-    cells+=`<button class="kd${inM?'':' ut'}${ds===TODAY?' idag':''}${ds===UI.kal.dag?' valgt':''}${vaktDag(ds)?' vakt':''}" onclick="UI.kal.dag='${ds}';render()"${ds===TODAY?' aria-current="date" aria-label="I dag, '+esc(fmtDag(ds))+'"':''}>
-      <span>${d.getDate()}</span>${n?`<i>${n}</i>`:''}</button>`;
+    const pr = lag ? personer(ds) : [];
+    const etikett = lag ? `${ds===TODAY?'I dag, ':''}${fmtDag(ds)}. ${pr.length?'Vakt: '+pr.map(p=>p.navn).join(', '):'Ingen vakt'}${n?'. '+n+' oppdrag':''}` : (ds===TODAY ? 'I dag, '+fmtDag(ds) : '');
+    cells+=`<button class="kd${inM?'':' ut'}${ds===TODAY?' idag':''}${ds===UI.kal.dag?' valgt':''}${!lag&&vaktDag(ds)?' vakt':''}" onclick="UI.kal.dag='${ds}';render()"${ds===TODAY?' aria-current="date"':''}${etikett?` aria-label="${esc(etikett)}"`:''}>
+      <span>${d.getDate()}</span>${n?`<i>${n}</i>`:''}${pr.length?`<em class="klag" aria-hidden="true">${pr.slice(0,3).map(p=>`<b style="${fargeStil(p)}"></b>`).join('')}</em>`:''}</button>`;
   }
   const dag=UI.kal.dag, os=dagSortert(perDag[dag]||[]);
-  const a=new Date(dag+'T00:00').getTime(), b=a+864e5;
-  const vs=aktiveVakter().filter(v=>new Date(v.fra).getTime()<b && new Date(v.til).getTime()>a).sort((p,q)=>p.fra.localeCompare(q.fra));
-  return `${UI.retur?tilbakeKnapp('meny'):''}<h1${UI.retur?' style="margin-top:2px"':''}>Kalender</h1>
+  const vs=dagVakter(dag,'vakt'), js_=dagVakter(dag,'jobber'), red=isMia()&&kanSkrive();
+  const vaktKort = v => { const p=vaktPerson(v), k=v.kollegaId?kollega(v.kollegaId):null;
+    return `<div class="card vaktkort"><div class="row" style="gap:10px;align-items:center">${lag?personPrikk(p):''}<span class="grow">${lag?`<strong class="blk">${esc(p.navn)}${p.meg?' (deg)':''}</strong>`:''}<span${lag?' class="sub"':''}>${fmtDateKort(iso(new Date(v.fra)))} kl. ${fmtKl(v.fra)} – ${fmtDateKort(iso(new Date(v.til)))} kl. ${fmtKl(v.til)}</span>${v.serie?'<span class="ts blk">Del av en gjentakende serie</span>':''}</span>
+      ${k&&k.tlf&&!k.deleted?`<a class="btn ikon" href="${telLenke(k.tlf)}" aria-label="Ring ${esc(k.navn)}">${IK.tlf}</a>`:''}
+      ${red?`<button class="btn ghost sm warn" onclick="slettVaktDialog('${v.id}')">Slett</button>`:''}</div></div>`; };
+  const tom = t => `<div class="small muted" style="margin:0 2px 8px">${t}</div>`;
+  return `${UI.retur?tilbakeKnapp('meny'):''}<div class="row between" style="gap:10px;flex-wrap:wrap;align-items:center"><h1${UI.retur?' style="margin-top:2px"':''}>Kalender</h1>
+    ${harLag?`<div class="seg kalvalg" role="radiogroup" aria-label="Vis i kalenderen">${[['meg','Meg'],['lag','Vaktlaget']].map(([k,t])=>`<button role="radio" aria-checked="${kalVis()===k}" class="${kalVis()===k?'on':''}" onclick="settKalVis('${k}')">${t}</button>`).join('')}</div>`:''}</div>
   <div class="kalvis"><div class="kal-venstre"><div class="card" style="padding:10px">
     <div class="kalnav"><button class="btn ghost ikon" onclick="kalMnd(-1)" aria-label="Forrige måned">‹</button><strong>${MND[m-1][0].toUpperCase()+MND[m-1].slice(1)} ${y}</strong><button class="btn ghost ikon" onclick="kalMnd(1)" aria-label="Neste måned">›</button></div>
     <div class="kgrid">${['ma','ti','on','to','fr','lø','sø'].map(x=>`<div class="kh">${x}</div>`).join('')}${cells}</div>
-    <div class="row wrapf small muted" style="gap:14px;margin-top:8px"><span><span class="kleg vakt"></span> Vakt</span><span><span class="kleg n">2</span> Antall oppdrag</span>
+    <div class="row wrapf small muted" style="gap:14px;margin-top:8px">${lag?[{navn:minNavn(),meg:true}].concat(aktiveKolleger()).map(p=>`<span class="row" style="gap:5px;align-items:center"><b class="klegfarge" style="${fargeStil(p)}"></b>${esc(p.meg?'Du':p.navn.split(' ')[0])}</span>`).join(''):'<span><span class="kleg vakt"></span> Vakt</span>'}<span><span class="kleg n">2</span> Antall oppdrag</span>
       <button class="linkbtn" style="margin-left:auto" onclick="UI.kal.ym=TODAY.slice(0,7);UI.kal.dag=TODAY;render()">I dag</button></div>
   </div></div><div class="kal-hoyre">
   <div class="row between dagtittel" style="margin:16px 0 6px"><h2 style="margin:0">${dag===TODAY?'I dag, '+esc(fmtDag(dag)):esc(stor(fmtDag(dag)))}</h2></div>
   <h3>Vakt</h3>
-  ${vs.length?vs.map(v=>`<div class="card"><div class="row between"><span>${fmtDateKort(iso(new Date(v.fra)))} kl. ${fmtKl(v.fra)} – ${fmtDateKort(iso(new Date(v.til)))} kl. ${fmtKl(v.til)}</span>
-    ${isMia()&&kanSkrive()?`<button class="btn ghost sm warn" onclick="slettVaktDialog('${v.id}')">Slett</button>`:''}</div>${v.serie?'<div class="ts">Del av en gjentakende vakt</div>':''}</div>`).join(''):'<div class="small muted" style="margin:0 2px 8px">Ingen vakt registrert denne dagen.</div>'}
-  ${isMia()&&kanSkrive()?`<button class="btn sm" onclick="nyVaktDialog('${dag}')">+ Ny vakt</button>`:''}
+  ${vs.length?vs.map(vaktKort).join(''):tom(lag?'Ingen i vaktlaget har vakt denne dagen.':'Ingen vakt registrert denne dagen.')}
+  ${js_.length?`<h3>Jobber</h3>${js_.map(vaktKort).join('')}`:''}
+  ${red?`<button class="btn sm" onclick="nyVaktDialog('${dag}')">${vaktlagPa()&&DB.v6===true?'+ Legg inn i vaktplanen':'+ Ny vakt'}</button>`:''}
   <h3>Oppdrag</h3>
   ${os.map(oppdragKort).join('')||'<div class="small muted" style="margin:0 2px 8px">Ingen oppdrag denne dagen.</div>'}
   ${isMia()&&kanSkrive()?`<button class="btn sm" onclick="nyBestilling(null,'${dag}')">+ Ny bestilling denne dagen</button>`:''}
   </div></div><div style="height:40px"></div>`;
 };
+// Valget mellom Meg og Vaktlaget huskes på enheten
+const kalVis = () => { try{ return localStorage.getItem('vet-kalvis')==='lag' ? 'lag' : 'meg'; }catch(e){ return 'meg'; } };
+function settKalVis(v){ try{ localStorage.setItem('vet-kalvis', v); }catch(e){} render(); }
 function kalMnd(n){ const [y,m]=UI.kal.ym.split('-').map(Number); const d=new Date(y,m-1+n,1); UI.kal.ym=d.getFullYear()+'-'+pad(d.getMonth()+1); render(); }
-function nyVaktDialog(dag){
-  modal(`<h2>Ny vakt</h2>
+function nyVaktDialog(dag, hvem){
+  const lag=vaktlagPa() && DB.v6===true, ks=aktiveKolleger();
+  modal(`<h2>${lag?'Legg inn i vaktplanen':'Ny vakt'}</h2>
+    ${lag?`<div class="grid2"><div><label class="f" for="nv-h">Hvem</label><select id="nv-h"><option value="">${esc(minNavn())} (deg)</option>${ks.map(k=>`<option value="${k.id}"${hvem===k.id?' selected':''}>${esc(k.navn)}</option>`).join('')}</select></div>
+      <div><label class="f" id="nv-tl">Type</label><div class="seg" role="radiogroup" aria-labelledby="nv-tl" style="margin:0">${[['vakt','Vakt'],['jobber','Jobber']].map(([k,t],i)=>`<button type="button" role="radio" aria-checked="${!i}" class="${i?'':'on'}" data-type="${k}" onclick="vaktType('${k}','${dag}')">${t}</button>`).join('')}</div></div></div>`:''}
     <div class="grid2"><div><label class="f">Fra dato</label><input type="date" id="nv-fd" value="${dag}"></div><div><label class="f">Fra kl.</label><input type="time" id="nv-ft" value="16:00"></div>
     <div><label class="f">Til dato</label><input type="date" id="nv-td" value="${addDays(1,dag)}"></div><div><label class="f">Til kl.</label><input type="time" id="nv-tt" value="08:00"></div></div>
     <div class="grid2"><div><label class="f">Gjenta</label><select id="nv-g"><option value="0">Nei</option><option value="1">Hver uke</option><option value="2">Hver 2. uke</option><option value="3">Hver 3. uke</option><option value="4">Hver 4. uke</option></select></div>
     <div><label class="f">Antall ganger</label><input type="number" id="nv-n" min="1" max="52" value="6"></div></div>
-    <div class="ts" style="margin-top:6px">Oppdrag som ligger innenfor en vakt, merkes automatisk «på vakt».</div>
+    <div class="ts" style="margin-top:6px">${lag?'Bare dine egne vakter gjør at oppdrag merkes «på vakt». «Jobber» betyr at personen er på jobb, men ikke har vakt.':'Oppdrag som ligger innenfor en vakt, merkes automatisk «på vakt».'}</div>
     <div class="row" style="justify-content:flex-end;gap:8px;margin-top:14px"><button class="btn" onclick="closeModal()">Avbryt</button><button class="btn primary" onclick="lagreVakt()">Lagre vakt</button></div>`);
 }
+// Vakt: 16–08 neste dag. Jobber: 08–16 samme dag. Tidene kan endres.
+function vaktType(t, dag){
+  document.querySelectorAll('[data-type]').forEach(b=>{ const p=b.dataset.type===t; b.classList.toggle('on',p); b.setAttribute('aria-checked',p); });
+  const set=(id,v)=>{ const e=document.getElementById(id); if(e) e.value=v; }, fd=document.getElementById('nv-fd').value||dag;
+  if(t==='jobber'){ set('nv-ft','08:00'); set('nv-td',fd); set('nv-tt','16:00'); } else { set('nv-ft','16:00'); set('nv-td',addDays(1,fd)); set('nv-tt','08:00'); }
+}
 function lagreVakt(){
+  const hv=document.getElementById('nv-h'), tb=document.querySelector('[data-type].on'), kollegaId=hv&&hv.value||null, type=tb?tb.dataset.type:'vakt';
   const g=+document.getElementById('nv-g').value, n=g ? Math.min(52,Math.max(1,+document.getElementById('nv-n').value||1)) : 1;
   const fra=new Date(document.getElementById('nv-fd').value+'T'+(document.getElementById('nv-ft').value||'00:00'));
   const til=new Date(document.getElementById('nv-td').value+'T'+(document.getElementById('nv-tt').value||'00:00'));
   if(!(til>fra)){ toast('Slutten må være etter starten'); return; }
   const serie = n>1 ? uid() : null;
   for(let k=0;k<n;k++){ const f=new Date(fra), t=new Date(til); f.setDate(f.getDate()+k*7*g); t.setDate(t.getDate()+k*7*g);
-    S.vakter.push({id:uid(),fra:f.toISOString(),til:t.toISOString(),serie,deleted:false}); }
-  save(); closeModal(); render(); toast(n>1?`${n} vakter lagt inn`:'Vakt lagt inn');
+    S.vakter.push(Object.assign({id:uid(),fra:f.toISOString(),til:t.toISOString(),serie,deleted:false}, kollegaId?{kollegaId}:{}, type!=='vakt'?{type}:{})); }
+  const hvem=kollegaId ? kollega(kollegaId).navn : '', ord=type==='jobber'?(n>1?'arbeidsdager':'arbeidsdag'):(n>1?'vakter':'vakt');
+  save(); closeModal(); render(); toast(`${n>1?n+' '+ord:stor(ord)} lagt inn${hvem?' for '+hvem:''}`);
 }
 function slettVaktDialog(id){
   const v=S.vakter.find(x=>x.id===id);
@@ -2007,6 +2140,51 @@ function slettVaktDialog(id){
 function slettVakt(id,serie){ const v=S.vakter.find(x=>x.id===id);
   S.vakter.forEach(x=>{ if(x.id===id || (serie && v.serie && x.serie===v.serie && x.fra>=v.fra)) x.deleted=true; });
   save(); closeModal(); render(); toast('Vakt slettet'); }
+
+// ================= Vaktlag =================
+VIEWS.vaktlag = () => {
+  const ks=aktiveKolleger(), ed=kanSkrive();
+  let h=`${tilbakeKnapp('meny')}<h1 style="margin-top:2px">Vaktlag</h1>
+    <p class="small muted" style="margin-top:-4px">Kollegene du deler vakt med. Legg inn hvem som har vakt eller jobber i kalenderen, og velg «Vaktlaget» der for å se alle.</p>`;
+  if(DB.v6===false) return h+`<div class="banner">Vaktlaget kan lagres når databasen er oppdatert (schema_v6.sql). Til da vises bare dine egne vakter.</div>`;
+  h+=`<div class="card list0">
+    <div class="rad statisk">${personPrikk({navn:minNavn(), meg:true})}<span class="grow"><strong class="blk">${esc(minNavn())} (deg)</strong><span class="sub">${esc(ME.praksis||'')}</span></span></div>
+    ${ks.map(k=>`<div class="rad statisk kollegarad">${personPrikk(k)}<span class="grow"><strong class="blk">${esc(k.navn)}</strong><span class="sub">${esc(k.sted || k.tlf || '')}</span></span>
+      ${k.tlf?`<a class="btn ikon" href="${telLenke(k.tlf)}" aria-label="Ring ${esc(k.navn)}">${IK.tlf}</a><a class="btn ikon" href="sms:${esc(String(k.tlf).replace(/\s+/g,''))}" aria-label="Send SMS til ${esc(k.navn)}">${IK.sms}</a>`:''}
+      ${ed?`<button class="btn ikon" onclick="kollegaDialog('${k.id}')" aria-label="Endre ${esc(k.navn)}">${IK.blyant}</button>`:''}</div>`).join('')}</div>
+    ${!ks.length?'<div class="empty" style="padding:14px">Ingen kolleger ennå.</div>':''}
+    ${ed?`<button class="btn" style="margin-top:12px" onclick="kollegaDialog()">+ Legg til kollega</button>`:''}
+    <p class="ts" style="margin-top:12px">Kollegene får ikke tilgang til appen. Opplysningene brukes bare til vaktplanen i din praksis.</p>
+    <div style="height:40px"></div>`;
+  return h;
+};
+function kollegaDialog(id){
+  const k=id ? kollega(id) : {navn:'', tlf:'', epost:'', sted:'', farge:Object.keys(FARGER).find(f=>!aktiveKolleger().some(x=>x.farge===f))||'turkis'};
+  UI.kf={id:id||null, farge:k.farge||'turkis'};
+  modal(`<h2>${id?'Endre kollega':'Ny kollega'}</h2>
+    <label class="f" for="kf-n">Navn</label><input type="text" id="kf-n" value="${esc(k.navn)}" autocomplete="off">
+    <div class="grid2"><div><label class="f" for="kf-t">Telefon</label><input type="tel" id="kf-t" value="${esc(k.tlf||'')}" autocomplete="off"></div>
+    <div><label class="f" for="kf-e">E-post (valgfritt)</label><input type="email" id="kf-e" value="${esc(k.epost||'')}" autocomplete="off"></div></div>
+    <label class="f" for="kf-s">Praksis eller sted (valgfritt)</label><input type="text" id="kf-s" value="${esc(k.sted||'')}" autocomplete="off">
+    <label class="f" id="kf-fl">Farge i kalenderen</label>
+    <div class="row wrapf" style="gap:8px" role="radiogroup" aria-labelledby="kf-fl">${Object.keys(FARGER).map(f=>`<button type="button" class="fargevalg${UI.kf.farge===f?' on':''}" role="radio" aria-checked="${UI.kf.farge===f}" aria-label="${FARGE_NAVN[f]}" title="${FARGE_NAVN[f]}" style="${fargeStil({farge:f})}" onclick="UI.kf.farge='${f}';document.querySelectorAll('.fargevalg').forEach(b=>{const p=b.getAttribute('aria-label')==='${FARGE_NAVN[f]}';b.classList.toggle('on',p);b.setAttribute('aria-checked',p)})"></button>`).join('')}</div>
+    <div class="row wrapf" style="justify-content:space-between;gap:8px;margin-top:16px">${id?`<button class="btn warn" onclick="slettKollega('${id}')">Fjern</button>`:'<span></span>'}
+      <span class="row" style="gap:8px"><button class="btn" onclick="closeModal()">Avbryt</button><button class="btn primary" onclick="lagreKollega()">Lagre</button></span></div>`);
+  setTimeout(()=>{ const n=document.getElementById('kf-n'); if(n && !id) n.focus(); }, 50);
+}
+function lagreKollega(){
+  const v=i=>(document.getElementById(i).value||'').trim(), navn=v('kf-n');
+  if(!navn){ toast('Skriv navnet'); return; }
+  const d={navn, tlf:v('kf-t'), epost:v('kf-e'), sted:v('kf-s'), farge:UI.kf.farge};
+  if(UI.kf.id) Object.assign(kollega(UI.kf.id), d); else S.kolleger.push(Object.assign({id:uid(), deleted:false}, d));
+  save(); closeModal(); render(); toast(UI.kf.id?'Lagret':navn+' er lagt til');
+}
+function slettKollega(id){
+  const k=kollega(id), fremtid=alleVakter().filter(v=>v.kollegaId===id && v.til>nowTs());
+  modal(`<h2>Fjerne ${esc(k.navn)}?</h2><p class="small">${fremtid.length?`${fremtid.length} ${fremtid.length===1?'kommende vakt':'kommende vakter'} blir også fjernet. `:''}Vakter som er passert, blir liggende i kalenderen.</p>
+    <div class="row" style="justify-content:flex-end;gap:8px;margin-top:12px"><button class="btn" onclick="kollegaDialog('${id}')">Avbryt</button><button class="btn warn" onclick="bekreftSlettKollega('${id}')">Fjern</button></div>`);
+}
+function bekreftSlettKollega(id){ const k=kollega(id); k.deleted=true; alleVakter().forEach(v=>{ if(v.kollegaId===id && v.til>nowTs()) v.deleted=true; }); save(); closeModal(); render(); toast(k.navn+' er fjernet'); }
 
 // ================= Søk =================
 VIEWS.sok = () => {
@@ -2125,6 +2303,7 @@ const MI = {
   maler:FAG.journal,
   medisin:FAG.sproyte,
   varer:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3.5 12.5V4h8.5l9 9-8.5 8.5z"/><circle cx="8" cy="8.5" r="1.4"/></svg>',
+  vaktlag:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.2"/><path d="M3 19.5c.6-3.3 3-5.2 6-5.2s5.4 1.9 6 5.2"/><circle cx="17" cy="9" r="2.6"/><path d="M16.2 14.4c2.6.2 4.3 1.9 4.8 4.6"/></svg>',
   innst:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10.3 4.3c.4-1.8 2.9-1.8 3.4 0a1.7 1.7 0 0 0 2.6 1.1c1.5-.9 3.3.8 2.4 2.4a1.7 1.7 0 0 0 1 2.6c1.8.4 1.8 2.9 0 3.4a1.7 1.7 0 0 0-1 2.6c.9 1.5-.8 3.3-2.4 2.4a1.7 1.7 0 0 0-2.6 1c-.4 1.8-2.9 1.8-3.4 0a1.7 1.7 0 0 0-2.6-1c-1.5.9-3.3-.8-2.4-2.4a1.7 1.7 0 0 0-1-2.6c-1.8-.4-1.8-2.9 0-3.4a1.7 1.7 0 0 0 1-2.6c-.9-1.5.8-3.3 2.4-2.4a1.7 1.7 0 0 0 2.6-1.1z"/><circle cx="12" cy="12" r="3"/></svg>',
   kopi:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 4v11M7.5 10.5L12 15l4.5-4.5"/><path d="M4 16.5V20h16v-3.5"/></svg>',
   nokkel:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="8" cy="15.5" r="4"/><path d="M11 12.5l9-9M16.5 7l3 3M14.5 9l2 2"/></svg>',
@@ -2133,7 +2312,7 @@ const MI = {
   om:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M12 11v5.5M12 7.6v.4"/></svg>',
   loggut:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M14 4h5v16h-5"/><path d="M9.5 8l-4 4 4 4M5.5 12H15"/></svg>'
 };
-const APP_VERSJON = '01.12.2026 00.11';
+const APP_VERSJON = '01.12.2026 00.46';
 // Supportadressen står ikke i koden, som er offentlig på GitHub. Den hentes fra avtalen (Del 1, punkt 7),
 // som bare innloggede brukere kan lese. Endres adressen i en ny avtaleversjon, følger appen med.
 function supportEpost(){
@@ -2142,7 +2321,8 @@ function supportEpost(){
   return m ? m[1].replace(/\.$/,'') : '';
 }
 const HVA_NYTT = [
-  ['01.12.2026', 'Bestillinger trenger ikke klokkeslett. Velg «Når det passer», «Tidlig», «Sent» eller fast tid, og slå på «Haster» for akutte saker. I dag viser besøkene i den rekkefølgen, og under «Endre rekkefølge» flytter du dem slik du kjører. «Ring før» viser at bonden vil ha en telefon før du kommer, og Naviger minner deg på det. Vakt regnes ut fra når du faktisk startet besøket.'],
+  ['01.12.2026', 'Send oss en melding fra Hjelp og kontakt, og les svaret i appen. Nytt vaktlag: legg inn kollegene under Mer → Vaktlag, og hvem som har vakt eller jobber i kalenderen. Kalenderen viser «Meg» eller «Vaktlaget», og I dag viser hvem som har vakt nå. Seminoppdrag for Geno kan legges inn i Ny bestilling, og lønnsberegningen viser et anslag for lønn fra Geno og vaktgodtgjørelse fra kommunen. «Ring før» har valgene 15 min, 30 min og 1 time.'],
+  ['01.12.2026', 'Bestillinger trenger ikke klokkeslett. Velg «Når det passer», «Tidlig», «Sent» eller «Klokkeslett», og trykk «Haster» for akutte saker. I dag viser besøkene i den rekkefølgen, og under «Endre rekkefølge» flytter du dem slik du kjører. «Ring før» viser at bonden vil ha en telefon før du kommer, og Naviger minner deg på det. Vakt regnes ut fra når du faktisk startet besøket.'],
   ['01.12.2026', 'Søket etter varer og tjenester under Avslutt virker igjen. Tjenester som er koblet til journalmalen du har brukt, foreslås øverst under «Fra journalen». Km fylles ikke lenger inn av seg selv, fordi avstanden avhenger av hvor du kjører fra. Antallet fra forrige besøk hos kunden vises som et forslag du kan trykke på.'],
   ['30.11.2026', 'Gjøremål på I dag kan slås sammen og slumres til i morgen, og kan vises bare noen timer eller slås av. Alle valg er samlet på en egen side: Mer → Innstillinger. Øremerker kan skrives inn allerede i Ny bestilling. Rapporten til Dyrehelseportalen har avkrysning per oppdrag, og «Ikke rapportert» i oppdraget går rett til rapporten. Praksisen velger selv hvilke dyrearter som krever øremerke. Medisiner kan ha flere enheter med hver sin pris.'],
   ['30.11.2026', 'Nytt utseende med nattmodus (Mer → Innstillinger). På nettbrett og PC vises listen og oppdraget side om side. Skjermen holdes på under besøket. «Kjør dagens rute» åpner dagens gårder i Google Maps. Øremerker vises som gule brikker, og kalenderen og rapporten til Dyrehelseportalen passer på telefonen.'],
@@ -2185,7 +2365,7 @@ VIEWS.meny = () => {
   const avtaleRad = AVTALE&&AVTALE.siste ? merRad("go('avtale','meny')", MI.avtale, 'Avtale og personvern',
     AVTALE.har_godtatt_siste ? {verdi:'Versjon '+AVTALE.siste.versjon} : {verdi:'Ikke godtatt', varsel:true}) : '';
   const hjelp = merGruppe('Hjelp og om', [
-    merRad("go('hjelp','meny')", MI.hjelp, 'Hjelp og kontakt'),
+    merRad("go('hjelp','meny')", MI.hjelp, 'Hjelp og kontakt', {tall:MSG.uleste, tallTekst:MSG.uleste===1?'nytt svar':'nye svar', sub:MSG.uleste?'Du har fått svar':''}),
     avtaleRad,
     merRad("go('om','meny')", MI.om, 'Om Vet-oppdrag', {verdi:'Hva er nytt'})]);
   const utseende = merGruppe('Innstillinger', [merRad("go('innstillinger','meny')", MI.innst, 'Innstillinger', {sub: isMia() ? 'Visning, gjøremål, besøk og sikkerhet' : 'Visning'})]);
@@ -2201,7 +2381,8 @@ VIEWS.meny = () => {
       + merGruppe('Lister og maler', [
         merRad("go('maler','meny')", MI.maler, 'Journalmaler', {verdi:String(S.maler.length)}),
         merRad("go('medisiner','meny')", MI.medisin, 'Medisinliste', {verdi:String(S.medisiner.filter(x=>x.aktiv!==false).length)}),
-        merRad("go('varer','meny')", MI.varer, 'Varer og tjenester', {verdi:String(S.varer.length)})])
+        merRad("go('varer','meny')", MI.varer, 'Varer og tjenester', {verdi:String(S.varer.length)}),
+        DB.v6===false ? '' : merRad("go('vaktlag','meny')", MI.vaktlag, 'Vaktlag', {verdi:String(aktiveKolleger().length)})])
       + merGruppe('Data og sikkerhet', [kopiRad])
       + utseende + hjelp;
   } else {
@@ -2246,6 +2427,18 @@ VIEWS.innstillinger = () => {
       + `<div class="innblokk"><strong class="blk" id="inn-arter">Øremerke kreves for</strong><div class="artvalg" role="group" aria-labelledby="inn-arter">${ARTER.filter(a=>a!=='Annet').map(a=>`<label class="check"><input type="checkbox" ${idArter().includes(a)?'checked':''} onchange="settIdArt('${a}',this.checked)"> ${a}</label>`).join('')}</div>
         <span class="sub">Styrer sjekklisten før besøket fullføres, gjøremålet om dyr som mangler øremerke, og varselet i rapporten til Dyrehelseportalen.</span></div>`,
       'Gjelder hele praksisen.');
+    const g=innP('geno',{})||{}, vs=innP('vaktSats',{})||{};
+    const sats = (id, tittel, sub, obj, felt, verdi, std) => `<div class="innrad satsrad"><div class="grow"><label for="${id}"><strong class="blk">${tittel}</strong></label>${sub?`<span class="sub">${sub}</span>`:''}</div>
+      <span class="satsfelt"><input type="number" id="${id}" inputmode="decimal" min="0" step="any" value="${verdi==null||verdi===''?'':esc(verdi)}" placeholder="${std??'0'}" onchange="settSats('${obj}','${felt}',this.value)"><span>kr</span></span></div>`;
+    h+=innGruppe('Lønn fra Geno og kommunen',
+      sats('gs-ins','Honorar per inseminasjon','Bomtur regnes likt.','geno','ins',g.ins)
+      + sats('gs-helg','Tillegg lørdag, søndag og helligdag','Per inseminasjon.','geno','helg',g.helg)
+      + sats('gs-dk','Drektighetskontroll','Per dyr.','geno','dk',g.dk)
+      + sats('gs-km','Kjøring for Geno','Per km. Standard er 14,62 kr.','geno','km',g.km,'14,62')
+      + sats('vs-hv','Vakt, hverdag','Per time.','vaktSats','hverdag',vs.hverdag)
+      + sats('vs-he','Vakt, helg','Per time, lørdag og søndag.','vaktSats','helg',vs.helg)
+      + sats('vs-hd','Vakt, helligdag','Per time. Påskeaften, julaften og nyttårsaften fra kl. 12.','vaktSats','helligdag',vs.helligdag),
+      'Brukes til anslaget i lønnsberegningen. Satsene fra Geno står i vedlegg 2 til hovedavtalen med Veterinærforeningen. Gjelder hele praksisen.');
     h+=innGruppe('Sikkerhet',
       `<button class="rad" onclick="journalpassordDialog()"><span class="grow"><strong class="blk">Journalpassord</strong><span class="sub">Bytt passord eller lag en ny gjenopprettingsnøkkel.</span></span>${IK.pil}</button>
        <div class="innrad"><div class="grow"><strong class="blk">To-trinns innlogging</strong><span class="sub">Kreves for alle brukere. Flytter du til ny telefon, flytter du autentiseringsappen først.</span></div><span class="mverdi">På</span></div>`,
@@ -2254,8 +2447,98 @@ VIEWS.innstillinger = () => {
   if(INN.db===false && isMia()) h+=`<p class="innfot" style="margin-top:12px">Gjøremål og valgene for besøk lagres foreløpig bare på denne enheten. De følger med på alle enheter når databasen er oppdatert.</p>`;
   return h+'<div style="height:40px"></div>';
 };
+// ================= Meldinger til support =================
+// Kunden skriver i appen, og svaret kommer tilbake her. Administrator svarer fra adminsiden.
+// Før schema_v6.sql er kjørt, vises e-postadressen som før.
+const MSG = {db:null, traader:[], meldinger:[], lastet:false, uleste:0, sistSjekk:0, type:'sporsmal', tekst:'', svar:'', traad:null, sender:false};
+const MSG_TYPE = {sporsmal:'Spørsmål', feil:'Feil', onske:'Ønske'};
+const MSG_STATUS = {ny:'Sendt', besvart:'Besvart', lukket:'Lukket'};
+async function meldHent(){
+  try{
+    const t=await sb.from('support_traader').select('*').order('sist',{ascending:false}).limit(100); if(t.error) throw t.error;
+    const ids=t.data.map(x=>x.id);
+    const m=ids.length ? await sb.from('support_meldinger').select('*').in('traad_id',ids).order('opprettet',{ascending:true}) : {data:[]};
+    if(m.error) throw m.error;
+    MSG.db=true; MSG.traader=t.data; MSG.meldinger=m.data; MSG.lastet=true;
+    MSG.uleste=m.data.filter(x=>x.fra==='support' && !x.lest).length;
+    return true;
+  }catch(e){ if(manglerTabell(e)) { MSG.db=false; MSG.lastet=true; } else console.error('Meldinger', e); return false; }
+}
+// Sjekkes sammen med lagringen, høyst hvert annet minutt, så tallet på nye svar kommer frem
+async function meldSjekk(){ if(MSG.db===false || Date.now()-MSG.sistSjekk<120000) return false; MSG.sistSjekk=Date.now(); const f=MSG.uleste; await meldHent(); return MSG.uleste!==f; }
+async function sendMelding(traad){
+  const el=document.getElementById(traad?'sm-svar':'sm-t'), tekst=(el?el.value:'').trim();
+  if(!tekst){ toast('Skriv meldingen først'); if(el) el.focus(); return; }
+  if(navigator.onLine===false){ toast('Uten nett. Teksten ligger her til du er på nett igjen.'); return; }
+  if(MSG.sender) return; MSG.sender=true;
+  const b=document.getElementById(traad?'sm-svar-b':'sm-b'); if(b){ b.disabled=true; b.textContent='Sender …'; }
+  try{
+    const r=await sb.rpc('support_send',{p_traad:traad||null, p_type:MSG.type, p_tekst:tekst, p_info:{versjon:APP_VERSJON, rolle:isMia()?'veterinær':'fakturering', enhet:navigator.userAgent}});
+    if(r.error) throw r.error;
+    if(traad) MSG.svar=''; else { MSG.tekst=''; MSG.traad=r.data; }
+    await meldHent(); MSG.sender=false;
+    if(!traad){ UI.retur='hjelp'; UI.view='melding'; }
+    render(); toast('Meldingen er sendt');
+  }catch(e){ MSG.sender=false; if(b){ b.disabled=false; b.textContent=traad?'Send svar':'Send melding'; }
+    if(manglerTabell(e)){ MSG.db=false; render(); toast('Meldinger er ikke slått på ennå. Bruk e-post.'); }
+    else toast('Kunne ikke sende: '+oversett(e.message||e)); }
+}
+function apneTraad(id){
+  MSG.traad=id; MSG.svar=''; go('melding','hjelp');
+  const ul=MSG.meldinger.filter(m=>m.traad_id===id && m.fra==='support' && !m.lest);
+  if(ul.length) sb.rpc('support_lest',{p_traad:id}).then(r=>{ if(r.error) return; ul.forEach(m=>{ m.lest=nowTs(); }); MSG.uleste=MSG.meldinger.filter(m=>m.fra==='support' && !m.lest).length; renderFrame(); });
+}
+const MSG_PERSON = 'Ikke skriv kundenavn, journaltekst eller andre personopplysninger. Beskriv heller hva du gjorde og hva som skjedde. Versjon, rolle og enhet sendes med.';
+function meldKort(){
+  const t=MSG.type, ph = t==='feil' ? 'Hva gjorde du, og hva skjedde? Hva forventet du?' : t==='onske' ? 'Hva ønsker du, og hva skal det hjelpe deg med?' : 'Hva lurer du på?';
+  return `<div class="card"><h2 style="margin:0;font-size:18px">Send oss en melding</h2>
+    <p class="small" style="margin:4px 0 10px">Spørsmål, feil eller ønsker. Svaret kommer her i appen, normalt innen to virkedager.</p>
+    <div class="row wrapf" style="gap:8px" role="radiogroup" aria-label="Hva gjelder meldingen?">${Object.entries(MSG_TYPE).map(([k,n])=>`<button type="button" class="chip${t===k?' on':''}" role="radio" aria-checked="${t===k}" onclick="MSG.type='${k}';render()">${n}</button>`).join('')}</div>
+    <label class="f" for="sm-t">Melding</label>
+    <textarea id="sm-t" rows="5" maxlength="4000" oninput="MSG.tekst=this.value" placeholder="${ph}">${esc(MSG.tekst)}</textarea>
+    <p class="ts" style="margin:6px 0 0">${MSG_PERSON}</p>
+    <button class="btn primary" id="sm-b" style="margin-top:12px" onclick="sendMelding()">Send melding</button></div>`;
+}
+function meldListe(){
+  if(!MSG.traader.length) return '';
+  return `<h3>Dine meldinger</h3><div class="card list0">${MSG.traader.map(t=>{
+    const ms=MSG.meldinger.filter(m=>m.traad_id===t.id), siste=ms[ms.length-1], ul=ms.filter(m=>m.fra==='support' && !m.lest).length;
+    return `<button class="rad" onclick="apneTraad('${t.id}')"><span class="grow"><strong class="blk">${esc(MSG_TYPE[t.type]||'Melding')} · ${esc(fmtTs(t.opprettet))}</strong><span class="sub">${siste?esc((siste.fra==='support'?'Svar: ':'Du: ')+siste.tekst.replace(/\s+/g,' ').slice(0,90)):''}</span></span>
+      ${ul?`<span class="tall" aria-label="${ul} ${ul===1?'nytt svar':'nye svar'}">${ul}</span>`:`<span class="merke${t.status==='besvart'?' ok':''}">${MSG_STATUS[t.status]||''}</span>`}${IK.pil}</button>`; }).join('')}</div>`;
+}
+VIEWS.melding = () => {
+  const t=MSG.traader.find(x=>x.id===MSG.traad);
+  if(!t) return `${tilbakeKnapp('hjelp')}<div class="empty">Fant ikke meldingen.</div>`;
+  const ms=MSG.meldinger.filter(m=>m.traad_id===t.id);
+  return `${tilbakeKnapp('hjelp')}<h1 style="margin-top:2px">${esc(MSG_TYPE[t.type]||'Melding')}</h1>
+    <div class="small muted" style="margin-bottom:12px">Sendt ${esc(fmtTs(t.opprettet))} · ${esc(MSG_STATUS[t.status]||'')}</div>
+    <div class="traad">${ms.map(m=>`<div class="boble ${m.fra==='support'?'fra-support':'fra-meg'}"><div class="ts">${m.fra==='support'?'Vet-oppdrag':'Du'} · ${esc(fmtTs(m.opprettet))}</div><div class="bobletekst">${esc(m.tekst)}</div></div>`).join('')}</div>
+    ${t.status==='lukket'?'<p class="small muted">Saken er lukket. Skriver du et svar, åpnes den igjen.</p>':(t.status==='ny'?'<p class="small muted">Du får normalt svar innen to virkedager.</p>':'')}
+    <label class="f" for="sm-svar">Skriv et svar</label><textarea id="sm-svar" rows="3" maxlength="4000" oninput="MSG.svar=this.value">${esc(MSG.svar)}</textarea>
+    <p class="ts" style="margin:6px 0 0">${MSG_PERSON}</p>
+    <button class="btn primary" id="sm-svar-b" style="margin-top:10px" onclick="sendMelding('${t.id}')">Send svar</button>
+    <div style="height:40px"></div>`;
+};
+const hjelpSpm = (vet, sp) => `
+    ${sp('Kan jeg bruke appen uten nett?','Ja. Endringene lagres på enheten og sendes når nettet er tilbake. Kortet øverst i Mer viser om alt er lagret.')}
+    ${vet?sp('Jeg har glemt journalpassordet','Trykk «Glemt journalpassordet?» når appen ber om passordet, og skriv inn gjenopprettingsnøkkelen. Deretter lager du et nytt passord.'):''}
+    ${vet?sp('Gjenopprettingsnøkkelen kan ha kommet på avveie','Gå til Mer → Innstillinger → Journalpassord og lag en ny gjenopprettingsnøkkel. Den gamle slutter da å virke. Oppbevar den nye trygt, og aldri sammen med sikkerhetskopiene.'):''}
+    ${sp('Jeg har fått ny telefon','Flytt autentiseringsappen til den nye telefonen først. Åpne så Vet-oppdrag og logg inn med e-post, passord og koden fra autentiseringsappen.'+(vet?' Til slutt skriver du journalpassordet.':''))}
+    ${vet?sp('Hvordan legger jeg inn en ny kunde?','Legg kunden inn i Duett, og eksporter kundelisten med alle kolonner. Importer den under Kunder → «Importer kunder fra fil». Da blir kundenummeret det samme som i Duett.'):''}
+    ${vet?sp('Hvordan legger jeg opp dagens rute?','Legg inn bestillingene uten klokkeslett når du ikke vet det: velg «Når det passer», «Tidlig» eller «Sent», og trykk «Haster» for akutte saker. I dag viser haster først, deretter etter tid på dagen. Trykk «Endre rekkefølge» over «Senere i dag» og flytt dem i den rekkefølgen du kjører. Nye som haster, legger seg øverst. «Kjør dagens rute» følger samme rekkefølge.'):''}
+    ${vet?sp('Hva gjør «Ring før»?','Velg 15 min, 30 min eller 1 time under «Ring før» i bestillingen når bonden vil ha en telefon før du kommer. Ring-knappen fremheves, og trykker du Naviger før du har ringt, spør appen om du vil ringe først. Neste gang du legger inn en bestilling hos samme kunde, er det samme valgt fra start.'):''}
+    ${vet?sp('Hvordan legger jeg inn semin for Geno?','Velg «Semin for Geno» øverst i Ny bestilling. I besøket teller du opp inseminasjoner, bomturer, drektighetskontroller og km under Behandling. Seminoppdrag faktureres ikke kunden, men gir et anslag for lønn fra Geno i lønnsberegningen når satsene er lagt inn under Innstillinger. Registrer inseminasjonene i Dyrehelseportalen som før.'):''}
+    ${vet&&DB.v6!==false?sp('Hvordan legger jeg inn vaktlaget?','Legg inn kollegene under Mer → Vaktlag. I kalenderen trykker du «Legg inn i vaktplanen» og velger hvem, og om det er vakt eller jobb. Velg «Vaktlaget» øverst i kalenderen for å se alle, eller «Meg» for bare dine egne vakter. Bare dine egne vakter gjør at oppdrag merkes «på vakt».'):''}
+    ${vet?sp('Hvordan slumrer jeg et gjøremål?','Trykk «I morgen» til høyre for gjøremålet. Det kommer tilbake i morgen, på alle enhetene dine. Under Mer → Innstillinger kan du vise gjøremålene bare noen timer om dagen, eller slå dem av.'):''}
+    ${vet?sp('Kan jeg skrive inn øremerkene når bonden ringer?','Ja. I Ny bestilling står gårdsprefikset ferdig. Skriv nummeret på dyret og trykk Enter for neste. Leser du inn tallene med mikrofonen, blir hvert tall ett dyr. I besøket bruker «+ Flere dyr» de samme øremerkene.'):''}
+    ${vet?sp('Hvorfor slukker ikke skjermen under besøket?','Mens et besøk pågår, holder appen skjermen på, så du slipper å låse opp med skitne hender. Skjermen kan slukke igjen når besøket er fullført eller du går ut av det.'):''}
+    ${sp('Kan jeg bruke appen på nettbrett eller PC?','Ja. På nettbrett liggende og på PC vises listen til venstre og oppdraget til høyre. Logg inn på samme måte som på telefonen.')}
+    ${sp('Hvordan legger jeg appen på hjemskjermen?','På iPhone: åpne appen i Safari, trykk Del-knappen og velg «Legg til på Hjem-skjerm». På Android: åpne appen i Chrome, trykk menyen og velg «Installer app» eller «Legg til på startsiden».')}
+    ${MSG.db===true?sp('Hvor kommer svaret på meldingen min?','Svaret kommer i appen, under Mer → Hjelp og kontakt. Mer får et tall når et nytt svar har kommet.'):''}
+`;
 VIEWS.hjelp = () => {
   const vet=isMia(), adr=supportEpost();
+  if(!MSG.lastet && MSG.db!==false && !MSG.henter){ MSG.henter=true; meldHent().then(()=>{ MSG.henter=false; if(UI.view==='hjelp') render(); }); }
   const emne=encodeURIComponent('Vet-oppdrag: spørsmål eller feil');
   const kropp=encodeURIComponent(`Hva gjorde du, og hva skjedde?\n\n\nHva forventet du?\n\n\n(Ikke skriv kundenavn, journaltekst eller andre personopplysninger.)\n---\nVersjon: ${APP_VERSJON}\nRolle: ${vet?'veterinær':'fakturering'}\nEnhet: ${navigator.userAgent}`);
   const sp=(q,a)=>`<details class="faq"><summary>${q}</summary><p>${a}</p></details>`;
@@ -2263,23 +2546,13 @@ VIEWS.hjelp = () => {
     ? `<p class="small" style="margin:4px 0 12px">Send e-post til ${esc(adr)}. Du får normalt svar innen to virkedager.</p>
        <a class="btn primary" href="mailto:${encodeURIComponent(adr).replace('%40','@')}?subject=${emne}&body=${kropp}">Skriv e-post</a>`
     : `<p class="small" style="margin:4px 0 0">Send e-post til adressen i avtalen (Mer → Avtale og personvern, Del 1 punkt 7). Du får normalt svar innen to virkedager.</p>`;
+  if(MSG.db!==false) return `${tilbakeKnapp('meny')}<h1 style="margin-top:2px">Hjelp og kontakt</h1>${meldKort()}${meldListe()}
+  ${adr?`<p class="small muted" style="margin:12px 2px 0">Får du ikke sendt meldingen? Skriv e-post til ${esc(adr)}. E-post er ikke kryptert, så samme regler gjelder: ingen kundenavn eller journaltekst.</p>`:''}
+  <h3>Vanlige spørsmål</h3><div class="card list0">${hjelpSpm(vet, sp)}</div><div style="height:40px"></div>`;
   return `${tilbakeKnapp('meny')}<h1 style="margin-top:2px">Hjelp og kontakt</h1>
   <div class="card"><strong class="blk">Spørsmål eller feil?</strong>${kontakt}
     <p class="small muted" style="margin:12px 0 0">E-post er ikke kryptert. Ikke skriv kundenavn, journaltekst eller andre personopplysninger. Beskriv heller hva du gjorde og hva som skjedde. Skjermbilder må ikke vise kundenavn eller journaltekst.</p></div>
-  <h3>Vanlige spørsmål</h3><div class="card list0">
-    ${sp('Kan jeg bruke appen uten nett?','Ja. Endringene lagres på enheten og sendes når nettet er tilbake. Kortet øverst i Mer viser om alt er lagret.')}
-    ${vet?sp('Jeg har glemt journalpassordet','Trykk «Glemt journalpassordet?» når appen ber om passordet, og skriv inn gjenopprettingsnøkkelen. Deretter lager du et nytt passord.'):''}
-    ${vet?sp('Gjenopprettingsnøkkelen kan ha kommet på avveie','Gå til Mer → Innstillinger → Journalpassord og lag en ny gjenopprettingsnøkkel. Den gamle slutter da å virke. Oppbevar den nye trygt, og aldri sammen med sikkerhetskopiene.'):''}
-    ${sp('Jeg har fått ny telefon','Flytt autentiseringsappen til den nye telefonen først. Åpne så Vet-oppdrag og logg inn med e-post, passord og koden fra autentiseringsappen.'+(vet?' Til slutt skriver du journalpassordet.':''))}
-    ${vet?sp('Hvordan legger jeg inn en ny kunde?','Legg kunden inn i Duett, og eksporter kundelisten med alle kolonner. Importer den under Kunder → «Importer kunder fra fil». Da blir kundenummeret det samme som i Duett.'):''}
-    ${vet?sp('Hvordan legger jeg opp dagens rute?','Legg inn bestillingene uten klokkeslett når du ikke vet det: velg «Når det passer», «Tidlig» eller «Sent», og slå på «Haster» for akutte saker. I dag viser haster først, deretter etter tid på dagen. Trykk «Endre rekkefølge» over «Senere i dag» og flytt dem i den rekkefølgen du kjører. Nye som haster, legger seg øverst. «Kjør dagens rute» følger samme rekkefølge.'):''}
-    ${vet?sp('Hva gjør «Ring før»?','Slå det på i bestillingen når bonden vil ha en telefon før du kommer, og velg hvor mange minutter. Ring-knappen fremheves, og trykker du Naviger før du har ringt, spør appen om du vil ringe først. Neste gang du legger inn en bestilling hos samme kunde, er det slått på fra start.'):''}
-    ${vet?sp('Hvordan slumrer jeg et gjøremål?','Trykk «I morgen» til høyre for gjøremålet. Det kommer tilbake i morgen, på alle enhetene dine. Under Mer → Innstillinger kan du vise gjøremålene bare noen timer om dagen, eller slå dem av.'):''}
-    ${vet?sp('Kan jeg skrive inn øremerkene når bonden ringer?','Ja. I Ny bestilling står gårdsprefikset ferdig. Skriv nummeret på dyret og trykk Enter for neste. Leser du inn tallene med mikrofonen, blir hvert tall ett dyr. I besøket bruker «+ Flere dyr» de samme øremerkene.'):''}
-    ${vet?sp('Hvorfor slukker ikke skjermen under besøket?','Mens et besøk pågår, holder appen skjermen på, så du slipper å låse opp med skitne hender. Skjermen kan slukke igjen når besøket er fullført eller du går ut av det.'):''}
-    ${sp('Kan jeg bruke appen på nettbrett eller PC?','Ja. På nettbrett liggende og på PC vises listen til venstre og oppdraget til høyre. Logg inn på samme måte som på telefonen.')}
-    ${sp('Hvordan legger jeg appen på hjemskjermen?','På iPhone: åpne appen i Safari, trykk Del-knappen og velg «Legg til på Hjem-skjerm». På Android: åpne appen i Chrome, trykk menyen og velg «Installer app» eller «Legg til på startsiden».')}
-  </div><div style="height:40px"></div>`;
+  <h3>Vanlige spørsmål</h3><div class="card list0">${hjelpSpm(vet, sp)}</div><div style="height:40px"></div>`;
 };
 VIEWS.om = () => `${tilbakeKnapp('meny')}<h1 style="margin-top:2px">Om Vet-oppdrag</h1>
   <div class="card"><div class="kv">
@@ -2551,6 +2824,58 @@ function merkFakturert(){ const os=fakturaData(true).os.filter(o=>!o.fakturert);
   <div class="row" style="justify-content:flex-end;gap:8px"><button class="btn" onclick="closeModal()">Avbryt</button><button class="btn primary" onclick="bekreftFakturert()">Merk som fakturert</button></div>`); }
 function bekreftFakturert(){ const os=fakturaData(true).os.filter(o=>!o.fakturert); const t=nowTs(); os.forEach(o=>{o.fakturert=true;o.fakturertTs=t;}); UI.faktValg={}; save(); closeModal(); render(); toast(os.length+' oppdrag merket som fakturert'); }
 
+// ================= Inntekt fra Geno og kommunen =================
+// Geno og kommunen betaler som lønn, med skattetrekk og uten mva. Satsene er ikke offentlige (Geno: vedlegg 2 til
+// hovedavtalen med Veterinærforeningen), så praksisen legger dem inn under Innstillinger. Bomtur betales som en inseminasjon.
+// Kjøring for Geno: 14,62 kr per km for kjøring som ikke gir rett til refusjon fra staten (Geno, ny kjøremodell).
+const GENO_KM_STD = 14.62;
+const genoSatser = () => { const g=innP('geno', {})||{}; return {ins:+g.ins||0, helg:+g.helg||0, dk:+g.dk||0, km: g.km==null||g.km==='' ? GENO_KM_STD : +g.km||0}; };
+const vaktSatser = () => { const v=innP('vaktSats', {})||{}; return {hverdag:+v.hverdag||0, helg:+v.helg||0, helligdag:+v.helligdag||0}; };
+// Norske helligdager. Påskeaften, julaften og nyttårsaften regnes som helligdag fra kl. 12.
+function paaskedag(y){ const a=y%19,b=Math.floor(y/100),c=y%100,d=Math.floor(b/4),e=b%4,f=Math.floor((b+8)/25),g=Math.floor((b-f+1)/3),h=(19*a+b-d-g+15)%30,i=Math.floor(c/4),k=c%4,l=(32+2*e+2*i-h-k)%7,m=Math.floor((a+11*h+22*l)/451),n=Math.floor((h+l-7*m+114)/31),p=(h+l-7*m+114)%31; return new Date(y,n-1,p+1); }
+const HELLIG = {};
+function helligdager(y){
+  if(HELLIG[y]) return HELLIG[y];
+  const p=paaskedag(y), d=n=>{ const x=new Date(p); x.setDate(x.getDate()+n); return iso(x); };
+  return HELLIG[y]={dager:new Set([y+'-01-01', d(-3), d(-2), d(0), d(1), y+'-05-01', y+'-05-17', d(39), d(49), d(50), y+'-12-25', y+'-12-26']), aftener:new Set([d(-1), y+'-12-24', y+'-12-31'])};
+}
+function dagType(t){ const ds=iso(t), h=helligdager(t.getFullYear());
+  if(h.dager.has(ds) || (h.aftener.has(ds) && t.getHours()>=12)) return 'helligdag';
+  const w=t.getDay(); return (w===0||w===6) ? 'helg' : 'hverdag'; }
+const helgEllerHelligdag = ds => dagType(new Date(ds+'T12:00'))!=='hverdag';
+const genoKr = os => { const g=genoSatser(); return os.reduce((sum,o)=>{ const s=o.semin||{}, ins=+s.ins||0, bom=+s.bom||0;
+  return sum + (ins+bom)*g.ins + (helgEllerHelligdag(o.dato)?ins*g.helg:0) + (+s.dk||0)*g.dk + (+s.km||0)*g.km; }, 0); };
+function genoBeregn(fra, til){
+  const i = o => o.semin && (!fra||o.dato>=fra) && (!til||o.dato<=til), os=S.oppdrag.filter(o=>i(o) && o.status==='fullfort');
+  const sumF = f => os.reduce((a,o)=>a+(+o.semin[f]||0),0);
+  return {os, ins:sumF('ins'), bom:sumF('bom'), dk:sumF('dk'), km:sumF('km'), kr:genoKr(os), apne:S.oppdrag.filter(o=>i(o) && apen(o)).length, satser:genoSatser().ins>0};
+}
+// Vaktgodtgjørelsen: egne vakter i perioden, timene delt på hverdag, helg og helligdag
+function vaktBeregn(fra, til){
+  const a=fra?new Date(fra+'T00:00').getTime():-Infinity, b=til?new Date(addDays(1,til)+'T00:00').getTime():Infinity, t={hverdag:0, helg:0, helligdag:0}, KV=15*60000;
+  aktiveVakter().forEach(v=>{ const s=Math.max(a,new Date(v.fra).getTime()), e=Math.min(b,new Date(v.til).getTime());
+    for(let x=s; x<e; x+=KV){ t[dagType(new Date(x))] += Math.min(KV, e-x)/3600000; } });
+  const sats=vaktSatser();
+  return {timer:t, sum:t.hverdag+t.helg+t.helligdag, kr:t.hverdag*sats.hverdag+t.helg*sats.helg+t.helligdag*sats.helligdag, satser:(sats.hverdag+sats.helg+sats.helligdag)>0};
+}
+const fmtTimer = n => (Math.round(n*10)/10).toLocaleString('nb-NO')+' t';
+function lonnEkstra(){
+  const {fra,til}=UI.periode, g=genoBeregn(fra,til), v=vaktBeregn(fra,til), b=lonnBeregn(), L=g.kr+v.kr;
+  if(!g.os.length && !g.apne && !(v.sum>0)) return '';
+  const satsTekst = hva => isMia() ? `Legg inn satsene for ${hva} under <button class="linkbtn" style="font-size:inherit" onclick="go('innstillinger','lonn')">Mer → Innstillinger</button>.` : `Satsene for ${hva} legges inn av veterinæren under Innstillinger.`;
+  const deler=[g.ins&&`${g.ins} ${g.ins===1?'inseminasjon':'inseminasjoner'}`, g.bom&&`${g.bom} ${g.bom===1?'bomtur':'bomturer'}`, g.dk&&`${g.dk} ${g.dk===1?'drektighetskontroll':'drektighetskontroller'}`, g.km&&`${fmtTall(g.km)} km`].filter(Boolean);
+  const linje = (t, v, sub, sterk) => `<div class="lonnlinje"><div class="row between" style="gap:12px;align-items:baseline"><span>${sterk?`<strong>${t}</strong>`:t}</span><span class="belop">${sterk?`<strong>${v}</strong>`:v}</span></div>${sub||''}</div>`;
+  return `<h3>Lønn fra Geno og kommunen</h3><div class="card list0">
+      ${linje('Fra Geno (anslag)', g.satser?krHel(g.kr)+' kr':'–', `<div class="ts">${deler.length?deler.join(', '):'Ingen seminoppdrag'}${g.apne?` · ${g.apne} ikke avsluttet`:''}</div>${g.satser||!g.os.length?'':`<div class="ts">${satsTekst('Geno')}</div>`}`)}
+      ${linje('Vaktgodtgjørelse fra kommunen (anslag)', v.satser?krHel(v.kr)+' kr':'–', `<div class="ts">${v.sum>0?`${fmtTimer(v.sum)} vakt: ${fmtTimer(v.timer.hverdag)} hverdag, ${fmtTimer(v.timer.helg)} helg, ${fmtTimer(v.timer.helligdag)} helligdag`:'Ingen vakter i perioden'}</div>${v.satser||!(v.sum>0)?'':`<div class="ts">${satsTekst('vakt')}</div>`}`)}
+      ${linje('Sum lønn før skatt', krHel(L)+' kr', '', true)}
+    <p class="ts" style="margin:0;padding:10px 14px 12px">Geno og kommunen betaler dette som lønn, med skattetrekk og uten mva. Det er derfor ikke med i fordelingen over. Anslaget for Geno tar ikke med fradrag for sammenfallende inseminering.</p></div>
+  <h3>Samlet i perioden, før skatt</h3><div class="card list0">
+    ${linje('Overskudd i foretaket', krHel(b.O)+' kr', '<div class="ts">Fakturert og klart, minus kostnader</div>')}
+    ${linje('Lønn fra Geno og kommunen', krHel(L)+' kr')}
+    ${linje('Samlet', krHel(b.O+L)+' kr', '', true)}</div>`;
+}
+
 // ================= Lønnsberegning =================
 // Hva Mia kan ta ut i lønn fra enkeltpersonforetaket i en periode, og hva som skal settes av til mva, skatt og sparing.
 // Standard skattesats 36 %: gjennomsnittsskatt for 1,25 mill. kr i næringsinntekt og 2,6 mill. kr i gjeld med 5,31 % rente
@@ -2622,11 +2947,13 @@ VIEWS.lonn = () => {
       <div class="ts" style="margin-top:6px">Standard skattesats er 36 %. Den gjelder for om lag 1,25 mill. kr i overskudd i året og 2,6 mill. kr i gjeld, etter skattereglene for 2026. Sparing er en andel av det som er igjen etter mva, kostnader og skatt.</div>
       <div class="ts" id="lonn-std" style="margin-top:4px">Satsene huskes på denne enheten.${std?'':` <button class="linkbtn" onclick="lonnStandard()">Tilbake til standard</button>`}</div></div>
     <div id="lonn-res">${lonnResultat()}</div>
+    <div id="lonn-ekstra">${lonnEkstra()}</div>
     <p class="ts">Beregningen bygger på det som er fakturert, ikke det som er betalt. Overfør når pengene er kommet inn på bedriftskontoen. Det er et anslag og erstatter ikke regnskapsfører eller skattemeldingen.</p>
     <div style="height:40px"></div>`;
 };
 function lonnOppdater(){
   const el=document.getElementById('lonn-res'); if(el) el.innerHTML=lonnResultat();
+  const ek=document.getElementById('lonn-ekstra'); if(ek) ek.innerHTML=lonnEkstra();
   const c=lonnOppsett(), st=document.getElementById('lonn-std');
   if(st) st.innerHTML='Satsene huskes på denne enheten.'+(c.skatt===LONN_STD.skatt && c.spar===LONN_STD.spar ? '' : ' <button class="linkbtn" onclick="lonnStandard()">Tilbake til standard</button>');
 }
@@ -2836,7 +3163,7 @@ async function nyGjenNokkel(){
 }
 
 // ================= Sikkerhetskopi, gjenoppretting og kundeimport =================
-const KOPI_TABELLER = ['kunder','varer','legemidler','maler','vakter','oppdrag','journal','nokler','historikk','medlemmer'];
+const KOPI_TABELLER = ['kunder','varer','legemidler','maler','vakter','kolleger','praksisinnstillinger','oppdrag','journal','nokler','historikk','medlemmer'];
 // Med i kopien, men legges ikke tilbake fra appen: endringsloggen skal ikke kunne skrives av brukere, og medlemmer styres av administrator
 const KUN_I_KOPI = ['historikk','medlemmer'];
 function kopiPaminnelse(){
@@ -2848,7 +3175,7 @@ function kopiPaminnelse(){
 VIEWS.kopi = () => {
   const vet=kanSkrive() && isMia();
   return `${tilbakeKnapp('meny')}<h1 style="margin-top:2px">Sikkerhetskopi</h1>
-  <div class="card"><p style="margin-top:0">Laster ned alle data som én fil: kunder, oppdrag, fakturagrunnlag, varer, medisiner, maler, vakter, journaler og endringsloggen med tidligere versjoner.</p>
+  <div class="card"><p style="margin-top:0">Laster ned alle data som én fil: kunder, oppdrag, fakturagrunnlag, varer, medisiner, maler, vakter, vaktlaget, innstillinger for praksisen, journaler og endringsloggen med tidligere versjoner.</p>
     <p class="small muted">Journalene er kryptert i filen og kan bare leses med journalpassordet eller gjenopprettingsnøkkelen. Filen kan derfor oppbevares av den som drifter systemet uten at journalene blir lesbare.</p>
     <div class="kv" style="margin:10px 0"><div>Siste kopi</div><div>${SISTE_KOPI?fmtTs(SISTE_KOPI):'Ingen kopi tatt ennå'}</div></div>
     <button class="btn primary" onclick="lastNedKopi()" id="kopi-b">Last ned sikkerhetskopi</button></div>
@@ -2864,7 +3191,8 @@ async function lastNedKopi(){
   const b=document.getElementById('kopi-b'); b.disabled=true; b.textContent='Henter data …';
   try{
     const tabeller={};
-    for(const t of KOPI_TABELLER){ b.textContent='Henter '+t+' …'; tabeller[t]=await hentAlle(t); }
+    // Tabeller som kom med en senere databaseversjon, tas med når de finnes
+    for(const t of KOPI_TABELLER){ b.textContent='Henter '+t+' …'; try{ tabeller[t]=await hentAlle(t); }catch(e){ if(manglerTabell(e)) tabeller[t]=[]; else throw e; } }
     const antall=Object.fromEntries(Object.entries(tabeller).map(([t,r])=>[t,r.length]));
     const fil={app:'vet-oppdrag', format:2, antall, tatt:nowTs(), praksis:{id:ME.medlem.praksis_id, navn:ME.praksis}, tattAv:ME.user.email, tabeller};
     const navn=`vet-oppdrag-sikkerhetskopi-${TODAY}.json`;
@@ -2979,7 +3307,10 @@ function visLogin(){
     <label class="f">E-post</label><input type="text" id="li-e" autocomplete="username" inputmode="email">
     <label class="f">Passord</label><input type="password" id="li-p" autocomplete="current-password">
     <button class="btn primary" style="width:100%;margin-top:16px" id="li-b">Logg inn</button></form>
-    <div style="text-align:center;margin-top:12px"><button class="linkbtn" onclick="visGlemt()">Glemt passord?</button></div>`);
+    <div style="text-align:center;margin-top:12px"><button class="linkbtn" onclick="visGlemt()">Glemt passord?</button></div>
+    <p class="small muted" id="li-hjelp" style="text-align:center;margin:12px 0 0"></p>`);
+  // Supportadressen hentes fra avtalen i databasen (schema_v6.sql), fordi koden er offentlig
+  sb.rpc('support_adresse').then(r=>{ const el=document.getElementById('li-hjelp'); if(el && !r.error && r.data) el.textContent='Får du ikke logget inn? Skriv til '+r.data+'.'; }).catch(()=>{});
 }
 async function loggInnPassord(){
   const b=document.getElementById('li-b'); b.disabled=true;
@@ -3157,7 +3488,7 @@ async function loggUtNa(){
 
 // ================= Lokal kopi =================
 const SYNC = {state:'idle', dirty:false, timer:null, running:false, again:false, last:null, base:{}, feil:''};
-const TOM = () => ({kunder:[],oppdrag:[],maler:[],varer:[],medisiner:[],vakter:[]});
+const TOM = () => ({kunder:[],oppdrag:[],maler:[],varer:[],medisiner:[],vakter:[],kolleger:[]});
 let SISTE_KOPI = null;
 function cacheSave(){ if(!ME.user) return; try{ localStorage.setItem('vet5-cache-'+ME.user.id, JSON.stringify({S, base:SYNC.base})); }catch(e){} }
 function cacheLoad(){
@@ -3168,7 +3499,7 @@ function cacheLoad(){
 // ================= Synkronisering =================
 const P = () => ME.medlem.praksis_id;
 // Supabase gir høyst 1000 rader per spørring. Hent i sider så ingenting faller bort når datamengden vokser.
-const SORTERING = {kunder:'nr', varer:'nr', journal:'oppdrag_id', nokler:'praksis_id', medlemmer:'user_id'};
+const SORTERING = {kunder:'nr', varer:'nr', journal:'oppdrag_id', nokler:'praksis_id', medlemmer:'user_id', praksisinnstillinger:'praksis_id'};
 async function hentAlle(t, side=1000){
   const ut=[];
   for(let fra=0;;fra+=side){
@@ -3176,14 +3507,16 @@ async function hentAlle(t, side=1000){
     if(r.error) throw r.error; ut.push(...r.data); if(r.data.length<side) return ut;
   }
 }
-// k=kunder, o=oppdrag(+journal), m=maler, v=varer, l=legemidler, w=vakter
-const SAML = [['k','kunder',x=>x.nr],['o','oppdrag',x=>x.id],['m','maler',x=>x.id],['v','varer',x=>x.nr],['l','medisiner',x=>x.id],['w','vakter',x=>x.id]];
+// k=kunder, o=oppdrag(+journal), m=maler, v=varer, l=legemidler, w=vakter, c=kolleger
+const SAML = [['k','kunder',x=>x.nr],['o','oppdrag',x=>x.id],['m','maler',x=>x.id],['v','varer',x=>x.nr],['l','medisiner',x=>x.id],['w','vakter',x=>x.id],['c','kolleger',x=>x.id]];
 const nokler = () => { const m={}; for(const [p,a,key] of SAML) (S[a]||[]).forEach(x=>m[p+':'+key(x)]=x); return m; };
 function endredeNokler(){ const m=nokler(), out={}; for(const k in m){ if(JSON.stringify(m[k])!==SYNC.base[k]) out[k]=m[k]; } return out; }
 const tilKunde = k => ({praksis_id:P(), nr:k.nr, navn:k.navn, kontakt:k.kontakt||null, adresse:k.adresse||null, postnr:k.postnr||null, sted:k.sted||null, tlf:k.tlf||null, produsentnr:k.produsentnr||null});
 const tilOppdrag = o => ({id:o.id, praksis_id:P(), kundenr:o.kundenr, dato:o.dato, tid:o.tid||null, status:o.status, fakturer:!!o.fakturer, fakturert:!!o.fakturert,
   fakturert_ts:o.fakturertTs||null, ferdig_ts:o.ferdigTs||null, henvendelse_ts:o.henvendelseTs||null, utsatt_fra:o.utsattFra||null, linjer:o.linjer||[],
-  med_sum:Math.round(alleMedLinjer(o).reduce((s,m)=>s+(+m.antall||0)*(+m.pris||0),0)*100)/100, vakt:(o.vakt===true||o.vakt===false)?o.vakt:null, dhp_ts:o.dhpTs||null, opprinnelig:o.opprinnelig||null});
+  med_sum:Math.round(alleMedLinjer(o).reduce((s,m)=>s+(+m.antall||0)*(+m.pris||0),0)*100)/100, vakt:(o.vakt===true||o.vakt===false)?o.vakt:null, dhp_ts:o.dhpTs||null, opprinnelig:o.opprinnelig||null,
+  ...(DB.v6===false ? {} : {semin:o.semin||null})});
+const utenSemin = x => { const y=Object.assign({},x); delete y.semin; return y; };
 const tilJournal = async o => ({oppdrag_id:o.id, praksis_id:P(), henvendelse:null, dyr:[], medisiner:[], journal_ts:o.journalTs||null,
   kryptert: await KRYPTO.krypter(JN, {henvendelse:o.henvendelse||'', dyr:o.dyr||[], flokk:o.flokk||[], plan:planAv(o)})});
 async function journalKlartekst(j){ if(!j) return null; if(j.kryptert){ const d=await KRYPTO.dekrypter(JN, j.kryptert); return Object.assign({journal_ts:j.journal_ts}, d); } return {journal_ts:j.journal_ts, henvendelse:j.henvendelse, dyr:j.dyr, medisiner:j.medisiner}; }
@@ -3193,7 +3526,15 @@ const tilVare = v => ({praksis_id:P(), nr:v.nr, navn:v.navn, pris:v.pris, enhet:
 const DB = {enheter:null};
 const tilLegemiddel = m => Object.assign({id:m.id, praksis_id:P(), navn:m.navn, pris:+m.pris||0, enhet:m.enhet||null, aktiv:m.aktiv!==false}, DB.enheter===false ? {} : {enheter:Array.isArray(m.enheter)?m.enheter:[]});
 const utenEnheter = x => { const y=Object.assign({},x); delete y.enheter; return y; };
-const tilVakt = w => ({id:w.id, praksis_id:P(), fra:w.fra, til:w.til, serie:w.serie||null, deleted:!!w.deleted});
+// Vaktlag og semin (schema_v6.sql): kolonnene sendes til databasen svarer at de mangler. Da huskes det på enheten.
+DB.v6 = (()=>{ try{ const v=localStorage.getItem('vet-v6'); return v==='1'?true:v==='0'?false:null; }catch(e){ return null; } })();
+const settV6 = v => { if(DB.v6===v) return; DB.v6=v; try{ localStorage.setItem('vet-v6', v?'1':'0'); }catch(e){} };
+const v6Feil = e => !!e && (manglerTabell(e) || /kollega_id|'type'|semin/i.test(e.message||''));
+const tilVakt = w => Object.assign({id:w.id, praksis_id:P(), fra:w.fra, til:w.til, serie:w.serie||null, deleted:!!w.deleted},
+  DB.v6===false ? {} : {kollega_id:w.kollegaId||null, type:w.type||'vakt'});
+const utenV6Vakt = x => { const y=Object.assign({},x); delete y.kollega_id; delete y.type; return y; };
+const tilKollega = c => ({id:c.id, praksis_id:P(), navn:c.navn, tlf:c.tlf||null, epost:c.epost||null, sted:c.sted||null, farge:c.farge||null, deleted:!!c.deleted});
+const fraKollega = r => ({id:r.id, navn:r.navn, tlf:r.tlf||'', epost:r.epost||'', sted:r.sted||'', farge:r.farge||'', deleted:!!r.deleted});
 const fraKunde = r => ({nr:r.nr, navn:r.navn, kontakt:r.kontakt||'', adresse:r.adresse||'', postnr:r.postnr||'', sted:r.sted||'', tlf:r.tlf||'', produsentnr:r.produsentnr||''});
 function fraOppdrag(r,j){
   let dyr = j ? (j.dyr||[]) : [];
@@ -3205,13 +3546,14 @@ function fraOppdrag(r,j){
   }
   return migrerFlokk(Object.assign({id:r.id, nr:r.nr||null, kundenr:r.kundenr, dato:r.dato, tid:r.tid||'', status:r.status, fakturer:r.fakturer, fakturert:r.fakturert,
     fakturertTs:r.fakturert_ts, ferdigTs:r.ferdig_ts, henvendelseTs:r.henvendelse_ts, utsattFra:r.utsatt_fra||undefined, linjer:r.linjer||[], medSum:+r.med_sum||0,
-    vakt:(r.vakt===true||r.vakt===false)?r.vakt:null, dhpTs:r.dhp_ts||null, opprinnelig:r.opprinnelig||null,
+    vakt:(r.vakt===true||r.vakt===false)?r.vakt:null, dhpTs:r.dhp_ts||null, opprinnelig:r.opprinnelig||null, ...(r.semin?{semin:r.semin}:{}),
     henvendelse: j?(j.henvendelse||''):'', dyr, flokk: j?(j.flokk||[]):[], journalTs: j?j.journal_ts:null}, planFra(j&&j.plan)));
 }
 const fraMal = r => Object.assign({id:r.id, deleted:r.deleted}, r.data);
 const fraVare = r => ({nr:r.nr, navn:r.navn, pris:r.pris==null?null:+r.pris, enhet:r.enhet||'', konto:r.konto, type:r.type||'Normal', aktiv:r.aktiv!==false});
 const fraLegemiddel = r => Object.assign({id:r.id, navn:r.navn, pris:+r.pris||0, enhet:r.enhet||'', aktiv:r.aktiv!==false}, Array.isArray(r.enheter)&&r.enheter.length ? {enheter:r.enheter} : {});
-const fraVakt = r => ({id:r.id, fra:new Date(r.fra).toISOString(), til:new Date(r.til).toISOString(), serie:r.serie||null, deleted:!!r.deleted});
+const fraVakt = r => Object.assign({id:r.id, fra:new Date(r.fra).toISOString(), til:new Date(r.til).toISOString(), serie:r.serie||null, deleted:!!r.deleted},
+  r.kollega_id ? {kollegaId:r.kollega_id} : {}, r.type && r.type!=='vakt' ? {type:r.type} : {});
 
 function scheduleSync(){ SYNC.dirty=true; clearTimeout(SYNC.timer); SYNC.timer=setTimeout(()=>sync(),1200); renderSync(); }
 async function sync(){
@@ -3228,10 +3570,10 @@ async function sync(){
   const chk = r => { if(r.error) throw r.error; return r; };
   try{
     // 1. Send lokale endringer
-    const ch=endredeNokler(), sendt={}, b={k:[],o:[],j:[],m:[],v:[],l:[],w:[],f:[]};
+    const ch=endredeNokler(), sendt={}, b={k:[],o:[],j:[],m:[],v:[],l:[],w:[],c:[],f:[]};
     for(const k in ch){ const x=ch[k], p=k[0];
       if(vet){ if(p==='k') b.k.push(tilKunde(x)); else if(p==='o'){ b.o.push(tilOppdrag(x)); b.j.push(await tilJournal(x)); } else if(p==='m') b.m.push(tilMal(x));
-        else if(p==='v') b.v.push(tilVare(x)); else if(p==='l') b.l.push(tilLegemiddel(x)); else if(p==='w') b.w.push(tilVakt(x)); }
+        else if(p==='v') b.v.push(tilVare(x)); else if(p==='l') b.l.push(tilLegemiddel(x)); else if(p==='w') b.w.push(tilVakt(x)); else if(p==='c') b.c.push(tilKollega(x)); }
       else if(p==='o') b.f.push(x);
       sendt[k]=JSON.stringify(x);
     }
@@ -3240,21 +3582,38 @@ async function sync(){
     if(b.l.length){ let r=await sb.from('legemidler').upsert(b.l);
       if(r.error && /enheter/i.test(r.error.message||'')){ DB.enheter=false; r=await sb.from('legemidler').upsert(b.l.map(utenEnheter)); }
       chk(r); }
-    if(b.o.length) chk(await sb.from('oppdrag').upsert(b.o));
+    if(b.o.length){ let r=await sb.from('oppdrag').upsert(b.o);
+      // Uten schema_v6: seminopplysningene ligger bare i journalen til databasen er oppdatert
+      if(r.error && v6Feil(r.error)){ settV6(false); r=await sb.from('oppdrag').upsert(b.o.map(utenSemin)); }
+      chk(r); }
     if(b.j.length) chk(await sb.from('journal').upsert(b.j));
     if(b.m.length) chk(await sb.from('maler').upsert(b.m));
-    if(b.w.length) chk(await sb.from('vakter').upsert(b.w));
+    if(b.w.length){ let r=await sb.from('vakter').upsert(b.w);
+      // Uten schema_v6: egne vakter sendes uten de nye kolonnene. Vaktlaget venter på enheten.
+      if(r.error && v6Feil(r.error)){ settV6(false); const egne=S.vakter.filter(egenVakt).map(w=>w.id);
+        b.w.filter(x=>!egne.includes(x.id)).forEach(x=>{ delete sendt['w:'+x.id]; });
+        const rest=b.w.filter(x=>egne.includes(x.id)).map(utenV6Vakt); r = rest.length ? await sb.from('vakter').upsert(rest) : {error:null}; }
+      chk(r); }
+    if(b.c.length){ const r=await sb.from('kolleger').upsert(b.c);
+      if(r.error){ if(v6Feil(r.error)){ settV6(false); b.c.forEach(x=>{ delete sendt['c:'+x.id]; }); } else throw r.error; } }
     for(const o of b.f) chk(await sb.from('oppdrag').update({fakturert:!!o.fakturert, fakturert_ts:o.fakturertTs||null}).eq('id',o.id));
     for(const k in sendt) SYNC.base[k]=sendt[k];
     // 2. Hent alt
     const hent = t => hentAlle(t);
     const [rk,ro,rv,rw] = [await hent('kunder'), await hent('oppdrag'), await hent('varer'), await hent('vakter')];
     const [rj,rm,rl] = vet ? [await hent('journal'), await hent('maler'), await hent('legemidler')] : [[],[],[]];
+    let rc=null;
+    // Vaktlaget skal aldri stoppe resten av lagringen: feiler hentingen, beholdes kollegene på enheten
+    if(vet){ try{ rc=await hent('kolleger'); settV6(true); }catch(e){ if(v6Feil(e)) settV6(false); else console.error('Vaktlag', e); } }
+    else if(rw.length) settV6('kollega_id' in rw[0]);
     if(rl.length) DB.enheter = Object.prototype.hasOwnProperty.call(rl[0],'enheter');
     // 3. Første gang: legg inn demodata og standardlister for veterinæren
     if(vet){
       let ny=false;
       if(!ME.medlem.live && !rk.length && !ro.length && !S.kunder.length){ const d=seedKunderOppdrag(); S.kunder=d.kunder; S.oppdrag=d.oppdrag; S.vakter=S.vakter.length?S.vakter:seedVakter(); ny=true; }
+      // Testpraksis: oppdiktede kolleger i vaktlaget én gang, så funksjonen kan prøves
+      const lagDemo='vet-lagdemo-'+P(); let lagGjort=false; try{ lagGjort=!!localStorage.getItem(lagDemo); }catch(e){}
+      if(!ME.medlem.live && rc && !rc.length && !S.kolleger.length && !lagGjort){ S.kolleger=seedKolleger(); S.vakter=S.vakter.concat(seedLagVakter(S.kolleger)); try{ localStorage.setItem(lagDemo,'1'); }catch(e){} ny=true; }
       if(!rv.length && !S.varer.length){ S.varer=seedVarer(); ny=true; }
       if(!rl.length && !S.medisiner.length){ S.medisiner=seedMedisiner(); ny=true; }
       if(!rm.length && !S.maler.length){ S.maler=seedMaler(); ny=true; }
@@ -3270,16 +3629,18 @@ async function sync(){
     rv.forEach(r=>remote['v:'+r.nr]=fraVare(r));
     rl.forEach(r=>remote['l:'+r.id]=fraLegemiddel(r));
     rw.forEach(r=>remote['w:'+r.id]=fraVakt(r));
+    (rc||[]).forEach(r=>remote['c:'+r.id]=fraKollega(r));
     // 4. Flett: lokale endringer som ikke er sendt, beholdes
     const lokal=nokler(), ut={};
     for(const k in lokal){ const endret = JSON.stringify(lokal[k])!==SYNC.base[k]; ut[k] = (endret || !remote[k]) ? lokal[k] : remote[k]; }
     for(const k in remote){ if(!(k in ut)) ut[k]=remote[k]; SYNC.base[k]=JSON.stringify(remote[k]); }
-    const forJSON=JSON.stringify(S), ny=TOM(), map={k:'kunder',o:'oppdrag',m:'maler',v:'varer',l:'medisiner',w:'vakter'};
+    const forJSON=JSON.stringify(S), ny=TOM(), map={k:'kunder',o:'oppdrag',m:'maler',v:'varer',l:'medisiner',w:'vakter',c:'kolleger'};
     for(const k in ut) ny[map[k[0]]].push(ut[k]);
     ny.kunder.sort((a,b)=>a.nr-b.nr); ny.varer.sort((a,b)=>a.nr-b.nr);
     S=ny; cacheSave(); SYNC.dirty=Object.keys(endredeNokler()).length>0; SYNC.state='ok'; SYNC.feil=''; SYNC.last=new Date();
     let innEndret=false; try{ innEndret=await innHent(); }catch(e){}
-    if((JSON.stringify(S)!==forJSON || innEndret) && !erIRedigering()) render(); else renderSync();
+    let meldEndret=false; try{ meldEndret=await meldSjekk(); }catch(e){}
+    if((JSON.stringify(S)!==forJSON || innEndret || meldEndret) && !erIRedigering()) render(); else { if(meldEndret) renderFrame(); renderSync(); }
   }catch(e){ console.error(e); SYNC.state='err'; SYNC.feil=oversett(e.message||e); renderSync(); }
   finally{ SYNC.running=false; if(SYNC.again){ SYNC.again=false; setTimeout(()=>sync(),300); } }
 }

@@ -258,6 +258,23 @@ img,table{max-width:100%}
 .avtaletekst p{margin:6px 0}.avtaletekst ul,.avtaletekst ol{padding-left:20px;margin:6px 0}.avtaletekst ul.oppgaver{list-style:none;padding-left:4px}
 .mdtabell{overflow-x:auto;margin:8px 0}.mdtabell table{border-collapse:collapse;width:100%;font-size:13px}
 .mdtabell th,.mdtabell td{border:1px solid var(--line);padding:5px 7px;text-align:left;vertical-align:top}.mdtabell th{background:var(--grey-2)}
+
+/* Mer */
+.mrad .mi{width:34px;height:34px;flex:none;border-radius:9px;background:var(--brand-2);color:var(--brand);display:flex;align-items:center;justify-content:center}
+.mrad .mi svg{width:20px;height:20px}
+.mverdi{font-size:14px;color:var(--muted);white-space:nowrap;font-variant-numeric:tabular-nums}
+.mverdi.varsel{color:var(--warn);font-weight:600}
+.profil{padding:14px}
+.initialer{width:46px;height:46px;flex:none;border-radius:50%;background:var(--brand);color:#fff;font-weight:700;font-size:17px;display:flex;align-items:center;justify-content:center;letter-spacing:.5px}
+.profil-sync{display:flex;align-items:center;gap:8px;margin-top:12px;padding-top:10px;border-top:1px solid var(--line);font-size:13px;color:var(--muted)}
+.faq{border-top:1px solid var(--line)}
+.list0>.faq:first-child{border-top:0}
+.faq summary{list-style:none;cursor:pointer;min-height:52px;padding:14px 40px 14px 14px;font-weight:600;position:relative}
+.faq summary::-webkit-details-marker{display:none}
+.faq summary::after{content:'';position:absolute;right:18px;top:50%;width:8px;height:8px;border-right:2px solid var(--muted);border-bottom:2px solid var(--muted);transform:translateY(-70%) rotate(45deg);transition:transform .15s}
+.faq[open] summary::after{transform:translateY(-30%) rotate(-135deg)}
+.faq p{margin:0;padding:0 14px 14px;font-size:14px}
+.profil .sub{display:block;font-size:13px;color:var(--muted);margin-top:2px}
 /* Adminsiden: bred skjerm, tabeller og skjema i to kolonner */
 body.admin .wrap,body.admin .top-in{max-width:1240px}
 body.admin .wrap{padding-bottom:40px}
@@ -288,6 +305,14 @@ body.admin .modal{max-width:620px}
   body.admin .top-in .afaner button{flex:0 0 auto}
   body.admin #meg{font-size:12px}
 }
+/* Meldinger fra kundene */
+.ateller{display:inline-block;background:var(--warn);color:#fff;border-radius:99px;font-size:12px;font-weight:700;padding:0 7px;line-height:18px;vertical-align:1px}
+.atabell tr.ulest td{font-weight:600}
+.traad{display:flex;flex-direction:column;gap:10px;margin-bottom:14px}
+.boble{max-width:88%;border-radius:14px;padding:10px 14px;border:1px solid var(--line);background:var(--card)}
+.boble.fra-meg{align-self:flex-end;background:var(--brand-2);border-color:transparent}
+.boble.fra-support{align-self:flex-start}
+.bobletekst{white-space:pre-wrap;word-break:break-word;margin-top:2px}
 </style>
 </head>
 <body class="admin">
@@ -368,13 +393,13 @@ function toast(t){ const el=document.getElementById('toast'); el.textContent=t; 
 function modal(html){ document.getElementById('modal').innerHTML=`<div class="modal-bg" onclick="if(event.target===this)closeModal()"><div class="modal">${html}</div></div>`; }
 function closeModal(){ document.getElementById('modal').innerHTML=''; }
 function lastNedBlob(blob, navn){ const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=navn; document.body.appendChild(a); a.click(); setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},800); }
-const feiltekst = e => { const m=String(e&&e.message||e||''); if(/fetch|network/i.test(m)) return 'Ingen kontakt med serveren.'; if(/function .* does not exist|schema cache/i.test(m)) return 'Databasen er ikke oppdatert. Kjør schema_v4.sql i Supabase.'; return m; };
+const feiltekst = e => { const m=String(e&&e.message||e||''); if(/fetch|network/i.test(m)) return 'Ingen kontakt med serveren.'; if(/function .* does not exist|schema cache/i.test(m)) return 'Databasen er ikke oppdatert. Kjør den nyeste schema-filen (schema_v6.sql) i Supabase.'; return m; };
 async function rpc(navn, args){ const r=await sb.rpc(navn, args||{}); if(r.error) throw r.error; return r.data; }
 async function gjor(fn, ok){ try{ await fn(); if(ok) toast(ok); return true; }catch(e){ toast(feiltekst(e)); return false; } }
 
 // ---------- Tilstand ----------
 const A = {me:null, fane:'kunder', valgt:null, praksiser:[], brukere:[], avtaler:{versjoner:[],aksept:[]}, logg:[],
-  kf:{status:'alle', sok:''}, bf:{praksis:'', sok:''}, utkast:null, kopi:{valgt:null, periode:'alt', fra:'', til:''}, ab:{mnd:'', mva:false, test:false, rader:[]}};
+  kf:{status:'alle', sok:''}, bf:{praksis:'', sok:''}, utkast:null, sup:{db:null, liste:[], valgt:null, meldinger:[], filter:'apne'}, kopi:{valgt:null, periode:'alt', fra:'', til:''}, ab:{mnd:'', mva:false, test:false, rader:[]}};
 
 // ---------- Innlogging ----------
 const loginEl = () => document.getElementById('login');
@@ -418,7 +443,8 @@ async function start(){
 
 // ---------- Data ----------
 async function lastAlt(){
-  const [p,b,a,l]=await Promise.allSettled([rpc('admin_praksiser'), rpc('admin_brukere'), rpc('admin_avtaler'), rpc('admin_logg_liste',{p_antall:300})]);
+  const [p,b,a,l,m]=await Promise.allSettled([rpc('admin_praksiser'), rpc('admin_brukere'), rpc('admin_avtaler'), rpc('admin_logg_liste',{p_antall:300}), rpc('admin_support_liste')]);
+  if(m.status==='fulfilled'){ A.sup.db=true; A.sup.liste=m.value||[]; } else A.sup.db=false;
   if(p.status==='fulfilled') A.praksiser=p.value||[]; else toast(feiltekst(p.reason));
   if(b.status==='fulfilled') A.brukere=b.value||[];
   if(a.status==='fulfilled') A.avtaler=a.value||{versjoner:[],aksept:[]};
@@ -429,14 +455,17 @@ const praksis = id => A.praksiser.find(p=>p.id===id);
 const sistePublisert = () => A.avtaler.versjoner.filter(v=>v.publisert).sort((a,b)=>String(b.publisert).localeCompare(String(a.publisert)))[0]||null;
 
 // ---------- Visning ----------
-const FANER = [['kunder','Kunder'],['brukere','Brukere'],['avtaler','Avtaler'],['kopi','Sikkerhetskopi'],['abonnement','Abonnement'],['logg','Logg']];
-function render(){
-  document.getElementById('faner').innerHTML = FANER.map(([k,t])=>`<button class="${A.fane===k?'on':''}" onclick="byttFane('${k}')">${t}</button>`).join('');
-  renderInnhold();
+const FANER = [['kunder','Kunder'],['brukere','Brukere'],['meldinger','Meldinger'],['avtaler','Avtaler'],['kopi','Sikkerhetskopi'],['abonnement','Abonnement'],['logg','Logg']];
+const nyeSaker = () => A.sup.liste.filter(t=>t.uleste>0).length;
+function render(){ renderFaner(); renderInnhold(); }
+function renderFaner(){
+  const n=nyeSaker();
+  document.getElementById('faner').innerHTML = FANER.map(([k,t])=>`<button class="${A.fane===k?'on':''}" onclick="byttFane('${k}')"${k==='meldinger'&&n?` aria-label="Meldinger, ${n} med nye meldinger"`:''}>${t}${k==='meldinger'&&n?` <span class="ateller">${n}</span>`:''}</button>`).join('');
+  
 }
-function byttFane(k){ A.fane=k; A.valgt=null; A.utkast=null; render(); window.scrollTo(0,0); }
+function byttFane(k){ A.fane=k; A.valgt=null; A.utkast=null; A.sup.valgt=null; render(); window.scrollTo(0,0); if(k==='meldinger') lastSupport().then(render); }
 function renderInnhold(){
-  const v = {kunder: A.valgt ? visPraksis : visKunder, brukere: visBrukere, avtaler: A.utkast ? visUtkast : visAvtaler, kopi: visKopi, abonnement: visAbonnement, logg: visLogg}[A.fane];
+  const v = {kunder: A.valgt ? visPraksis : visKunder, brukere: visBrukere, meldinger: A.sup.valgt ? visSak : visMeldinger, avtaler: A.utkast ? visUtkast : visAvtaler, kopi: visKopi, abonnement: visAbonnement, logg: visLogg}[A.fane];
   document.getElementById('main').innerHTML = v();
   if(A.fane==='abonnement' && !A.ab.lastet) lastAbonnement();
 }
@@ -448,6 +477,53 @@ function avtaleTekst(p){
   const siste = p.avtale.versjon_id===s.id;
   return `${siste?'':'<span class="pill s-utsatt">Eldre versjon</span> '}v${esc(p.avtale.versjon)} · ${fmtD(p.avtale.tid)}`;
 }
+
+// ---------- Meldinger fra kundene ----------
+// Kundene skriver i appen (Mer → Hjelp og kontakt). Svaret kommer tilbake der.
+const SAK_TYPE = {sporsmal:'Spørsmål', feil:'Feil', onske:'Ønske'};
+const SAK_STATUS = {ny:'Venter på svar', besvart:'Besvart', lukket:'Lukket'};
+const sakPill = t => t.status==='ny' ? '<span class="pill s-utsatt">Venter på svar</span>' : t.status==='besvart' ? '<span class="pill s-fullfort">Besvart</span>' : '<span class="pill s-bestilt">Lukket</span>';
+async function lastSupport(){ try{ A.sup.liste=await rpc('admin_support_liste')||[]; A.sup.db=true; }catch(e){ A.sup.db=false; } }
+function visMeldinger(){
+  if(A.sup.db===false) return `<h1>Meldinger</h1><div class="card">Meldinger er ikke slått på ennå. Kjør <span class="mono">schema_v6.sql</span> i Supabase → SQL Editor, og last siden på nytt. Til da sender kundene e-post.</div>`;
+  const f=A.sup.filter, l=A.sup.liste.filter(t=>f==='alle' || (f==='apne' ? t.status!=='lukket' : t.status==='lukket'));
+  const ant = k => A.sup.liste.filter(t=>k==='alle' || (k==='apne' ? t.status!=='lukket' : t.status==='lukket')).length;
+  return `<div class="row between"><h1>Meldinger</h1><button class="btn" onclick="lastSupport().then(render)">Oppdater</button></div>
+  <div class="chips" style="margin:0 0 10px">${[['apne','Åpne'],['lukket','Lukket'],['alle','Alle']].map(([k,t])=>`<button class="chip ${f===k?'on':'x'}" onclick="A.sup.filter='${k}';renderInnhold()">${t} (${ant(k)})</button>`).join('')}</div>
+  ${l.length ? `<div class="card list0 tabellramme"><table class="atabell"><thead><tr><th>Status</th><th>Kunde</th><th>Fra</th><th>Type</th><th>Siste melding</th><th>Sist</th></tr></thead><tbody>
+    ${l.map(t=>`<tr class="klikk${t.uleste?' ulest':''}" onclick="apneSak(${js(t.id)})"><td>${sakPill(t)}${t.uleste?` <span class="ateller" aria-label="${t.uleste} nye">${t.uleste}</span>`:''}</td>
+      <td><strong>${esc(t.praksis)}</strong></td><td>${esc(t.navn||t.epost||'')}<div class="small muted">${t.rolle==='fakturering'?'Fakturering':'Veterinær'}</div></td>
+      <td>${esc(SAK_TYPE[t.type]||t.type)}</td><td class="small" style="max-width:380px">${esc(t.siste||'')}</td><td class="small">${esc(fmtTs(t.sist))}</td></tr>`).join('')}</tbody></table></div>`
+    : `<div class="card muted">Ingen meldinger${A.sup.liste.length?' med dette filteret':' ennå'}.</div>`}
+  <p class="small muted">Kundene skriver i appen under Mer → Hjelp og kontakt, og svaret ditt kommer tilbake der. Når du åpner en melding, merkes den som lest.</p>`;
+}
+async function apneSak(id){
+  A.sup.valgt=id; A.sup.meldinger=null; renderInnhold(); window.scrollTo(0,0);
+  try{ const d=await rpc('admin_support_traad',{p_traad:id}); A.sup.meldinger=(d&&d.meldinger)||[]; const t=A.sup.liste.find(x=>x.id===id); if(t) t.uleste=0; render(); }
+  catch(e){ toast(feiltekst(e)); A.sup.meldinger=[]; renderInnhold(); }
+}
+function visSak(){
+  const t=A.sup.liste.find(x=>x.id===A.sup.valgt); if(!t) return '<div class="card muted">Fant ikke meldingen.</div>';
+  const ms=A.sup.meldinger, info=(ms||[]).map(m=>m.info).filter(Boolean).pop();
+  return `<button class="linkbtn" onclick="A.sup.valgt=null;renderInnhold()">← Alle meldinger</button>
+  <div class="row between" style="margin-top:6px;flex-wrap:wrap;gap:8px"><h1 style="margin:0">${esc(SAK_TYPE[t.type]||'Melding')} fra ${esc(t.praksis)}</h1><span>${sakPill(t)}</span></div>
+  <div class="small muted" style="margin:4px 0 12px">${esc(t.navn||'')}${t.epost?' · '+esc(t.epost):''} · ${t.rolle==='fakturering'?'fakturering':'veterinær'} · startet ${esc(fmtTs(t.opprettet))}</div>
+  <div class="todelt"><div>
+    ${ms===null ? '<div class="card muted">Henter …</div>' : `<div class="traad">${ms.map(m=>`<div class="boble ${m.fra==='support'?'fra-meg':'fra-support'}"><div class="small muted">${m.fra==='support'?'Du':'Kunden'} · ${esc(fmtTs(m.opprettet))}${m.fra==='support'?(m.lest?' · lest':' · ikke lest ennå'):''}</div><div class="bobletekst">${esc(m.tekst)}</div></div>`).join('')}</div>`}
+    <label class="f" for="sv-t">Svar</label><textarea id="sv-t" rows="5" maxlength="4000" placeholder="Svaret vises for kunden i appen"></textarea>
+    <div class="row" style="gap:8px;margin-top:10px;flex-wrap:wrap"><button class="btn primary" onclick="sendSvar()">Send svar</button>
+      ${t.status==='lukket'?`<button class="btn" onclick="settSakStatus('besvart')">Åpne igjen</button>`:`<button class="btn" onclick="settSakStatus('lukket')">Lukk saken</button>`}</div>
+    <p class="small muted">Kunden ser svaret under Mer → Hjelp og kontakt, og Mer får et tall. Skriver kunden igjen, åpnes saken på nytt.</p>
+  </div><div>${info?`<div class="card"><p class="lbl">Fra appen</p><div class="small">Versjon ${esc(info.versjon||'–')} · ${esc(info.rolle||'')}</div><div class="small muted" style="margin-top:4px;word-break:break-word">${esc(info.enhet||'')}</div></div>`:''}</div></div>`;
+}
+async function sendSvar(){
+  const tekst=verdi('sv-t'); if(!tekst){ toast('Skriv et svar først'); return; }
+  if(await gjor(()=>rpc('admin_support_svar',{p_traad:A.sup.valgt, p_tekst:tekst}), 'Svaret er sendt')){ await lastSupport(); await apneSak(A.sup.valgt); }
+}
+async function settSakStatus(st){ if(await gjor(()=>rpc('admin_support_status',{p_traad:A.sup.valgt, p_status:st}), st==='lukket'?'Saken er lukket':'Saken er åpnet igjen')){ await lastSupport(); render(); } }
+// Nye meldinger hentes hvert annet minutt mens siden er åpen
+// Bare listen tegnes på nytt, så et svar du holder på å skrive, ikke forsvinner
+setInterval(()=>{ if(A.me && document.visibilityState==='visible' && A.sup.db) lastSupport().then(()=>{ if(A.fane==='meldinger' && !A.sup.valgt) render(); else renderFaner(); }); }, 120000);
 
 // ---------- Kunder ----------
 function visKunder(){
