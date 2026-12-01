@@ -1330,19 +1330,31 @@ function byttKjoring(){
 const STANDARD_FAV = ['Grunnhonorar','Kjøring','Kjøring vakt','Utstyr','Timespris klinisk arbeid'];
 // Tjenester som hører til journalen: de som er koblet til malene som er brukt på dyrene,
 // og for dyr uten mal: varer som begynner med et ord fra diagnosen («Helseattest» → «Helseattest storfe»).
+// Hvilke dyrearter et varenavn gjelder, for eksempel «Klinisk undersøkelse hund» → Hund. «Smådyr» gjelder hund og katt.
+// Bruker de samme ordene som gjetter dyreart fra henvendelsen (ART_ORD).
+function arterIVare(navn){
+  const t=String(navn||'').toLowerCase(), ut=new Set(ART_ORD.filter(([,r])=>r.test(t)).map(([a])=>a));
+  if(/smådyr/.test(t)){ ut.add('Hund'); ut.add('Katt'); }
+  return ut;
+}
+// Arter i oppdraget. Tomt sett betyr at alt passer (ingen dyr, eller bare «Annet»).
+const arterIOppdrag = o => new Set((o.dyr||[]).map(d=>d.art).filter(a=>a && ART_ORD.some(([x])=>x===a)));
+const passerArt = (v, arter) => { if(!arter || !arter.size) return true; const a=arterIVare(v.navn); return !a.size || [...a].some(x=>arter.has(x)); };
 function journalVarer(o, har){
   const aktive=aktiveVarer(), ut=[], legg = v => { if(v && !har.has(v.nr) && !ut.includes(v)) ut.push(v); };
   [...new Set((o.dyr||[]).map(d=>d.mal).filter(Boolean))].forEach(id=>{ const m=malById(id); ((m&&m.tjenester)||[]).forEach(nr=>legg(aktive.find(v=>v.nr===nr))); });
   const ordI = t => String(t||'').toLowerCase().split(/[^a-zæøå]+/).filter(w=>w.length>=6 && !IKKE_MALORD.has(w));
   // Dyr uten mal: diagnosen mot første ord i varenavnet. Malens egne tjenester er mer presise enn ord i teksten.
   const ord=[...new Set((o.dyr||[]).filter(d=>!d.mal).flatMap(d=>ordI(d.diagnose)))];
-  if(ord.length) aktive.filter(v=>{ const f=ordI(v.navn)[0]; return f && String(v.navn).toLowerCase().startsWith(f) && ord.some(w=>f.startsWith(w.slice(0,6))); }).forEach(legg);
+  // Varer som nevner en annen dyreart enn dyrene i oppdraget, tas ikke med (ikke «Klinisk undersøkelse hund» for en ku)
+  const arter=arterIOppdrag(o);
+  if(ord.length) aktive.filter(v=>{ const f=ordI(v.navn)[0]; return f && String(v.navn).toLowerCase().startsWith(f) && ord.some(w=>f.startsWith(w.slice(0,6))) && passerArt(v, arter); }).forEach(legg);
   return ut.slice(0,8);
 }
-function mestBrukteVarer(n, unntatt){
+function mestBrukteVarer(n, unntatt, arter){
   const c={}; S.oppdrag.forEach(o=>(o.linjer||[]).forEach(l=>{ c[l.varenr]=(c[l.varenr]||0)+1; }));
-  const l=aktiveVarer().filter(v=>c[v.nr] && !unntatt.has(v.nr)).sort((a,b)=>c[b.nr]-c[a.nr]).slice(0,n);
-  STANDARD_FAV.forEach(navn=>{ const v=vareNavn(navn); if(l.length<n && v && !unntatt.has(v.nr) && !l.includes(v)) l.push(v); });
+  const l=aktiveVarer().filter(v=>c[v.nr] && !unntatt.has(v.nr) && passerArt(v, arter)).sort((a,b)=>c[b.nr]-c[a.nr]).slice(0,n);
+  STANDARD_FAV.forEach(navn=>{ const v=vareNavn(navn); if(l.length<n && v && !unntatt.has(v.nr) && !l.includes(v) && passerArt(v, arter)) l.push(v); });
   return l;
 }
 // «Drektighetsundersøkelse første 5 stk» + «Drektighetsundersøkelse stk»: den første varen én gang, deretter én per dyr
@@ -1811,7 +1823,7 @@ function faneAvsluttRed(o,k){
       <label class="antall"><input type="number" min="0" step="any" inputmode="decimal" value="${l.antall}" class="${+l.antall>0?'':'tom'}" oninput="linjeSetLive(${i},this.value,this)" aria-label="Antall ${esc(l.navn)}"><span class="ts">${esc(enh||'stk')}</span></label>
       <button class="x" onclick="fjernLinje(${i})" aria-label="Fjern ${esc(l.navn)}">×</button></div>`; }).join('');
   if(kjFeil(o)) h+=`<div class="rad gjlinje">${IK.varsel}<span class="grow small">${paVakt(o)?'Besøket er på vakt, men har vanlig kjøring.':'Besøket er ikke på vakt, men har kjøring vakt.'}</span><button class="btn sm" onclick="byttKjoring()">Bytt</button></div>`;
-  const har=new Set(o.linjer.map(l=>l.varenr)), fraJ=journalVarer(o, har), fav=mestBrukteVarer(4, new Set([...har, ...fraJ.map(v=>v.nr)]));
+  const har=new Set(o.linjer.map(l=>l.varenr)), fraJ=journalVarer(o, har), fav=mestBrukteVarer(4, new Set([...har, ...fraJ.map(v=>v.nr)]), arterIOppdrag(o));
   if(fraJ.length) h+=`<div class="tilleggsrad fraj"><span class="tlbl">Fra journalen</span>${fraJ.map(v=>`<button class="chip" onclick="leggTilVare(${v.nr})">+ ${esc(v.navn)}</button>`).join('')}</div>`;
   h+=`<div class="tilleggsrad${fraJ.length?' uten-strek':''}">${fraJ.length&&fav.length?'<span class="tlbl">Mest brukt</span>':''}${fav.map(v=>`<button class="chip" onclick="leggTilVare(${v.nr})">+ ${esc(v.navn)}</button>`).join('')}</div>
     <div class="picker" style="padding:8px 14px 12px"><input type="search" placeholder="Søk etter annen vare eller tjeneste" oninput="varePick(this.value)" autocomplete="off" aria-label="Søk etter vare eller tjeneste"><div id="pick-vare"></div></div></div>`;
@@ -2346,7 +2358,7 @@ const MI = {
   om:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M12 11v5.5M12 7.6v.4"/></svg>',
   loggut:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M14 4h5v16h-5"/><path d="M9.5 8l-4 4 4 4M5.5 12H15"/></svg>'
 };
-const APP_VERSJON = '01.12.2026 21.43';
+const APP_VERSJON = '01.12.2026 22.01';
 // Supportadressen står ikke i koden, som er offentlig på GitHub. Den hentes fra avtalen (Del 1, punkt 7),
 // som bare innloggede brukere kan lese. Endres adressen i en ny avtaleversjon, følger appen med.
 function supportEpost(){
@@ -2355,6 +2367,7 @@ function supportEpost(){
   return m ? m[1].replace(/\.$/,'') : '';
 }
 const HVA_NYTT = [
+  ['01.12.2026', 'Rettet: forslagene under Avslutt («Fra journalen» og «Mest brukt») tar ikke lenger med tjenester for andre dyrearter enn dyrene i oppdraget, for eksempel «Klinisk undersøkelse hund» når du har behandlet en ku.'],
   ['01.12.2026', 'Rettet: under Avslutt forsvinner den oransje markeringen på km og «Kjøring vakt: antall mangler» i sjekklisten med en gang du skriver inn km. Knappen «Flytt» heter nå «Endre», som ellers i oppdraget.'],
   ['01.12.2026', 'Fakturering: «Alle utestående» viser alle avsluttede oppdrag som ikke er fakturert, uansett dato. Perioden settes av seg selv, og ligger det oppdrag som ikke er fakturert utenfor perioden du har valgt, får du beskjed.'],
   ['01.12.2026', 'Legg ved skjermbilder når du sender oss en melding. Du kan sladde kundenavn og journaltekst før bildet sendes, og bildene slettes når saken er lukket.'],
