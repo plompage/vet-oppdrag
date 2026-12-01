@@ -420,7 +420,7 @@ nav.tabs button{position:relative}
 .hjelpikon{display:inline-grid;place-items:center;width:28px;height:28px;border-radius:50%;border:1.5px solid var(--brand);background:transparent;color:var(--brandink);font:700 15px/1 Georgia,serif;font-style:italic;cursor:pointer;position:relative}
 .hjelpikon::after{content:"";position:absolute;inset:-8px}
 .hjelpikon[aria-expanded="true"]{background:var(--brand);color:var(--onbrand)}
-.hjelpboks{margin:8px 0 0;background:var(--brand-2);border-radius:10px;padding:10px 12px;font-size:14px;line-height:1.5}
+.hjelpboks{margin:8px 0 10px;background:var(--brand-2);border-radius:10px;padding:10px 12px;font-size:14px;line-height:1.5}
 .hjelpboks p{margin:0 0 4px}
 .hjelpboks .linkbtn{min-height:36px;padding:4px 2px}
 /* Bekreftelse etter fullført eller avlyst oppdrag */
@@ -1587,14 +1587,16 @@ function nbForvalg(s){
 }
 // Felles for Ny bestilling (k='nb') og Endre tidspunkt (k='td')
 function planFelter(k){
-  const s=UI[k], som='<span class="somsist">som sist</span>';
-  return `<label class="f">Tid på dagen${s.naarFraKunde&&!s.rort.naar?som:''}</label>
+  const s=UI[k];
+  return `<div class="hjelpetikett"><label class="f">Tid på dagen</label>${hjelpKnapp('tidpadagen','tid på dagen')}</div>
+    ${hjelpTekst('tidpadagen')}
     <div class="row wrapf" style="gap:8px">${Object.entries(NAAR).map(([v,t])=>`<button type="button" class="chip${s.naar===v?' on':''}" aria-pressed="${s.naar===v}" onclick="planSett('${k}','naar','${v}')">${t}</button>`).join('')}</div>
     ${s.naar==='fast'?`<div class="planklokke"><label class="f" for="${k}-t">Klokkeslett</label><input type="time" id="${k}-t" value="${esc(s.tid||'')}" onchange="UI.${k}.tid=this.value"></div>`:''}
     <div class="planvalg"><button type="button" class="chip haster${s.haster?' on':''}" aria-pressed="${!!s.haster}" onclick="planSett('${k}','haster',${!s.haster})">Haster</button>
       <span class="planskille" aria-hidden="true"></span>
-      <span class="planlbl" id="${k}-ringlbl">Ring før</span>
-      <span class="row wrapf" style="gap:6px" role="radiogroup" aria-labelledby="${k}-ringlbl">${[0,...RING_VALG].map(m=>`<button type="button" class="chip liten${(+s.ringFor||0)===m?' on':''}" role="radio" aria-checked="${(+s.ringFor||0)===m}" onclick="planSett('${k}','ringFor',${m})">${m?ringKort(m):'Nei'}</button>`).join('')}</span></div>`;
+      <span class="planlbl" id="${k}-ringlbl">Ring før</span>${hjelpKnapp('ringfor','ring før')}
+      <span class="row wrapf" style="gap:6px" role="radiogroup" aria-labelledby="${k}-ringlbl">${[0,...RING_VALG].map(m=>`<button type="button" class="chip liten${(+s.ringFor||0)===m?' on':''}" role="radio" aria-checked="${(+s.ringFor||0)===m}" onclick="planSett('${k}','ringFor',${m})">${m?ringKort(m):'Nei'}</button>`).join('')}</span></div>
+    ${hjelpTekst('ringfor')}`;
 }
 function planSett(k, f, v){
   const s=UI[k]; if(!s) return; const t=document.getElementById(k+'-t'); if(t) s.tid=t.value;
@@ -2411,7 +2413,7 @@ const MI = {
 };
 ICON.dhp = ICON.dhp || MI.dhp;
 
-const APP_VERSJON = '01.12.2026 23.33';
+const APP_VERSJON = '01.12.2026 23.39';
 // Supportadressen står ikke i koden, som er offentlig på GitHub. Den hentes fra avtalen (Del 1, punkt 7),
 // som bare innloggede brukere kan lese. Endres adressen i en ny avtaleversjon, følger appen med.
 function supportEpost(){
@@ -2421,7 +2423,10 @@ function supportEpost(){
 }
 // ---------- Hjelpetekster bak et i-ikon ----------
 // Teksten vises når man trykker på ikonet. «Ikke vis igjen» skjuler ikonet på denne enheten. Innstillinger kan vise dem igjen.
-const HJELP = { oremerker: 'Første felt er gårdens del av øremerket, hentet fra kunden. Skriv bare dyrets eget nummer og trykk + eller Enter, så er feltet klart for neste dyr. Du kan også snakke inn flere numre med mikrofonen på tastaturet, for eksempel «417 418 420», så blir det tre dyr. Dyrene ligger klare i journalen når du starter besøket.' };
+const HJELP = {
+  tidpadagen: 'Velg når bonden ønsker besøk. «Når det passer» legges midt på dagen, «Tidlig» først og «Sent» sist, og I dag sorterer etter det. Velg «Klokkeslett» bare når tiden er avtalt. Har bonden ønsket tidlig eller sent før, er det valgt fra forrige gang. Da kan du spørre: «Tidlig, som sist?»',
+  ringfor: 'Noen bønder vil bli ringt en stund før du kommer. Velg hvor lenge før. Har bonden ønsket det før, er valget fra forrige gang markert. Da kan du spørre: «Skal jeg ringe 15 minutter før, som sist?» Appen minner deg på å ringe hvis du trykker Naviger før du har ringt.',
+  oremerker: 'Første felt er gårdens del av øremerket, hentet fra kunden. Skriv bare dyrets eget nummer og trykk + eller Enter, så er feltet klart for neste dyr. Du kan også snakke inn flere numre med mikrofonen på tastaturet, for eksempel «417 418 420», så blir det tre dyr. Dyrene ligger klare i journalen når du starter besøket.' };
 const HJELP_NOKKEL = 'vet-skjultHjelp';
 const skjulteHjelp = () => { try{ return JSON.parse(localStorage.getItem(HJELP_NOKKEL)||'[]'); }catch(e){ return []; } };
 UI.hjelpApen = {};
@@ -2434,7 +2439,7 @@ function hjelpSkjul(id){ UI.hjelpApen[id]=false; const l=skjulteHjelp(); if(!l.i
   ['ht-','hk-'].forEach(p=>{ const el=document.getElementById(p+id); if(el) el.remove(); }); toast('Skjult. Du kan vise den igjen under Innstillinger.'); }
 function hjelpVisAlle(){ try{ localStorage.removeItem(HJELP_NOKKEL); }catch(e){} render(); toast('Hjelpetekstene vises igjen'); }
 const HVA_NYTT = [
-  ['01.12.2026', 'Hjelpeteksten for øremerker i ny bestilling ligger bak et i-ikon. Trykk «Ikke vis igjen» når du har lest den. Under Innstillinger kan du få den tilbake.'],
+  ['01.12.2026', 'Hjelpetekstene for tid på dagen, ring før og øremerker i ny bestilling ligger bak et i-ikon. Trykk «Ikke vis igjen» når du har lest den. Under Innstillinger kan du få den tilbake.'],
   ['01.12.2026', 'To arbeidsmoduser: «Klinikk» for oppdrag, journal, kalender og vakt, og «Kontor» for fakturering, rapport til Dyrehelseportalen og lønn. Bytt øverst i Mer. Appen husker valget på hver enhet. Regnskapsføreren har bare Kontor.'],
   ['01.12.2026', 'Når et oppdrag er fullført eller avlyst, får du en bekreftelse som viser hvem som er neste. «Neste oppdrag» åpner det med en gang, og «Tilbake og gjør endringer» åpner oppdraget du nettopp avsluttet igjen.'],
   ['01.12.2026', 'Rettet: forslagene under Avslutt («Fra journalen» og «Mest brukt») tar ikke lenger med tjenester for andre dyrearter enn dyrene i oppdraget, for eksempel «Klinisk undersøkelse hund» når du har behandlet en ku.'],
