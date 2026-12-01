@@ -1693,7 +1693,7 @@ function visNyBestilling(){
     : `${siste.length?`<div class="row wrapf" style="gap:8px;margin-bottom:8px">${siste.map(k=>`<button class="chip" onclick="velgKunde(${k.nr})">${esc(k.navn)}</button>`).join('')}</div>`:''}
        <div class="picker"><input type="search" id="nb-k" placeholder="Søk navn, sted eller kundenummer" oninput="kundePick(this.value)" autocomplete="off"><div id="nb-kl"></div></div>`}
     <label class="f" id="nb-typel">Type</label>
-    <div class="seg" role="radiogroup" aria-labelledby="nb-typel" style="margin:0">${[['besok','Besøk'],['dvp','DVP-besøk'],['semin','Semin for Geno']].map(([v,t])=>{ const p=(s.semin?'semin':s.dvp?'dvp':'besok')===v; return `<button type="button" role="radio" aria-checked="${p}" class="${p?'on':''}" onclick="nbType('${v}')">${t}</button>`; }).join('')}</div>
+    <div class="seg" role="radiogroup" aria-labelledby="nb-typel" style="margin:0">${[['besok','Besøk'],['semin','Semin for Geno'],['dvp','DVP-besøk']].map(([v,t])=>{ const p=(s.semin?'semin':s.dvp?'dvp':'besok')===v; return `<button type="button" role="radio" aria-checked="${p}" class="${p?'on':''}" onclick="nbType('${v}')">${t}</button>`; }).join('')}</div>
     ${s.dvp?`<label class="f" id="nb-artl">Dyreslag</label><div class="row wrapf" role="radiogroup" aria-labelledby="nb-artl" style="gap:8px">${Object.keys(DVP_ART).map(a=>{ const p=(s.dvpArt||(s.kundenr?dvpArtFor(s.kundenr):'Storfe'))===a; return `<button type="button" role="radio" aria-checked="${p}" class="chip${p?' on':''}" onclick="UI.nb.dvpArt='${a}';visNyBestilling()">${a}</button>`; }).join('')}</div>`:''}
     <label class="f">Dag</label>
     <div class="row wrapf" style="gap:8px">${[['I dag',TODAY],['I morgen',addDays(1)]].map(([t,d])=>`<button class="chip${s.dato===d&&!s.velgDato?' on':''}" onclick="UI.nb.dato='${d}';UI.nb.velgDato=false;visNyBestilling()">${t}</button>`).join('')}<button class="chip${s.velgDato?' on':''}" onclick="UI.nb.velgDato=true;visNyBestilling()">Velg dato</button></div>
@@ -2606,7 +2606,7 @@ const MI = {
 };
 ICON.dhp = ICON.dhp || MI.dhp;
 
-const APP_VERSJON = '02.12.2026 00.16';
+const APP_VERSJON = '02.12.2026 00.29';
 // Supportadressen står ikke i koden, som er offentlig på GitHub. Den hentes fra avtalen (Del 1, punkt 7),
 // som bare innloggede brukere kan lese. Endres adressen i en ny avtaleversjon, følger appen med.
 function supportEpost(){
