@@ -413,6 +413,16 @@ nav.tabs button{position:relative}
 .boble.fra-support{align-self:flex-start}
 .boble .ts{margin-bottom:2px}
 .bobletekst{white-space:pre-wrap;word-break:break-word}
+/* Hjelpetekst bak i-ikon */
+.hjelpetikett{display:flex;align-items:center;gap:8px}
+.hjelpetikett{margin:10px 0 4px}
+.hjelpetikett label.f{margin:0}
+.hjelpikon{display:inline-grid;place-items:center;width:28px;height:28px;border-radius:50%;border:1.5px solid var(--brand);background:transparent;color:var(--brandink);font:700 15px/1 Georgia,serif;font-style:italic;cursor:pointer;position:relative}
+.hjelpikon::after{content:"";position:absolute;inset:-8px}
+.hjelpikon[aria-expanded="true"]{background:var(--brand);color:var(--onbrand)}
+.hjelpboks{margin:8px 0 0;background:var(--brand-2);border-radius:10px;padding:10px 12px;font-size:14px;line-height:1.5}
+.hjelpboks p{margin:0 0 4px}
+.hjelpboks .linkbtn{min-height:36px;padding:4px 2px}
 /* Bekreftelse etter fullført eller avlyst oppdrag */
 .ferdig-topp{display:flex;gap:12px;align-items:flex-start}
 .ferdig-topp svg{flex:none;width:30px;height:30px;color:var(--ok)}
@@ -1583,7 +1593,7 @@ function planFelter(k){
     ${s.naar==='fast'?`<div class="planklokke"><label class="f" for="${k}-t">Klokkeslett</label><input type="time" id="${k}-t" value="${esc(s.tid||'')}" onchange="UI.${k}.tid=this.value"></div>`:''}
     <div class="planvalg"><button type="button" class="chip haster${s.haster?' on':''}" aria-pressed="${!!s.haster}" onclick="planSett('${k}','haster',${!s.haster})">Haster</button>
       <span class="planskille" aria-hidden="true"></span>
-      <span class="planlbl" id="${k}-ringlbl">Ring før${s.ringFraKunde&&!s.rort.ring?som:''}</span>
+      <span class="planlbl" id="${k}-ringlbl">Ring før</span>
       <span class="row wrapf" style="gap:6px" role="radiogroup" aria-labelledby="${k}-ringlbl">${[0,...RING_VALG].map(m=>`<button type="button" class="chip liten${(+s.ringFor||0)===m?' on':''}" role="radio" aria-checked="${(+s.ringFor||0)===m}" onclick="planSett('${k}','ringFor',${m})">${m?ringKort(m):'Nei'}</button>`).join('')}</span></div>`;
 }
 function planSett(k, f, v){
@@ -1609,12 +1619,12 @@ function visNyBestilling(){
     ${planFelter('nb')}
     <label class="f" for="nb-h">Hva gjelder det?</label><textarea id="nb-h" oninput="UI.nb.tekst=this.value" placeholder="${s.semin?'F.eks. 2 kyr i brunst':'F.eks. ku med høy feber, ønsker besøk i dag'}">${esc(s.tekst)}</textarea>
     <p class="ts" style="margin:6px 0 0">Tidspunktet for henvendelsen lagres automatisk. Trykk mikrofonen på tastaturet for å snakke inn teksten.</p>
-    ${s.semin?'':`<label class="f" for="nb-id">Øremerker (valgfritt)</label>
+    ${s.semin?'':`<div class="hjelpetikett"><label class="f" for="nb-id">Øremerker (valgfritt)</label>${hjelpKnapp('oremerker','øremerker')}</div>
     <div class="nbid"><input type="text" class="nbpref" value="${esc(nbPrefiks())}" oninput="UI.nb.prefiks=this.value" placeholder="NO 12345" aria-label="Gårdsprefiks" autocapitalize="characters" autocomplete="off" spellcheck="false">
       <input type="text" id="nb-id" inputmode="numeric" enterkeyhint="next" placeholder="Nummeret på dyret" autocomplete="off" spellcheck="false" onkeydown="if(event.key==='Enter'){event.preventDefault();nbLeggTilId()}">
       <button class="btn ikon" type="button" onclick="nbLeggTilId()" aria-label="Legg til øremerket">+</button></div>
     <div id="nb-ider">${nbIderHtml()}</div>
-    <p class="ts" style="margin:6px 0 0">Første felt er gårdens del av øremerket, hentet fra kunden. Skriv bare dyrets eget nummer og trykk + eller Enter, så er feltet klart for neste dyr. Du kan også snakke inn flere numre med mikrofonen på tastaturet, for eksempel «417 418 420», så blir det tre dyr. Dyrene ligger klare i journalen når du starter besøket.</p>`}
+    ${hjelpTekst('oremerker')}`}
     <button class="btn primary stor" style="width:100%;margin-top:12px" onclick="lagreBestilling()">Opprett oppdrag</button>`);
 }
 // Gårdsprefikset fylles inn fra kunden, så Mia bare skriver resten av nummeret mens bonden snakker
@@ -2401,7 +2411,7 @@ const MI = {
 };
 ICON.dhp = ICON.dhp || MI.dhp;
 
-const APP_VERSJON = '01.12.2026 23.22';
+const APP_VERSJON = '01.12.2026 23.33';
 // Supportadressen står ikke i koden, som er offentlig på GitHub. Den hentes fra avtalen (Del 1, punkt 7),
 // som bare innloggede brukere kan lese. Endres adressen i en ny avtaleversjon, følger appen med.
 function supportEpost(){
@@ -2409,7 +2419,22 @@ function supportEpost(){
   const m = t.match(/Support gis på e-post til\s+([^\s,;()]+@[^\s,;()]+)/i);
   return m ? m[1].replace(/\.$/,'') : '';
 }
+// ---------- Hjelpetekster bak et i-ikon ----------
+// Teksten vises når man trykker på ikonet. «Ikke vis igjen» skjuler ikonet på denne enheten. Innstillinger kan vise dem igjen.
+const HJELP = { oremerker: 'Første felt er gårdens del av øremerket, hentet fra kunden. Skriv bare dyrets eget nummer og trykk + eller Enter, så er feltet klart for neste dyr. Du kan også snakke inn flere numre med mikrofonen på tastaturet, for eksempel «417 418 420», så blir det tre dyr. Dyrene ligger klare i journalen når du starter besøket.' };
+const HJELP_NOKKEL = 'vet-skjultHjelp';
+const skjulteHjelp = () => { try{ return JSON.parse(localStorage.getItem(HJELP_NOKKEL)||'[]'); }catch(e){ return []; } };
+UI.hjelpApen = {};
+function hjelpKnapp(id, om){ if(skjulteHjelp().includes(id)) return '';
+  return `<button type="button" class="hjelpikon" id="hk-${id}" aria-expanded="${!!UI.hjelpApen[id]}" aria-controls="ht-${id}" aria-label="Slik legger du inn ${om}" onclick="hjelpVis('${id}')">i</button>`; }
+function hjelpTekst(id){ if(skjulteHjelp().includes(id)) return '';
+  return `<div class="hjelpboks" id="ht-${id}" ${UI.hjelpApen[id]?'':'hidden'}><p>${esc(HJELP[id])}</p><div style="display:flex;gap:20px;flex-wrap:wrap"><button type="button" class="linkbtn" onclick="hjelpVis('${id}')">Lukk</button><button type="button" class="linkbtn" onclick="hjelpSkjul('${id}')">Ikke vis igjen</button></div></div>`; }
+function hjelpVis(id){ UI.hjelpApen[id]=!UI.hjelpApen[id]; const t=document.getElementById('ht-'+id), k=document.getElementById('hk-'+id); if(t) t.hidden=!UI.hjelpApen[id]; if(k) k.setAttribute('aria-expanded', String(!!UI.hjelpApen[id])); }
+function hjelpSkjul(id){ UI.hjelpApen[id]=false; const l=skjulteHjelp(); if(!l.includes(id)) l.push(id); try{ localStorage.setItem(HJELP_NOKKEL, JSON.stringify(l)); }catch(e){}
+  ['ht-','hk-'].forEach(p=>{ const el=document.getElementById(p+id); if(el) el.remove(); }); toast('Skjult. Du kan vise den igjen under Innstillinger.'); }
+function hjelpVisAlle(){ try{ localStorage.removeItem(HJELP_NOKKEL); }catch(e){} render(); toast('Hjelpetekstene vises igjen'); }
 const HVA_NYTT = [
+  ['01.12.2026', 'Hjelpeteksten for øremerker i ny bestilling ligger bak et i-ikon. Trykk «Ikke vis igjen» når du har lest den. Under Innstillinger kan du få den tilbake.'],
   ['01.12.2026', 'To arbeidsmoduser: «Klinikk» for oppdrag, journal, kalender og vakt, og «Kontor» for fakturering, rapport til Dyrehelseportalen og lønn. Bytt øverst i Mer. Appen husker valget på hver enhet. Regnskapsføreren har bare Kontor.'],
   ['01.12.2026', 'Når et oppdrag er fullført eller avlyst, får du en bekreftelse som viser hvem som er neste. «Neste oppdrag» åpner det med en gang, og «Tilbake og gjør endringer» åpner oppdraget du nettopp avsluttet igjen.'],
   ['01.12.2026', 'Rettet: forslagene under Avslutt («Fra journalen» og «Mest brukt») tar ikke lenger med tjenester for andre dyrearter enn dyrene i oppdraget, for eksempel «Klinisk undersøkelse hund» når du har behandlet en ku.'],
@@ -2535,7 +2560,7 @@ VIEWS.innstillinger = () => {
     `<div class="innblokk"><strong class="blk">Utseende</strong>${innSeg([['auto','Automatisk'],['lys','Lys'],['mork','Mørk']], tema, 'settTema', 'Utseende')}
       <span class="sub">Mørk blender mindre om natta, for eksempel på vakt. «Automatisk» følger innstillingen på telefonen eller PC-en.</span></div>`
     + (vet ? innRad('inn-skjerm', 'Hold skjermen på under besøk', 'Skjermen slukker ikke mens et besøk pågår, så du slipper å låse opp med skitne hender. Bruker litt mer strøm.', bryter('inn-skjerm', skjermPaInn(), 'settSkjermPa(this.checked)')) : ''),
-    'Gjelder bare denne enheten.');
+    'Gjelder bare denne enheten.' + (skjulteHjelp().length ? ` <button class="linkbtn" style="font-size:inherit" onclick="hjelpVisAlle()">Vis skjulte hjelpetekster igjen</button>` : ''));
   if(vet){
     h+=innGruppe('Gjøremål',
       `<div class="innblokk"><strong class="blk">Visning av gjøremål</strong>${innSeg([['alltid','Alltid'],['tider','Noen timer'],['av','Av']], g.modus, 'settGjModus', 'Visning av gjøremål')}
