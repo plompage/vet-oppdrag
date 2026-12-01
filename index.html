@@ -1523,7 +1523,7 @@ function gjoremal(){
     tittel:`Følg opp avvik hos ${kunde(o.kundenr).navn}${a.hva?': '+a.hva:''}`, under: a.frist<TODAY ? `Fristen gikk ut ${fmtDag(a.frist)}` : `Frist ${fmtDag(a.frist)}`, varsel:a.frist<=TODAY, gjor:`apne('${o.id}','behandling')`})));
   const snart=dvpKunder().filter(dvpSnart);
   if(snart.length) ut.push({k:'dvpfrist', tittel:`${snart.length} ${snart.length===1?'kunde har':'kunder har'} DVP-frist innen 60 dager`,
-    under: snart[0].frist<TODAY ? `Fristen har gått ut for ${kunde(snart[0].kundenr).navn}` : `Første frist ${fmtDag(snart[0].frist)}, ${kunde(snart[0].kundenr).navn}`, varsel:snart[0].frist<TODAY, gjor:`apneDvpKunder('snart')`});
+    under: snart[0].frist<TODAY ? `Fristen har gått ut for ${kunde(snart[0].kundenr).navn}` : `Første frist ${fmtDag(snart[0].frist)}, ${kunde(snart[0].kundenr).navn}`, varsel:snart[0].frist<TODAY, gjor:`apneDvpKunder('dvp')`});
   const fors=S.oppdrag.filter(o=>apen(o) && !pabegynt(o) && o.dato<TODAY);
   if(fors.length) ut.push({k:'fors', tittel:`${fors.length} oppdrag fra tidligere dager er ikke avsluttet`, under:`Det eldste er fra ${fmtDag(fors.map(o=>o.dato).sort()[0])}`, gjor:`go('oppdrag','idag')`});
   return ut;
@@ -2541,13 +2541,15 @@ VIEWS.kunder = () => {
   const dt = q.length>=3 ? dyrTreff(q) : [], ot = q.length>=3 ? S.oppdrag.filter(o=>o.nr && String(o.nr).includes(q)).slice(0,6) : [];
   const ant={}; S.oppdrag.forEach(o=>{ ant[o.kundenr]=(ant[o.kundenr]||0)+1; });
   // DVP: valg øverst i klinikkmodus
-  const dl=isMia() ? dvpKunder() : [], filt=isMia() ? (UI.kfilt||'alle') : 'alle';
-  if(isMia()) h+=`<div class="seg kfilt" role="radiogroup" aria-label="Vis kunder" style="margin:0 0 10px">${[['alle','Alle'],['dvp','DVP-kunder'],['snart','DVP-frist snart']].map(([v,t])=>`<button role="radio" aria-checked="${filt===v}" class="${filt===v?'on':''}" onclick="UI.kfilt='${v}';render()">${t}${v==='snart'&&dl.filter(dvpSnart).length?` (${dl.filter(dvpSnart).length})`:''}</button>`).join('')}</div>`;
+  const dl=isMia() ? dvpKunder() : [], filt=isMia() && UI.kfilt && UI.kfilt!=='alle' ? 'dvp' : 'alle';
+  if(isMia()) h+=`<div class="seg kfilt" role="radiogroup" aria-label="Vis kunder" style="margin:0 0 10px">${[['alle','Alle'],['dvp','DVP-kunder']].map(([v,t])=>`<button role="radio" aria-checked="${filt===v}" class="${filt===v?'on':''}" onclick="UI.kfilt='${v}';render()">${t}</button>`).join('')}</div>`;
   if(filt!=='alle'){
-    const ql=q.toLowerCase(), l=dl.filter(x=>(filt==='dvp'||dvpSnart(x)) && (!ql || (kunde(x.kundenr).navn+' '+x.kundenr).toLowerCase().includes(ql)));
+    const ql=q.toLowerCase(), l=dl.filter(x=>(!ql || (kunde(x.kundenr).navn+' '+x.kundenr).toLowerCase().includes(ql)));
     const ukjent=dl.filter(x=>!x.sist && x.mnd).length;
     h+= l.length ? `<div class="card list0">${l.map(dvpRad).join('')}</div>`
-      : `<div class="empty">${filt==='snart' ? 'Ingen DVP-kunder har frist innen 60 dager uten bestilt besøk.' : 'Ingen kunder er merket med DVP-avtale ennå. Åpne en kunde og trykk «Registrer DVP-avtale».'}</div>`;
+      : `<div class="empty">${ql ? 'Ingen DVP-kunder passer søket.' : 'Ingen kunder er merket med DVP-avtale ennå. Åpne en kunde og trykk «Registrer DVP-avtale».'}</div>`;
+    const ns=l.filter(dvpSnart).length;
+    if(ns) h=h.replace('<div class="card list0">', `<p class="small" style="margin:0 2px 8px"><span class="varseltekst">${ns} ${ns===1?'kunde har':'kunder har'} frist innen 60 dager</span> og står øverst.</p><div class="card list0">`);
     h+=`<p class="ts" style="margin:10px 2px 0">Fristen regnes fra forrige DVP-besøk: 16 måneder for storfe og 18 for sau. Det er fristen i Velferdsportalen som gjelder.${ukjent&&filt==='dvp'?` ${ukjent} ${ukjent===1?'avtale mangler':'avtaler mangler'} dato for forrige besøk. Legg den inn på kunden.`:''}${DB.v8===false?' Avtalene huskes bare på denne enheten til databasen er oppdatert (schema_v8.sql).':''}</p>`;
     return h+'<div style="height:40px"></div>';
   }
@@ -2681,7 +2683,7 @@ const MI = {
 };
 ICON.dhp = ICON.dhp || MI.dhp;
 
-const APP_VERSJON = '02.12.2026 00.49';
+const APP_VERSJON = '02.12.2026 00.56';
 // Supportadressen står ikke i koden, som er offentlig på GitHub. Den hentes fra avtalen (Del 1, punkt 7),
 // som bare innloggede brukere kan lese. Endres adressen i en ny avtaleversjon, følger appen med.
 function supportEpost(){
@@ -2707,7 +2709,7 @@ function hjelpSkjul(id){ UI.hjelpApen[id]=false; const l=skjulteHjelp(); if(!l.i
   ['ht-','hk-'].forEach(p=>{ const el=document.getElementById(p+id); if(el) el.remove(); }); toast('Skjult. Du kan vise den igjen under Innstillinger.'); }
 function hjelpVisAlle(){ try{ localStorage.removeItem(HJELP_NOKKEL); }catch(e){} render(); toast('Hjelpetekstene vises igjen'); }
 const HVA_NYTT = [
-  ['02.12.2026', 'DVP-avtale på kunden: på kundesiden registrerer du hvilke kunder du har DVP-avtale med, for hvilke dyreslag, og datoen for forrige besøk. Kunder har valgene «DVP-kunder» og «DVP-frist snart». Vanlige besøk viser DVP-status under Info, og Ny bestilling foreslår DVP-besøk når fristen nærmer seg.'],
+  ['02.12.2026', 'DVP-avtale på kunden: på kundesiden registrerer du hvilke kunder du har DVP-avtale med, for hvilke dyreslag, og datoen for forrige besøk. Kunder har valget «DVP-kunder», med de som har kortest frist øverst. Vanlige besøk viser DVP-status under Info, og Ny bestilling foreslår DVP-besøk når fristen nærmer seg.'],
   ['02.12.2026', 'DVP-besøk: velg «DVP-besøk» i Ny bestilling. Besøket har forberedelse, notater og avvik med frist. Arbeidsdagen minner om registrering i Velferdsportalen og avvik som skal følges opp.'],
   ['02.12.2026', 'Finner du ikke en vare eller tjeneste i søket under Avslutt, kan du legge den inn med en gang. Den lagres i Varer og tjenester.'],
   ['01.12.2026', 'Endrer du prisen på en tjeneste under Avslutt, spør appen om den nye prisen bare gjelder oppdraget, eller om prislisten også skal oppdateres.'],
@@ -2744,7 +2746,8 @@ function kopiStatus(){
 // Rad i kundelisten når «DVP-kunder» eller «DVP-frist snart» er valgt
 function dvpRad(x){
   const k=kunde(x.kundenr), ed=isMia()&&kanSkrive(), sen=x.frist&&x.frist<TODAY, varsel=!x.planlagt && (sen || dvpSnart(x));
-  return `<div class="rad dvprad"><button class="linkbtn grow" style="text-align:left;text-decoration:none;color:inherit" onclick="visKunde(${k.nr})"><strong class="blk">${esc(k.navn)}</strong>
+  const m = x.planlagt ? '' : sen ? '<span class="merke varsel">Frist passert</span>' : dvpSnart(x) ? '<span class="merke varsel">Frist snart</span>' : '';
+  return `<div class="rad dvprad"><button class="linkbtn grow" style="text-align:left;text-decoration:none;color:inherit" onclick="visKunde(${k.nr})"><strong class="blk">${esc(k.navn)}${m?' '+m:''}</strong>
     <span class="sub">${esc(x.art)}${x.sist?' · forrige '+esc(fmtKort(x.sist)):''}${x.avvik?` · <span class="varseltekst">${x.avvik} ${x.avvik===1?'åpent avvik':'åpne avvik'}</span>`:''}</span>
     <span class="sub${varsel?' varseltekst':''}">${esc(dvpFristTekst(x))}</span></button>
     ${k.tlf?`<a class="btn ikon" href="${telLenke(k.tlf)}" aria-label="Ring ${esc(k.navn)}">${IK.tlf}</a>`:''}
@@ -3136,7 +3139,7 @@ const hjelpSpm = (vet, sp) => `
     ${vet?sp('Hvordan legger jeg inn en ny kunde?','Legg kunden inn i Duett, og eksporter kundelisten med alle kolonner. Importer den under Kunder → «Importer kunder fra fil». Da blir kundenummeret det samme som i Duett.'):''}
     ${vet?sp('Hvordan legger jeg opp dagens rute?','Legg inn bestillingene uten klokkeslett når du ikke vet det: velg «Når det passer», «Tidlig» eller «Sent», og trykk «Haster» for akutte saker. Arbeidsdagen viser haster først, deretter etter tid på dagen. Trykk «Endre rekkefølge» over «Senere i dag» og flytt dem i den rekkefølgen du kjører. Nye som haster, legger seg øverst. «Kjør dagens rute» følger samme rekkefølge.'):''}
     ${vet?sp('Hva gjør «Ring før»?','Velg 15 min, 30 min eller 1 time under «Ring før» i bestillingen når bonden vil ha en telefon før du kommer. Ring-knappen fremheves, og trykker du Naviger før du har ringt, spør appen om du vil ringe først. Neste gang du legger inn en bestilling hos samme kunde, er det samme valgt fra start.'):''}
-    ${vet?sp('Hvordan legger jeg inn et DVP-besøk?','Velg «DVP-besøk» og dyreslag i Ny bestilling. Under Behandling krysser du av forberedelsen, skriver notater og legger inn avvik med tiltak og frist. Selve rapporten registrerer du i Velferdsportalen som før, og trykker «Merk som registrert» etterpå. Til da står det som gjøremål på Arbeidsdagen. Avvik med frist innen tre dager står også der. Hvilke kunder du har DVP-avtale med, registrerer du på kundesiden, sammen med datoen for forrige besøk hvis det var før appen. Kunder → «DVP-kunder» og «DVP-frist snart» viser når de skal ha neste besøk: 16 måneder etter forrige for storfe og 18 for sau.'):''}
+    ${vet?sp('Hvordan legger jeg inn et DVP-besøk?','Velg «DVP-besøk» og dyreslag i Ny bestilling. Under Behandling krysser du av forberedelsen, skriver notater og legger inn avvik med tiltak og frist. Selve rapporten registrerer du i Velferdsportalen som før, og trykker «Merk som registrert» etterpå. Til da står det som gjøremål på Arbeidsdagen. Avvik med frist innen tre dager står også der. Hvilke kunder du har DVP-avtale med, registrerer du på kundesiden, sammen med datoen for forrige besøk hvis det var før appen. Kunder → «DVP-kunder» viser når de skal ha neste besøk, med kortest frist øverst: 16 måneder etter forrige for storfe og 18 for sau.'):''}
     ${vet?sp('Hvordan legger jeg inn semin for Geno?','Velg «Semin for Geno» øverst i Ny bestilling. I besøket teller du opp inseminasjoner, bomturer, drektighetskontroller og km under Behandling. Seminoppdrag faktureres ikke kunden, men gir et anslag for lønn fra Geno i lønnsberegningen når satsene er lagt inn under Mer → Satser for lønn. Registrer inseminasjonene i Dyrehelseportalen som før.'):''}
     ${vet&&DB.v6!==false?sp('Hvordan legger jeg inn vaktlaget?','Legg inn kollegene under Mer → Vaktlag. I kalenderen trykker du «Legg inn i vaktplanen» og velger hvem, og om det er vakt eller jobb. Velg «Vaktlaget» øverst i kalenderen for å se alle, eller «Meg» for bare dine egne vakter. Bare dine egne vakter gjør at oppdrag merkes «på vakt».'):''}
     ${vet?sp('Hvordan slumrer jeg et gjøremål?','Trykk «I morgen» til høyre for gjøremålet. Det kommer tilbake i morgen, på alle enhetene dine. Under Mer → Innstillinger kan du vise gjøremålene bare noen timer om dagen, eller slå dem av.'):''}
