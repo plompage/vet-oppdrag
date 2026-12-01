@@ -1487,6 +1487,15 @@ VIEWS.idag = () => {
   h+=dagensRute(idag);
   const kanOrdne = kanSkrive() && idag.filter(o=>!pabegynt(o)).length>=2;
   if(resten.length) h+=`<div class="row between seksjonshode"><h3>Senere i dag</h3>${kanOrdne?`<button class="linkbtn" onclick="UI.rekkeModus=true;render();window.scrollTo(0,0)">Endre rekkefølge</button>`:''}</div><div class="card list0">${resten.map(o=>radOppdrag(o)).join('')}</div>`;
+  // Det som er gjort i dag, sist avsluttet øverst
+  const gjort=S.oppdrag.filter(o=>o.dato===TODAY && !apen(o)).sort((a,b)=>String(b.ferdigTs||'').localeCompare(String(a.ferdigTs||'')));
+  if(gjort.length){
+    const nF=gjort.filter(o=>o.status==='fullfort').length, nA=gjort.length-nF;
+    const dyr=gjort.reduce((t,o)=>t+(o.dyr||[]).filter(d=>!tomtDyr(d)).reduce((u,d)=>u+(d.gruppe?(+d.antall||0):1),0),0);
+    const sumF=gjort.filter(fakturerbar).reduce((t,o)=>t+sum(o),0);
+    const del=[nF?`${nF} fullført`:'', nA?`${nA} avlyst`:'', dyr?`${dyr} dyr`:'', sumF?`${kr(sumF)} kr eks. mva til fakturering`:''].filter(Boolean).join(' · ');
+    h+=`<h3>Fullført i dag</h3><p class="small muted" style="margin:-4px 0 8px">${esc(del)}</p><div class="card list0">${gjort.map(o=>radOppdrag(o)).join('')}</div>`;
+  }
   if(imorgen.length) h+=`<h3>I morgen</h3><div class="card list0">${imorgen.map(o=>radOppdrag(o)).join('')}</div>`;
   h+=`<button class="btn" style="width:100%;margin-top:16px" onclick="go('oppdrag','idag')">Alle oppdrag</button>`;
   return h+'<div style="height:40px"></div>';
@@ -2418,7 +2427,7 @@ const MI = {
 };
 ICON.dhp = ICON.dhp || MI.dhp;
 
-const APP_VERSJON = '01.12.2026 23.50';
+const APP_VERSJON = '01.12.2026 23.53';
 // Supportadressen står ikke i koden, som er offentlig på GitHub. Den hentes fra avtalen (Del 1, punkt 7),
 // som bare innloggede brukere kan lese. Endres adressen i en ny avtaleversjon, følger appen med.
 function supportEpost(){
@@ -2444,6 +2453,7 @@ function hjelpSkjul(id){ UI.hjelpApen[id]=false; const l=skjulteHjelp(); if(!l.i
   ['ht-','hk-'].forEach(p=>{ const el=document.getElementById(p+id); if(el) el.remove(); }); toast('Skjult. Du kan vise den igjen under Innstillinger.'); }
 function hjelpVisAlle(){ try{ localStorage.removeItem(HJELP_NOKKEL); }catch(e){} render(); toast('Hjelpetekstene vises igjen'); }
 const HVA_NYTT = [
+  ['01.12.2026', 'Arbeidsdagen viser «Fullført i dag»: oppdragene du har avsluttet i dag, med antall dyr og hva som går til fakturering.'],
   ['01.12.2026', 'Forslaget «Sist her» for km er tatt bort, sammen med innstillingen for å fylle inn km fra forrige besøk. Skriv inn km for hvert besøk.'],
   ['01.12.2026', '«I dag» heter nå «Arbeidsdagen».'],
   ['01.12.2026', 'Hjelpetekstene for tid på dagen, ring før og øremerker i ny bestilling ligger bak et i-ikon. Trykk «Ikke vis igjen» når du har lest den. Under Innstillinger kan du få den tilbake.'],
