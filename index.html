@@ -413,6 +413,9 @@ nav.tabs button{position:relative}
 .boble.fra-support{align-self:flex-start}
 .boble .ts{margin-bottom:2px}
 .bobletekst{white-space:pre-wrap;word-break:break-word}
+/* «Arbeidsdagen» er den lengste fanen */
+nav.tabs button>span{white-space:nowrap;letter-spacing:-.01em}
+@media (min-width:600px){nav.tabs button>span{font-size:11px}}
 /* Hjelpetekst bak i-ikon */
 .hjelpetikett{display:flex;align-items:center;gap:8px}
 .hjelpetikett{margin:10px 0 4px}
@@ -1098,7 +1101,7 @@ function merke(id){
   return `<span class="oremerke">${m?`<span class="gard">${esc(m[1])}</span> ${esc(m[2])}`:esc(t)}</span>`;
 }
 const faner = () => isMia()
-  ? [['idag','I dag'],['kalender','Kalender'],['ny','Ny bestilling'],['kunder','Kunder'],['meny','Mer']]
+  ? [['idag','Arbeidsdagen'],['kalender','Kalender'],['ny','Ny bestilling'],['kunder','Kunder'],['meny','Mer']]
   : kanSkrive()
     ? [['eksport','Fakturering'],['dhp','Rapport'],['lonn','Lønn'],['kunder','Kunder'],['meny','Mer']]
     : [['eksport','Fakturering'],['lonn','Lønn'],['oppdrag','Oppdrag'],['kunder','Kunder'],['meny','Mer']];
@@ -1132,7 +1135,7 @@ function setRole(r){ lagreNa(); UI.role=r; try{ localStorage.setItem(MODUS_NOKKE
 // Fra Kontor: åpne oppdraget i Klinikk for å endre det
 function endreIKlinikk(id){ setRole('mia'); UI.fra='idag'; apne(id,'avslutt'); }
 function go(v, fra){ lagreNa(); UI.view=v; UI.current=null; UI.dyrApen=null; UI.retur=fra||null; OVERGANG='inn-fade'; render(); window.scrollTo(0,0); }
-const FRA_NAVN = {idag:'I dag', kunde:'Kunden', kunder:'Kunder', kalender:'Kalender', sok:'Søk', eksport:'Fakturering', lonn:'Lønnsberegning', dhp:'Rapport', meny:'Mer', innstillinger:'Innstillinger', hjelp:'Hjelp', om:'Om', maler:'Maler', kopi:'Sikkerhetskopi', avtale:'Avtale', vaktlag:'Vaktlag', melding:'Melding', satser:'Satser for lønn'};
+const FRA_NAVN = {idag:'Arbeidsdagen', kunde:'Kunden', kunder:'Kunder', kalender:'Kalender', sok:'Søk', eksport:'Fakturering', lonn:'Lønnsberegning', dhp:'Rapport', meny:'Mer', innstillinger:'Innstillinger', hjelp:'Hjelp', om:'Om', maler:'Maler', kopi:'Sikkerhetskopi', avtale:'Avtale', vaktlag:'Vaktlag', melding:'Melding', satser:'Satser for lønn'};
 const fraNavn = v => v==='oppdrag' ? (isMia()?'Alle oppdrag':'Oppdrag') : (FRA_NAVN[v]||'Tilbake');
 const tilbakeKnapp = std => { const v=UI.retur||std; return `<div class="noprint tilbake"><button class="linkbtn" onclick="go('${v}')">← ${fraNavn(v)}</button></div>`; };
 const VIEWS = {};
@@ -1466,7 +1469,7 @@ VIEWS.idag = () => {
   const neste=idag.find(pabegynt) || idag[0], resten=idag.filter(o=>o!==neste);
   const g=gjVises() ? gjoremal().filter(x=>!slumret(x.k)) : [], v=vaktNa(), ferdige=S.oppdrag.filter(o=>o.dato===TODAY && !apen(o)).length;
   const lv = !v && vaktlagPa() ? lagVaktNa() : null, lk = lv ? kollega(lv.kollegaId) : null;
-  let h=`<h1 style="margin-bottom:0">I dag</h1><div class="small muted" style="margin-bottom:12px">${esc(stor(fmtDag(TODAY)))} · ${v?'På vakt til '+esc(fmtKort(iso(new Date(v.til))))+' kl. '+fmtKl(v.til):'Ikke på vakt'+nesteVaktTekst()}${lk?` · Vakt nå: ${lk.tlf?`<a class="vaktna" href="${telLenke(lk.tlf)}" aria-label="Vakt nå: ${esc(lk.navn)}. Ring">${esc(lk.navn)}</a>`:esc(lk.navn)}`:''}</div>`;
+  let h=`<h1 style="margin-bottom:0">Arbeidsdagen</h1><div class="small muted" style="margin-bottom:12px">${esc(stor(fmtDag(TODAY)))} · ${v?'På vakt til '+esc(fmtKort(iso(new Date(v.til))))+' kl. '+fmtKl(v.til):'Ikke på vakt'+nesteVaktTekst()}${lk?` · Vakt nå: ${lk.tlf?`<a class="vaktna" href="${telLenke(lk.tlf)}" aria-label="Vakt nå: ${esc(lk.navn)}. Ring">${esc(lk.navn)}</a>`:esc(lk.navn)}`:''}</div>`;
   if(g.length){ const lukket=!!INN.b.gjSammen;
     h+=`<section class="card gj list0"><button class="gjhode" onclick="gjSammen()" aria-expanded="${!lukket}"><h2 class="lbl" style="color:var(--ink);font-size:16px;margin:0">Gjøremål</h2><span class="tall" aria-label="${g.length} gjøremål">${g.length}</span><span class="grow"></span><span class="gjvis">${lukket?'Vis':'Skjul'}</span>${IK.pil}</button>
       ${lukket?'':g.map(x=>`<div class="gjrad"><button class="rad" onclick="${x.gjor}"><span class="grow"><strong class="blk">${esc(x.tittel)}</strong><span class="sub${x.varsel?' varsel':''}">${esc(x.under)}</span></span>${IK.pil}</button><button class="slumre" onclick="slumre(${js(x.k)})" aria-label="Slumre til i morgen: ${esc(x.tittel)}" title="Slumre til i morgen">${IK.slumre}<span>I morgen</span></button></div>`).join('')}</section>`; }
@@ -1921,9 +1924,9 @@ function ferdigKort(o){
     ${n ? `<div class="nestekort"><span class="ts">Neste oppdrag i dag</span><strong>${esc(kunde(n.kundenr).navn)}</strong>${nesteInfo(n)?`<span class="small muted">${esc(nesteInfo(n))}</span>`:''}${n.henvendelse?`<span class="small">${esc(String(n.henvendelse).slice(0,90))}</span>`:''}</div>`
         : `<div class="nestekort"><strong>Ingen flere oppdrag i dag</strong></div>`}
     <div class="ferdig-knapper">
-      ${n ? `<button class="btn primary" onclick="tilNeste('${n.id}')">Neste oppdrag</button>` : `<button class="btn primary" onclick="closeModal();tilbake()">Til I dag</button>`}
+      ${n ? `<button class="btn primary" onclick="tilNeste('${n.id}')">Neste oppdrag</button>` : `<button class="btn primary" onclick="closeModal();tilbake()">Til Arbeidsdagen</button>`}
       <button class="btn" onclick="angreFerdig()">Tilbake og gjør endringer</button>
-      ${n ? `<button class="linkbtn" onclick="closeModal();tilbake()">Til I dag</button>` : ''}
+      ${n ? `<button class="linkbtn" onclick="closeModal();tilbake()">Til Arbeidsdagen</button>` : ''}
     </div></div>`);
   setTimeout(()=>{ const b=document.querySelector('#modal .ferdig .btn.primary'); if(b) b.focus(); },0);
 }
@@ -2413,7 +2416,7 @@ const MI = {
 };
 ICON.dhp = ICON.dhp || MI.dhp;
 
-const APP_VERSJON = '01.12.2026 23.39';
+const APP_VERSJON = '01.12.2026 23.45';
 // Supportadressen står ikke i koden, som er offentlig på GitHub. Den hentes fra avtalen (Del 1, punkt 7),
 // som bare innloggede brukere kan lese. Endres adressen i en ny avtaleversjon, følger appen med.
 function supportEpost(){
@@ -2424,7 +2427,7 @@ function supportEpost(){
 // ---------- Hjelpetekster bak et i-ikon ----------
 // Teksten vises når man trykker på ikonet. «Ikke vis igjen» skjuler ikonet på denne enheten. Innstillinger kan vise dem igjen.
 const HJELP = {
-  tidpadagen: 'Velg når bonden ønsker besøk. «Når det passer» legges midt på dagen, «Tidlig» først og «Sent» sist, og I dag sorterer etter det. Velg «Klokkeslett» bare når tiden er avtalt. Har bonden ønsket tidlig eller sent før, er det valgt fra forrige gang. Da kan du spørre: «Tidlig, som sist?»',
+  tidpadagen: 'Velg når bonden ønsker besøk. «Når det passer» legges midt på dagen, «Tidlig» først og «Sent» sist, og Arbeidsdagen sorterer etter det. Velg «Klokkeslett» bare når tiden er avtalt. Har bonden ønsket tidlig eller sent før, er det valgt fra forrige gang. Da kan du spørre: «Tidlig, som sist?»',
   ringfor: 'Noen bønder vil bli ringt en stund før du kommer. Velg hvor lenge før. Har bonden ønsket det før, er valget fra forrige gang markert. Da kan du spørre: «Skal jeg ringe 15 minutter før, som sist?» Appen minner deg på å ringe hvis du trykker Naviger før du har ringt.',
   oremerker: 'Første felt er gårdens del av øremerket, hentet fra kunden. Skriv bare dyrets eget nummer og trykk + eller Enter, så er feltet klart for neste dyr. Du kan også snakke inn flere numre med mikrofonen på tastaturet, for eksempel «417 418 420», så blir det tre dyr. Dyrene ligger klare i journalen når du starter besøket.' };
 const HJELP_NOKKEL = 'vet-skjultHjelp';
@@ -2439,6 +2442,7 @@ function hjelpSkjul(id){ UI.hjelpApen[id]=false; const l=skjulteHjelp(); if(!l.i
   ['ht-','hk-'].forEach(p=>{ const el=document.getElementById(p+id); if(el) el.remove(); }); toast('Skjult. Du kan vise den igjen under Innstillinger.'); }
 function hjelpVisAlle(){ try{ localStorage.removeItem(HJELP_NOKKEL); }catch(e){} render(); toast('Hjelpetekstene vises igjen'); }
 const HVA_NYTT = [
+  ['01.12.2026', '«I dag» heter nå «Arbeidsdagen».'],
   ['01.12.2026', 'Hjelpetekstene for tid på dagen, ring før og øremerker i ny bestilling ligger bak et i-ikon. Trykk «Ikke vis igjen» når du har lest den. Under Innstillinger kan du få den tilbake.'],
   ['01.12.2026', 'To arbeidsmoduser: «Klinikk» for oppdrag, journal, kalender og vakt, og «Kontor» for fakturering, rapport til Dyrehelseportalen og lønn. Bytt øverst i Mer. Appen husker valget på hver enhet. Regnskapsføreren har bare Kontor.'],
   ['01.12.2026', 'Når et oppdrag er fullført eller avlyst, får du en bekreftelse som viser hvem som er neste. «Neste oppdrag» åpner det med en gang, og «Tilbake og gjør endringer» åpner oppdraget du nettopp avsluttet igjen.'],
@@ -2570,7 +2574,7 @@ VIEWS.innstillinger = () => {
     h+=innGruppe('Gjøremål',
       `<div class="innblokk"><strong class="blk">Visning av gjøremål</strong>${innSeg([['alltid','Alltid'],['tider','Noen timer'],['av','Av']], g.modus, 'settGjModus', 'Visning av gjøremål')}
         ${g.modus==='tider'?`<div class="grid2"><div><label class="f" for="gj-fra">Fra kl.</label><input type="time" id="gj-fra" value="${g.fra}" onchange="settGjTid('fra',this.value)"></div><div><label class="f" for="gj-til">Til kl.</label><input type="time" id="gj-til" value="${g.til}" onchange="settGjTid('til',this.value)"></div></div>`:''}
-        <span class="sub">${g.modus==='av'?'Gjøremålene vises ikke på I dag. Tallet på legemidler som ikke er rapportert, står fortsatt på «Rapport til Dyrehelseportalen» i Mer.':g.modus==='tider'?'Gjøremålene vises øverst på I dag bare mellom disse klokkeslettene.':'Gjøremålene vises alltid øverst på I dag. Hvert gjøremål kan slumres til i morgen.'}</span></div>`
+        <span class="sub">${g.modus==='av'?'Gjøremålene vises ikke på Arbeidsdagen. Tallet på legemidler som ikke er rapportert, står fortsatt på «Rapport til Dyrehelseportalen» i Mer.':g.modus==='tider'?'Gjøremålene vises øverst på I dag bare mellom disse klokkeslettene.':'Gjøremålene vises alltid øverst på I dag. Hvert gjøremål kan slumres til i morgen.'}</span></div>`
       + (slumretN ? `<div class="innrad"><div class="grow"><strong class="blk">${slumretN} ${slumretN===1?'gjøremål er':'gjøremål er'} slumret</strong><span class="sub">Kommer tilbake i morgen.</span></div><button class="btn sm" onclick="visSlumretIgjen()">Vis igjen nå</button></div>` : ''),
       'Gjelder deg, på alle enhetene dine.');
   }
@@ -2847,7 +2851,7 @@ const hjelpSpm = (vet, sp) => `
     ${vet?sp('Gjenopprettingsnøkkelen kan ha kommet på avveie','Gå til Mer → Innstillinger → Journalpassord og lag en ny gjenopprettingsnøkkel. Den gamle slutter da å virke. Oppbevar den nye trygt, og aldri sammen med sikkerhetskopiene.'):''}
     ${sp('Jeg har fått ny telefon','Flytt autentiseringsappen til den nye telefonen først. Åpne så Vet-oppdrag og logg inn med e-post, passord og koden fra autentiseringsappen.'+(vet?' Til slutt skriver du journalpassordet.':''))}
     ${vet?sp('Hvordan legger jeg inn en ny kunde?','Legg kunden inn i Duett, og eksporter kundelisten med alle kolonner. Importer den under Kunder → «Importer kunder fra fil». Da blir kundenummeret det samme som i Duett.'):''}
-    ${vet?sp('Hvordan legger jeg opp dagens rute?','Legg inn bestillingene uten klokkeslett når du ikke vet det: velg «Når det passer», «Tidlig» eller «Sent», og trykk «Haster» for akutte saker. I dag viser haster først, deretter etter tid på dagen. Trykk «Endre rekkefølge» over «Senere i dag» og flytt dem i den rekkefølgen du kjører. Nye som haster, legger seg øverst. «Kjør dagens rute» følger samme rekkefølge.'):''}
+    ${vet?sp('Hvordan legger jeg opp dagens rute?','Legg inn bestillingene uten klokkeslett når du ikke vet det: velg «Når det passer», «Tidlig» eller «Sent», og trykk «Haster» for akutte saker. Arbeidsdagen viser haster først, deretter etter tid på dagen. Trykk «Endre rekkefølge» over «Senere i dag» og flytt dem i den rekkefølgen du kjører. Nye som haster, legger seg øverst. «Kjør dagens rute» følger samme rekkefølge.'):''}
     ${vet?sp('Hva gjør «Ring før»?','Velg 15 min, 30 min eller 1 time under «Ring før» i bestillingen når bonden vil ha en telefon før du kommer. Ring-knappen fremheves, og trykker du Naviger før du har ringt, spør appen om du vil ringe først. Neste gang du legger inn en bestilling hos samme kunde, er det samme valgt fra start.'):''}
     ${vet?sp('Hvordan legger jeg inn semin for Geno?','Velg «Semin for Geno» øverst i Ny bestilling. I besøket teller du opp inseminasjoner, bomturer, drektighetskontroller og km under Behandling. Seminoppdrag faktureres ikke kunden, men gir et anslag for lønn fra Geno i lønnsberegningen når satsene er lagt inn under Mer → Satser for lønn. Registrer inseminasjonene i Dyrehelseportalen som før.'):''}
     ${vet&&DB.v6!==false?sp('Hvordan legger jeg inn vaktlaget?','Legg inn kollegene under Mer → Vaktlag. I kalenderen trykker du «Legg inn i vaktplanen» og velger hvem, og om det er vakt eller jobb. Velg «Vaktlaget» øverst i kalenderen for å se alle, eller «Meg» for bare dine egne vakter. Bare dine egne vakter gjør at oppdrag merkes «på vakt».'):''}
