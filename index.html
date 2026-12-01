@@ -1850,7 +1850,7 @@ function faneAvsluttRed(o,k){
     <div class="picker" style="padding:8px 14px 12px"><input type="search" placeholder="Søk etter annen vare eller tjeneste" oninput="varePick(this.value)" autocomplete="off" aria-label="Søk etter vare eller tjeneste"><div id="pick-vare"></div></div></div>`;
   h+=sumKort(o);
   h+=`<h3>Sjekk før du avslutter</h3><div class="card list0" id="sjekk-avslutt">${sjekkInnhold(o)}</div>`;
-  h+=`<div class="row" style="gap:8px;margin-top:12px"><button class="btn grow" onclick="avlysDialog()">Avlys</button><button class="btn grow" onclick="tidspunktDialog()">Endre</button><button class="btn grow" onclick="nyKontrollDialog()">Ny kontroll</button></div>`;
+  h+=`<div class="row wrapf avsluttknapper" style="gap:8px;margin-top:12px;align-items:stretch"><button class="btn grow" onclick="avlysDialog()">Avlys</button><button class="btn grow" onclick="tidspunktDialog()">Endre tidspunkt</button><button class="btn grow" onclick="nyKontrollDialog()">Ny kontroll</button></div>`;
   return h;
 }
 function tjenesterLes(o){
@@ -2401,7 +2401,7 @@ const MI = {
 };
 ICON.dhp = ICON.dhp || MI.dhp;
 
-const APP_VERSJON = '01.12.2026 23.11';
+const APP_VERSJON = '01.12.2026 23.16';
 // Supportadressen står ikke i koden, som er offentlig på GitHub. Den hentes fra avtalen (Del 1, punkt 7),
 // som bare innloggede brukere kan lese. Endres adressen i en ny avtaleversjon, følger appen med.
 function supportEpost(){
@@ -2413,7 +2413,7 @@ const HVA_NYTT = [
   ['01.12.2026', 'To arbeidsmoduser: «Klinikk» for oppdrag, journal, kalender og vakt, og «Kontor» for fakturering, rapport til Dyrehelseportalen og lønn. Bytt øverst i Mer. Appen husker valget på hver enhet. Regnskapsføreren har bare Kontor.'],
   ['01.12.2026', 'Når et oppdrag er fullført eller avlyst, får du en bekreftelse som viser hvem som er neste. «Neste oppdrag» åpner det med en gang, og «Tilbake og gjør endringer» åpner oppdraget du nettopp avsluttet igjen.'],
   ['01.12.2026', 'Rettet: forslagene under Avslutt («Fra journalen» og «Mest brukt») tar ikke lenger med tjenester for andre dyrearter enn dyrene i oppdraget, for eksempel «Klinisk undersøkelse hund» når du har behandlet en ku.'],
-  ['01.12.2026', 'Rettet: under Avslutt forsvinner den oransje markeringen på km og «Kjøring vakt: antall mangler» i sjekklisten med en gang du skriver inn km. Knappen «Flytt» heter nå «Endre», som ellers i oppdraget.'],
+  ['01.12.2026', 'Rettet: under Avslutt forsvinner den oransje markeringen på km og «Kjøring vakt: antall mangler» i sjekklisten med en gang du skriver inn km. Knappen «Flytt» heter nå «Endre tidspunkt».'],
   ['01.12.2026', 'Fakturering: «Alle utestående» viser alle avsluttede oppdrag som ikke er fakturert, uansett dato. Perioden settes av seg selv, og ligger det oppdrag som ikke er fakturert utenfor perioden du har valgt, får du beskjed.'],
   ['01.12.2026', 'Legg ved skjermbilder når du sender oss en melding. Du kan sladde kundenavn og journaltekst før bildet sendes, og bildene slettes når saken er lukket.'],
   ['01.12.2026', 'Send oss en melding fra Hjelp og kontakt, og les svaret i appen. Nytt vaktlag: legg inn kollegene under Mer → Vaktlag, og hvem som har vakt eller jobber i kalenderen. Kalenderen viser «Meg» eller «Vaktlaget», og I dag viser hvem som har vakt nå. Seminoppdrag for Geno kan legges inn i Ny bestilling, og lønnsberegningen viser et anslag for lønn fra Geno og vaktgodtgjørelse fra kommunen. «Ring før» har valgene 15 min, 30 min og 1 time.'],
