@@ -518,6 +518,14 @@ a.vaktna{color:var(--link);font-weight:700}
 .initialer,.login-logo{background:var(--brand);color:var(--on-brand)}
 .login-logo{background:none;width:auto;height:auto}
 .login-logo svg{width:76px;height:76px}
+/* Hendelser i kalenderen: en liten ring, så de skilles fra vakt (bakgrunn) og oppdrag (tall) */
+.khend{display:inline-block;width:9px;height:9px;border-radius:50%;border:2px solid var(--brand-ink);background:var(--card);flex:none;box-sizing:border-box}
+.kd .khend{position:absolute;left:4px;top:4px;width:8px;height:8px}
+.khend.stor{width:12px;height:12px;border-width:2.5px}
+.hendidag{display:flex;flex-direction:column;gap:6px;margin:-4px 0 12px}
+.hendlinje{display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;min-height:44px;color:var(--ink);font:inherit;font-size:15px;cursor:pointer}
+.hendlinje strong{font-weight:700}
+.hendlinje svg{width:18px;height:18px;color:var(--muted);flex:none}
 /* Hullet i øremerket har samme farge som bakgrunnen bak merket */
 .logo svg{--hull:var(--header)}.login-logo svg{--hull:var(--bg)}
 .mrad .mi{background:var(--brand-2);color:var(--brand-ink)}
@@ -1009,6 +1017,18 @@ function vaktTid(v){
   return `${fmtDateKort(iso(new Date(v.fra)))} kl. ${fmtKl(v.fra)} – ${fmtDateKort(iso(new Date(v.til)))} kl. ${fmtKl(v.til)}`;
 }
 const vaktlagPa = () => DB.v6!==false && isMia();
+// ---- Hendelser i kalenderen: møter og annet veterinæren legger inn selv, med eget emne ----
+// Lagres sammen med vaktene med typen «hendelse». Teller aldri som vakt.
+const vaktIDag = (v,ds) => { const a=new Date(ds+'T00:00').getTime(), b=a+864e5, f=new Date(v.fra).getTime(), t=new Date(v.til).getTime(); return f<b && (t>a || (t===f && f>=a)); };
+const dagHendelser = ds => alleVakter().filter(v=>erHendelse(v) && vaktIDag(v,ds)).sort((p,q)=>p.fra.localeCompare(q.fra));
+function hendTid(v){
+  const f=iso(new Date(v.fra)), t=iso(new Date(v.til));
+  // Uten klokkeslett: hele dager, bare datoene når det er flere
+  if(midnatt(v.fra) && midnatt(v.til) && v.til>v.fra){ const s=addDays(-1,t); return s<=f ? '' : `${fmtDateKort(f)} – ${fmtDateKort(s)}`; }
+  if(v.til===v.fra) return 'Kl. '+fmtKl(v.fra);
+  if(f===t) return `Kl. ${fmtKl(v.fra)} – ${fmtKl(v.til)}`;
+  return `${fmtDateKort(f)} kl. ${fmtKl(v.fra)} – ${fmtDateKort(t)} kl. ${fmtKl(v.til)}`;
+}
 // Når neste egne vakt starter, hvis det er i dag eller i morgen
 function nesteVaktTekst(){
   const n=Date.now(), x=aktiveVakter().filter(v=>new Date(v.fra).getTime()>n).sort((a,b)=>a.fra.localeCompare(b.fra))[0]; if(!x) return '';
@@ -1556,6 +1576,8 @@ VIEWS.idag = () => {
   const g=gjVises() ? gjoremal().filter(x=>!slumret(x.k)) : [], v=vaktNa(), ferdige=S.oppdrag.filter(o=>o.dato===TODAY && !apen(o)).length;
   const lv = !v && vaktlagPa() ? lagVaktNa() : null, lk = lv ? kollega(lv.kollegaId) : null;
   let h=`<h1 style="margin-bottom:0">Arbeidsdagen</h1><div class="small muted" style="margin-bottom:12px">${esc(stor(fmtDag(TODAY)))} · ${v?'På vakt til '+esc(fmtKort(iso(new Date(v.til))))+' kl. '+fmtKl(v.til):'Ikke på vakt'+nesteVaktTekst()}${lk?` · Vakt nå: ${lk.tlf?`<a class="vaktna" href="${telLenke(lk.tlf)}" aria-label="Vakt nå: ${esc(lk.navn)}. Ring">${esc(lk.navn)}</a>`:esc(lk.navn)}`:''}</div>`;
+  const hi=dagHendelser(TODAY);
+  if(hi.length) h+=`<div class="hendidag">${hi.map(x=>`<button class="hendlinje" onclick="UI.kal.ym=TODAY.slice(0,7);UI.kal.dag=TODAY;go('kalender')"><span class="khend" aria-hidden="true"></span><span class="grow"><strong>${esc(x.emne||'Hendelse')}</strong>${hendTid(x)?` · ${esc(hendTid(x))}`:''}</span>${IK.pil}</button>`).join('')}</div>`;
   if(g.length){ const lukket=!!INN.b.gjSammen;
     h+=`<section class="card gj list0"><button class="gjhode" onclick="gjSammen()" aria-expanded="${!lukket}"><h2 class="lbl" style="color:var(--ink);font-size:16px;margin:0">Gjøremål</h2><span class="tall" aria-label="${g.length} gjøremål">${g.length}</span><span class="grow"></span><span class="gjvis">${lukket?'Vis':'Skjul'}</span>${IK.pil}</button>
       ${lukket?'':g.map(x=>`<div class="gjrad"><button class="rad" onclick="${x.gjor}"><span class="grow"><strong class="blk">${esc(x.tittel)}</strong><span class="sub${x.varsel?' varsel':''}">${esc(x.under)}</span></span>${IK.pil}</button><button class="slumre" onclick="slumre(${js(x.k)})" aria-label="Slumre til i morgen: ${esc(x.tittel)}" title="Slumre til i morgen">${IK.slumre}<span>I morgen</span></button></div>`).join('')}</section>`; }
@@ -2363,11 +2385,14 @@ VIEWS.kalender = () => {
     if(i===35 && !inM) break;
     const pr = lag ? personer(ds) : [];
     const etikett = lag ? `${ds===TODAY?'I dag, ':''}${fmtDag(ds)}. ${pr.length?'Vakt: '+pr.map(p=>p.navn).join(', '):'Ingen vakt'}${n?'. '+n+' oppdrag':''}` : (ds===TODAY ? 'I dag, '+fmtDag(ds) : '');
-    cells+=`<button class="kd${inM?'':' ut'}${ds===TODAY?' idag':''}${ds===UI.kal.dag?' valgt':''}${!lag&&vaktDag(ds)?' vakt':''}" onclick="UI.kal.dag='${ds}';render()"${ds===TODAY?' aria-current="date"':''}${etikett?` aria-label="${esc(etikett)}"`:''}>
-      <span>${d.getDate()}</span>${n?`<i>${n}</i>`:''}${pr.length?`<em class="klag" aria-hidden="true">${pr.slice(0,3).map(p=>`<b style="${fargeStil(p)}"></b>`).join('')}</em>`:''}</button>`;
+    const nh=dagHendelser(ds).length, et2 = nh ? (etikett||((ds===TODAY?'I dag, ':'')+fmtDag(ds)))+'. '+(nh>1?nh+' hendelser':'1 hendelse') : etikett;
+    cells+=`<button class="kd${inM?'':' ut'}${ds===TODAY?' idag':''}${ds===UI.kal.dag?' valgt':''}${!lag&&vaktDag(ds)?' vakt':''}" onclick="UI.kal.dag='${ds}';render()"${ds===TODAY?' aria-current="date"':''}${et2?` aria-label="${esc(et2)}"`:''}>
+      <span>${d.getDate()}</span>${n?`<i>${n}</i>`:''}${nh?'<em class="khend" aria-hidden="true"></em>':''}${pr.length?`<em class="klag" aria-hidden="true">${pr.slice(0,3).map(p=>`<b style="${fargeStil(p)}"></b>`).join('')}</em>`:''}</button>`;
   }
   const dag=UI.kal.dag, os=dagSortert(perDag[dag]||[]);
-  const vs=dagVakter(dag,'vakt'), js_=dagVakter(dag,'jobber'), red=isMia()&&kanSkrive();
+  const vs=dagVakter(dag,'vakt'), js_=dagVakter(dag,'jobber'), hs=dagHendelser(dag), red=isMia()&&kanSkrive();
+  const hendKort = v => `<div class="card vaktkort hendkort"><div class="row" style="gap:10px;align-items:center"><span class="khend stor" aria-hidden="true"></span><span class="grow"><strong class="blk">${esc(v.emne||'Hendelse')}</strong>${hendTid(v)?`<span class="sub">${esc(hendTid(v))}</span>`:''}${v.serie?'<span class="ts blk">Del av en gjentakende serie</span>':''}</span>
+      ${red?`<button class="btn ghost sm" onclick="hendelseDialog('${dag}','${v.id}')">Endre</button><button class="btn ghost sm warn" onclick="slettHendelseDialog('${v.id}')">Slett</button>`:''}</div></div>`;
   const vaktKort = v => { const p=vaktPerson(v), k=v.kollegaId?kollega(v.kollegaId):null;
     return `<div class="card vaktkort"><div class="row" style="gap:10px;align-items:center">${lag?personPrikk(p):''}<span class="grow">${lag?`<strong class="blk">${esc(p.navn)}${p.meg?' (deg)':''}</strong>`:''}${vaktTid(v)?`<span${lag?' class="sub"':''}>${esc(vaktTid(v))}</span>`:''}${v.serie?'<span class="ts blk">Del av en gjentakende serie</span>':''}</span>
       ${k&&k.tlf&&!k.deleted?`<a class="btn ikon" href="${telLenke(k.tlf)}" aria-label="Ring ${esc(k.navn)}">${IK.tlf}</a>`:''}
@@ -2378,7 +2403,7 @@ VIEWS.kalender = () => {
   <div class="kalvis"><div class="kal-venstre"><div class="card" style="padding:10px">
     <div class="kalnav"><button class="btn ghost ikon" onclick="kalMnd(-1)" aria-label="Forrige måned">‹</button><strong>${MND[m-1][0].toUpperCase()+MND[m-1].slice(1)} ${y}</strong><button class="btn ghost ikon" onclick="kalMnd(1)" aria-label="Neste måned">›</button></div>
     <div class="kgrid">${['ma','ti','on','to','fr','lø','sø'].map(x=>`<div class="kh">${x}</div>`).join('')}${cells}</div>
-    <div class="row wrapf small muted" style="gap:14px;margin-top:8px">${lag?[{navn:minNavn(),meg:true}].concat(aktiveKolleger()).map(p=>`<span class="row" style="gap:5px;align-items:center"><b class="klegfarge" style="${fargeStil(p)}"></b>${esc(p.meg?'Du':p.navn.split(' ')[0])}</span>`).join(''):'<span><span class="kleg vakt"></span> Vakt</span>'}<span><span class="kleg n">2</span> Antall oppdrag</span>
+    <div class="row wrapf small muted" style="gap:14px;margin-top:8px">${lag?[{navn:minNavn(),meg:true}].concat(aktiveKolleger()).map(p=>`<span class="row" style="gap:5px;align-items:center"><b class="klegfarge" style="${fargeStil(p)}"></b>${esc(p.meg?'Du':p.navn.split(' ')[0])}</span>`).join(''):'<span><span class="kleg vakt"></span> Vakt</span>'}<span><span class="kleg n">2</span> Antall oppdrag</span><span class="row" style="gap:5px;align-items:center"><span class="khend" aria-hidden="true"></span> Hendelse</span>
       <button class="linkbtn" style="margin-left:auto" onclick="UI.kal.ym=TODAY.slice(0,7);UI.kal.dag=TODAY;render()">I dag</button></div>
   </div></div><div class="kal-hoyre">
   <div class="row between dagtittel" style="margin:16px 0 6px"><h2 style="margin:0">${dag===TODAY?'I dag, '+esc(fmtDag(dag)):esc(stor(fmtDag(dag)))}</h2></div>
@@ -2386,6 +2411,8 @@ VIEWS.kalender = () => {
   ${vs.length?vs.map(vaktKort).join(''):tom(lag?'Ingen i vaktlaget har vakt denne dagen.':'Ingen vakt registrert denne dagen.')}
   ${js_.length?`<h3>Jobber</h3>${js_.map(vaktKort).join('')}`:''}
   ${red?`<button class="btn sm" onclick="nyVaktDialog('${dag}')">${vaktlagPa()&&DB.v6===true?'+ Legg inn i vaktplanen':'+ Ny vakt'}</button>`:''}
+  ${hs.length||red?`<h3>Hendelser</h3>${hs.map(hendKort).join('')||tom('Ingen hendelser denne dagen.')}`:''}
+  ${red?`<button class="btn sm" onclick="hendelseDialog('${dag}')">+ Ny hendelse</button>`:''}
   <h3>Oppdrag</h3>
   ${os.map(oppdragKort).join('')||'<div class="small muted" style="margin:0 2px 8px">Ingen oppdrag denne dagen.</div>'}
   ${isMia()&&kanSkrive()?`<button class="btn sm" onclick="nyBestilling(null,'${dag}')">+ Ny bestilling denne dagen</button>`:''}
@@ -2454,6 +2481,54 @@ function slettVaktDialog(id){
 function slettVakt(id,serie){ const v=S.vakter.find(x=>x.id===id);
   S.vakter.forEach(x=>{ if(x.id===id || (serie && v.serie && x.serie===v.serie && x.fra>=v.fra)) x.deleted=true; });
   save(); closeModal(); render(); toast('Vakt slettet'); }
+
+// ---- Ny eller endret hendelse ----
+function hendelseDialog(dag, id){
+  const v=id ? S.vakter.find(x=>x.id===id) : null, ny=!v;
+  const fd=v?iso(new Date(v.fra)):dag, hel=v&&midnatt(v.fra)&&midnatt(v.til)&&v.til>v.fra;
+  const td=v?(hel?addDays(-1,iso(new Date(v.til))):iso(new Date(v.til))):dag;
+  const ft=v&&!hel?fmtKl(v.fra).replace('.',':'):'', tt=v&&!hel&&v.til!==v.fra?fmtKl(v.til).replace('.',':'):'';
+  modal(`<h2>${ny?'Ny hendelse':'Endre hendelse'}</h2>
+    <label class="f" for="nh-e">Emne</label><input type="text" id="nh-e" maxlength="120" value="${esc(v?v.emne||'':'')}" placeholder="F.eks. Møte med vaktlaget" autocomplete="off" aria-describedby="nh-feil" oninput="const f=document.getElementById('nh-feil'); if(f) f.hidden=true" onkeydown="if(event.key==='Enter') this.closest('.modal').querySelector('.btn.primary').click()">
+    <div class="small varseltekst" id="nh-feil" role="alert" hidden></div>
+    <div class="grid2"><div><label class="f" for="nh-fd">Dato</label><input type="date" id="nh-fd" value="${fd}" onchange="hendDato()"></div><div><label class="f" for="nh-ft">Fra kl. (valgfritt)</label><input type="time" id="nh-ft" value="${ft}"></div>
+    <div><label class="f" for="nh-td">Til dato</label><input type="date" id="nh-td" value="${td}"></div><div><label class="f" for="nh-tt">Til kl. (valgfritt)</label><input type="time" id="nh-tt" value="${tt}"></div></div>
+    ${ny?`<div class="grid2"><div><label class="f" for="nh-g">Gjenta</label><select id="nh-g"><option value="0">Nei</option><option value="1">Hver uke</option><option value="2">Hver 2. uke</option><option value="3">Hver 3. uke</option><option value="4">Hver 4. uke</option></select></div>
+    <div><label class="f" for="nh-n">Antall ganger</label><input type="number" id="nh-n" min="1" max="52" value="6"></div></div>`:''}
+    <div class="ts" style="margin-top:6px">Uten klokkeslett gjelder hendelsen hele dagen. Hendelser teller ikke som vakt. Emnet vises for alle i praksisen som ser kalenderen, også regnskapsføreren, så ikke skriv journalopplysninger her.</div>
+    <div class="row" style="justify-content:flex-end;gap:8px;margin-top:14px"><button class="btn" onclick="closeModal()">Avbryt</button><button class="btn primary" onclick="lagreHendelse(${v?`'${v.id}'`:'null'})">Lagre</button></div>`);
+  setTimeout(()=>{ const e=document.getElementById('nh-e'); if(e && ny) e.focus(); }, 50);
+}
+function hendDato(){ const fd=document.getElementById('nh-fd'), td=document.getElementById('nh-td'); if(fd.value && (!td.value || td.value<fd.value)) td.value=fd.value; }
+function lagreHendelse(id){
+  const e=document.getElementById('nh-e'), emne=(e.value||'').trim(), feil=document.getElementById('nh-feil');
+  if(!emne){ feil.textContent='Skriv et emne'; feil.hidden=false; e.focus(); return; }
+  const fd=document.getElementById('nh-fd').value, td=document.getElementById('nh-td').value||fd;
+  if(!fd){ toast('Velg dato'); return; }
+  const ft=document.getElementById('nh-ft').value, tt=document.getElementById('nh-tt').value;
+  // Uten klokkeslett: hele dager fra midnatt. Bare fra-klokkeslett: et tidspunkt uten slutt.
+  let fra, til;
+  if(!ft && !tt){ fra=new Date(fd+'T00:00'); til=new Date(addDays(1,td)+'T00:00'); }
+  else if(ft && !tt && td===fd){ fra=new Date(fd+'T'+ft); til=new Date(fra); }
+  else { fra=new Date(fd+'T'+(ft||'00:00')); til=new Date(td+'T'+(tt||'23:59')); }
+  if(til<fra || (td<fd)){ toast('Slutten må være etter starten'); return; }
+  if(id){ const v=S.vakter.find(x=>x.id===id); if(!v) return; v.emne=emne; v.fra=fra.toISOString(); v.til=til.toISOString();
+    save(); closeModal(); UI.kal.dag=fd; render(); toast('Hendelsen er endret'); return; }
+  const gs=document.getElementById('nh-g'), g=gs?+gs.value:0, n=g ? Math.min(52,Math.max(1,+document.getElementById('nh-n').value||1)) : 1, serie=n>1?uid():null;
+  for(let k=0;k<n;k++){ const f=new Date(fra), t=new Date(til); f.setDate(f.getDate()+k*7*g); t.setDate(t.getDate()+k*7*g);
+    S.vakter.push({id:uid(), fra:f.toISOString(), til:t.toISOString(), serie, deleted:false, type:'hendelse', emne}); }
+  save(); closeModal(); UI.kal.dag=fd; render(); toast(n>1 ? n+' hendelser lagt inn' : 'Hendelsen er lagt inn');
+}
+function slettHendelseDialog(id){
+  const v=S.vakter.find(x=>x.id===id); if(!v) return;
+  modal(`<h2>Slette «${esc(v.emne||'hendelsen')}»?</h2>
+  <div class="row wrapf" style="justify-content:flex-end;gap:8px;margin-top:10px"><button class="btn" onclick="closeModal()">Avbryt</button>
+  ${v.serie?`<button class="btn warn" onclick="slettHendelse('${id}',true)">Slett denne og senere i serien</button>`:''}
+  <button class="btn primary" onclick="slettHendelse('${id}',false)">Slett denne</button></div>`);
+}
+function slettHendelse(id,serie){ const v=S.vakter.find(x=>x.id===id);
+  S.vakter.forEach(x=>{ if(x.id===id || (serie && v.serie && x.serie===v.serie && x.fra>=v.fra)) x.deleted=true; });
+  save(); closeModal(); render(); toast(serie?'Hendelsene er slettet':'Hendelsen er slettet'); }
 
 // ================= Vaktlag =================
 VIEWS.vaktlag = () => {
@@ -2685,7 +2760,7 @@ const MI = {
 };
 ICON.dhp = ICON.dhp || MI.dhp;
 
-const APP_VERSJON = '02.12.2026 15.40';
+const APP_VERSJON = '02.12.2026 19.28';
 // Supportadressen står ikke i koden, som er offentlig på GitHub. Den hentes fra avtalen (Del 1, punkt 7),
 // som bare innloggede brukere kan lese. Endres adressen i en ny avtaleversjon, følger appen med.
 function supportEpost(){
@@ -2711,6 +2786,7 @@ function hjelpSkjul(id){ UI.hjelpApen[id]=false; const l=skjulteHjelp(); if(!l.i
   ['ht-','hk-'].forEach(p=>{ const el=document.getElementById(p+id); if(el) el.remove(); }); toast('Skjult. Du kan vise den igjen under Innstillinger.'); }
 function hjelpVisAlle(){ try{ localStorage.removeItem(HJELP_NOKKEL); }catch(e){} render(); toast('Hjelpetekstene vises igjen'); }
 const HVA_NYTT = [
+  ['02.12.2026', 'Egne hendelser i kalenderen, for eksempel møte med vaktlaget: velg en dag og trykk «+ Ny hendelse». Dagens hendelser står øverst på Arbeidsdagen.'],
   ['02.12.2026', 'Nye farger: mørk grønn, sort og mørkegrå, med lyse flater. Nattmodus har fått samme farger. Øremerkene og appmerket er gule, i en litt varmere gul.'],
   ['02.12.2026', 'DVP-avtale på kunden: på kundesiden registrerer du hvilke kunder du har DVP-avtale med, for hvilke dyreslag, og datoen for forrige besøk. Kunder har valget «DVP-kunder», med de som har kortest frist øverst. Vanlige besøk viser DVP-status under Info, og Ny bestilling foreslår DVP-besøk når fristen nærmer seg.'],
   ['02.12.2026', 'DVP-besøk: velg «DVP-besøk» i Ny bestilling. Besøket har forberedelse, notater og avvik med frist. Arbeidsdagen minner om registrering i Velferdsportalen og avvik som skal følges opp.'],
@@ -4162,9 +4238,16 @@ const settV6 = v => { if(DB.v6===v) return; DB.v6=v; try{ localStorage.setItem('
 // DVP-avtale på kunden (schema_v8.sql). Uten kolonnen huskes avtalen bare på enheten.
 DB.v8 = (()=>{ try{ const v=localStorage.getItem('vet-v8'); return v==='1'?true:v==='0'?false:null; }catch(e){ return null; } })();
 const settV8 = v => { if(DB.v8===v) return; DB.v8=v; try{ localStorage.setItem('vet-v8', v?'1':'0'); }catch(e){} };
+// Hendelser i kalenderen (schema_v9.sql): emnet lagres i kolonnen «emne» på vakter, med typen «hendelse».
+// Før filen er kjørt, huskes hendelsene bare på enheten. Når kolonnen kommer, sendes de.
+DB.v9 = (()=>{ try{ const v=localStorage.getItem('vet-v9'); return v==='1'?true:v==='0'?false:null; }catch(e){ return null; } })();
+const settV9 = v => { if(DB.v9===v) return; const var_=DB.v9; DB.v9=v; try{ localStorage.setItem('vet-v9', v?'1':'0'); }catch(e){}
+  if(v===true && var_===false) S.vakter.filter(erHendelse).forEach(w=>{ delete SYNC.base['w:'+w.id]; }); };
+const v9Feil = e => !!e && /emne|vakter_type_check/i.test(e.message||'');
+const erHendelse = w => w && w.type==='hendelse';
 const v6Feil = e => !!e && (manglerTabell(e) || /kollega_id|'type'|semin/i.test(e.message||''));
 const tilVakt = w => Object.assign({id:w.id, praksis_id:P(), fra:w.fra, til:w.til, serie:w.serie||null, deleted:!!w.deleted},
-  DB.v6===false ? {} : {kollega_id:w.kollegaId||null, type:w.type||'vakt'});
+  DB.v6===false ? {} : {kollega_id:w.kollegaId||null, type:w.type||'vakt'}, erHendelse(w) ? {emne:w.emne||''} : {});
 const utenV6Vakt = x => { const y=Object.assign({},x); delete y.kollega_id; delete y.type; return y; };
 const tilKollega = c => ({id:c.id, praksis_id:P(), navn:c.navn, tlf:c.tlf||null, epost:c.epost||null, sted:c.sted||null, farge:c.farge||null, deleted:!!c.deleted});
 const fraKollega = r => ({id:r.id, navn:r.navn, tlf:r.tlf||'', epost:r.epost||'', sted:r.sted||'', farge:r.farge||'', deleted:!!r.deleted});
@@ -4186,7 +4269,7 @@ const fraMal = r => Object.assign({id:r.id, deleted:r.deleted}, r.data);
 const fraVare = r => ({nr:r.nr, navn:r.navn, pris:r.pris==null?null:+r.pris, enhet:r.enhet||'', konto:r.konto, type:r.type||'Normal', aktiv:r.aktiv!==false});
 const fraLegemiddel = r => Object.assign({id:r.id, navn:r.navn, pris:+r.pris||0, enhet:r.enhet||'', aktiv:r.aktiv!==false}, Array.isArray(r.enheter)&&r.enheter.length ? {enheter:r.enheter} : {});
 const fraVakt = r => Object.assign({id:r.id, fra:new Date(r.fra).toISOString(), til:new Date(r.til).toISOString(), serie:r.serie||null, deleted:!!r.deleted},
-  r.kollega_id ? {kollegaId:r.kollega_id} : {}, r.type && r.type!=='vakt' ? {type:r.type} : {});
+  r.kollega_id ? {kollegaId:r.kollega_id} : {}, r.type && r.type!=='vakt' ? {type:r.type} : {}, r.type==='hendelse' ? {emne:r.emne||''} : {});
 
 function scheduleSync(){ SYNC.dirty=true; clearTimeout(SYNC.timer); SYNC.timer=setTimeout(()=>sync(),1200); renderSync(); }
 async function sync(){
@@ -4223,6 +4306,11 @@ async function sync(){
       chk(r); }
     if(b.j.length) chk(await sb.from('journal').upsert(b.j));
     if(b.m.length) chk(await sb.from('maler').upsert(b.m));
+    // Hendelser sendes for seg, så en database uten schema_v9 ikke stopper vaktene
+    const bh=b.w.filter(erHendelse); b.w=b.w.filter(x=>!erHendelse(x));
+    if(bh.length){
+      let r = DB.v9===false || DB.v6===false ? {error:{message:'emne'}} : await sb.from('vakter').upsert(bh);
+      if(r.error){ if(!v9Feil(r.error) && !v6Feil(r.error)) throw r.error; settV9(false); bh.forEach(x=>{ SYNC.base['w:'+x.id]=sendt['w:'+x.id]; delete sendt['w:'+x.id]; }); } }
     if(b.w.length){ let r=await sb.from('vakter').upsert(b.w);
       // Uten schema_v6: egne vakter sendes uten de nye kolonnene. Vaktlaget venter på enheten.
       if(r.error && v6Feil(r.error)){ settV6(false); const egne=S.vakter.filter(egenVakt).map(w=>w.id);
@@ -4241,6 +4329,7 @@ async function sync(){
     // Vaktlaget skal aldri stoppe resten av lagringen: feiler hentingen, beholdes kollegene på enheten
     if(vet){ try{ rc=await hent('kolleger'); settV6(true); }catch(e){ if(v6Feil(e)) settV6(false); else console.error('Vaktlag', e); } }
     else if(rw.length) settV6('kollega_id' in rw[0]);
+    if(rw.length) settV9('emne' in rw[0]);
     if(rl.length) DB.enheter = Object.prototype.hasOwnProperty.call(rl[0],'enheter');
     // 3. Første gang: legg inn demodata og standardlister for veterinæren
     if(vet){
