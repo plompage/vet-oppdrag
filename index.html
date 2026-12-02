@@ -291,7 +291,7 @@ img,table{max-width:100%}
 :root{--bg:#F3F1EC;--card:#FFFFFF;--ink:#0E0F0E;--muted:#525955;--line:#D8D3C8;--field:#6B726E;
 --brand:#1E4230;--brand-2:#E2EAE0;--brand-ink:#1E4230;--on-brand:#FFFFFF;--link:#1E4230;
 --warn:#A63A00;--warn-2:#FDEBDD;--ok:#2D6A1F;--ok-2:#E4F0D8;--grey-2:#ECE9E2;--hover:#ECE9E2;
---blue:#1E4230;--blue-2:#E2EAE0;--tag:#FFC61A;--tag-ink:#111111;
+--blue:#1E4230;--blue-2:#E2EAE0;--tag:#E8B93A;--tag-ink:#111111;
 --header:#1E4230;--header-ink:#FFFFFF;--nav:#2E3230;--nav-ind:#47504B;--nav-on:#CFE2CB;--nav-muted:#C9D0CB;
 --on-warn:#FFFFFF;
 --graf-privat:#1E4230;--graf-spar:#5F7F6A;--graf-skatt:#A63A00;--graf-mva:#525955;--graf-kost:#D8D3C8;
@@ -300,14 +300,14 @@ img,table{max-width:100%}
 :root[data-tema=mork]{--bg:#0E0F0E;--card:#1A1D1B;--ink:#E7ECE7;--muted:#A3ACA6;--line:#2E3230;--field:#7C8580;
 --brand:#9CC59F;--brand-2:#22302A;--brand-ink:#A9CFAB;--on-brand:#0E0F0E;--link:#A9CFAB;
 --warn:#FFB27A;--warn-2:#3B2418;--ok:#8FD48A;--ok-2:#17301C;--grey-2:#222624;--hover:#222624;
---blue:#A9CFAB;--blue-2:#22302A;--tag:#FFC61A;--tag-ink:#111111;
+--blue:#A9CFAB;--blue-2:#22302A;--tag:#E8B93A;--tag-ink:#111111;
 --header:#1A1D1B;--header-ink:#E7ECE7;--nav:#141615;--nav-ind:#2E3A33;--nav-on:#CFE2CB;--nav-muted:#A3ACA6;
 --on-warn:#0E0F0E;
 --graf-privat:#9CC59F;--graf-spar:#8FB39A;--graf-skatt:#FFB27A;--graf-mva:#A3ACA6;--graf-kost:#2E3230;color-scheme:dark}
 @media (prefers-color-scheme:dark){:root:not([data-tema=lys]){--bg:#0E0F0E;--card:#1A1D1B;--ink:#E7ECE7;--muted:#A3ACA6;--line:#2E3230;--field:#7C8580;
 --brand:#9CC59F;--brand-2:#22302A;--brand-ink:#A9CFAB;--on-brand:#0E0F0E;--link:#A9CFAB;
 --warn:#FFB27A;--warn-2:#3B2418;--ok:#8FD48A;--ok-2:#17301C;--grey-2:#222624;--hover:#222624;
---blue:#A9CFAB;--blue-2:#22302A;--tag:#FFC61A;--tag-ink:#111111;
+--blue:#A9CFAB;--blue-2:#22302A;--tag:#E8B93A;--tag-ink:#111111;
 --header:#1A1D1B;--header-ink:#E7ECE7;--nav:#141615;--nav-ind:#2E3A33;--nav-on:#CFE2CB;--nav-muted:#A3ACA6;
 --on-warn:#0E0F0E;
 --graf-privat:#9CC59F;--graf-spar:#8FB39A;--graf-skatt:#FFB27A;--graf-mva:#A3ACA6;--graf-kost:#2E3230;color-scheme:dark}}
@@ -744,13 +744,13 @@ body.middels .wrap{max-width:960px}
 </head>
 <body>
 <header class="top"><div class="top-in">
-  <span class="logo"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M11 2h10a3 3 0 0 1 3 3v4h1.5A3.5 3.5 0 0 1 29 12.5V25a5 5 0 0 1-5 5H8a5 5 0 0 1-5-5V12.5A3.5 3.5 0 0 1 6.5 9H8V5a3 3 0 0 1 3-3z" fill="#B5D3B0" stroke="#111111" stroke-width="1.6"/><circle cx="16" cy="6.2" r="2" fill="#FFFFFF" stroke="#111111" stroke-width="1.4"/><path d="M10 14.5l6 10 6-10" fill="none" stroke="#111111" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round"/></svg><span>Vet-oppdrag</span></span><span class="beta" id="beta">Test</span>
+  <span class="logo"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M11 2h10a3 3 0 0 1 3 3v4h1.5A3.5 3.5 0 0 1 29 12.5V25a5 5 0 0 1-5 5H8a5 5 0 0 1-5-5V12.5A3.5 3.5 0 0 1 6.5 9H8V5a3 3 0 0 1 3-3z" fill="#E8B93A" stroke="#111111" stroke-width="1.6"/><circle cx="16" cy="6.2" r="2" fill="#FFFFFF" stroke="#111111" stroke-width="1.4"/><path d="M10 14.5l6 10 6-10" fill="none" stroke="#111111" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round"/></svg><span>Vet-oppdrag</span></span><span class="beta" id="beta">Test</span>
   <button class="lagre" id="lagre" type="button" onclick="visLagreStatus()" aria-label="Lagrestatus" style="display:none"></button>
 </div></header>
 <div id="syncbar"></div>
 <main class="wrap" id="main"></main>
 <div class="login" id="login" style="display:none"><div class="login-card">
-  <div class="login-logo"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M11 2h10a3 3 0 0 1 3 3v4h1.5A3.5 3.5 0 0 1 29 12.5V25a5 5 0 0 1-5 5H8a5 5 0 0 1-5-5V12.5A3.5 3.5 0 0 1 6.5 9H8V5a3 3 0 0 1 3-3z" fill="#B5D3B0" stroke="#111111" stroke-width="1.6"/><circle cx="16" cy="6.2" r="2" fill="#FFFFFF" stroke="#111111" stroke-width="1.4"/><path d="M10 14.5l6 10 6-10" fill="none" stroke="#111111" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round"/></svg></div>
+  <div class="login-logo"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M11 2h10a3 3 0 0 1 3 3v4h1.5A3.5 3.5 0 0 1 29 12.5V25a5 5 0 0 1-5 5H8a5 5 0 0 1-5-5V12.5A3.5 3.5 0 0 1 6.5 9H8V5a3 3 0 0 1 3-3z" fill="#E8B93A" stroke="#111111" stroke-width="1.6"/><circle cx="16" cy="6.2" r="2" fill="#FFFFFF" stroke="#111111" stroke-width="1.4"/><path d="M10 14.5l6 10 6-10" fill="none" stroke="#111111" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round"/></svg></div>
   <h1>Vet-oppdrag</h1>
   <div class="muted" style="margin-bottom:18px">Oppdrag, journal og fakturagrunnlag</div>
   <div id="login-body" style="text-align:left"></div>
@@ -2683,7 +2683,7 @@ const MI = {
 };
 ICON.dhp = ICON.dhp || MI.dhp;
 
-const APP_VERSJON = '02.12.2026 15.19';
+const APP_VERSJON = '02.12.2026 15.28';
 // Supportadressen står ikke i koden, som er offentlig på GitHub. Den hentes fra avtalen (Del 1, punkt 7),
 // som bare innloggede brukere kan lese. Endres adressen i en ny avtaleversjon, følger appen med.
 function supportEpost(){
@@ -2709,7 +2709,7 @@ function hjelpSkjul(id){ UI.hjelpApen[id]=false; const l=skjulteHjelp(); if(!l.i
   ['ht-','hk-'].forEach(p=>{ const el=document.getElementById(p+id); if(el) el.remove(); }); toast('Skjult. Du kan vise den igjen under Innstillinger.'); }
 function hjelpVisAlle(){ try{ localStorage.removeItem(HJELP_NOKKEL); }catch(e){} render(); toast('Hjelpetekstene vises igjen'); }
 const HVA_NYTT = [
-  ['02.12.2026', 'Nye farger: mørk grønn, sort og mørkegrå, med lyse flater. Nattmodus har fått samme farger. Øremerkene er fortsatt gule.'],
+  ['02.12.2026', 'Nye farger: mørk grønn, sort og mørkegrå, med lyse flater. Nattmodus har fått samme farger. Øremerkene og appmerket er gule, i en litt varmere gul.'],
   ['02.12.2026', 'DVP-avtale på kunden: på kundesiden registrerer du hvilke kunder du har DVP-avtale med, for hvilke dyreslag, og datoen for forrige besøk. Kunder har valget «DVP-kunder», med de som har kortest frist øverst. Vanlige besøk viser DVP-status under Info, og Ny bestilling foreslår DVP-besøk når fristen nærmer seg.'],
   ['02.12.2026', 'DVP-besøk: velg «DVP-besøk» i Ny bestilling. Besøket har forberedelse, notater og avvik med frist. Arbeidsdagen minner om registrering i Velferdsportalen og avvik som skal følges opp.'],
   ['02.12.2026', 'Finner du ikke en vare eller tjeneste i søket under Avslutt, kan du legge den inn med en gang. Den lagres i Varer og tjenester.'],
