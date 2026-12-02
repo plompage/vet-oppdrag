@@ -404,6 +404,15 @@ button.rad:hover,tr.item:hover td{background:var(--hover)}
 .planvalg{display:flex;flex-wrap:wrap;align-items:center;gap:8px 8px;margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}
 .planskille{width:1px;align-self:stretch;background:var(--line);margin:0 4px}
 .planlbl{font-size:14px;font-weight:700;color:var(--muted)}
+/* Tid på dagen på én linje, og Haster + Ring før på én linje */
+.planrad{display:flex;gap:6px;flex-wrap:nowrap}
+.planrad .chip{flex:1 1 auto;justify-content:center;padding:8px 6px;min-width:0;white-space:nowrap}
+.planvalg{flex-wrap:nowrap;gap:6px}
+.planvalg .planring{display:flex;gap:4px;flex:1 1 auto;min-width:0}
+.planvalg .planring .chip{flex:1 1 auto;justify-content:center;padding:4px 4px;min-width:0;white-space:nowrap;min-height:40px}
+.planvalg .chip.haster{flex:none;padding:8px 12px}
+.planvalg .planlbl{white-space:nowrap}
+@media (max-width:380px){.planvalg .planskille{display:none}.planvalg .chip.haster{padding:8px 10px}.planvalg .planring .chip{font-size:12.5px;padding:4px 2px}.planvalg{gap:5px}}
 .chip.haster.on{background:var(--warn);border-color:var(--warn);color:var(--on-warn)}
 .somsist{margin-left:8px;font-size:12px;font-weight:600;color:var(--muted);text-transform:none;letter-spacing:0}
 /* Meldinger til support */
@@ -1041,7 +1050,7 @@ const oppdragTid = o => o.startTs ? new Date(o.startTs) : new Date(o.dato+'T'+(o
 // ---- Planen for dagen: når på dagen, haster, rekkefølge og ring før ----
 // Veterinæren vet sjelden klokkeslettet når bonden ringer. Hun vet om det haster, om bonden vil ha besøk tidlig eller sent,
 // og etter hvert hvilken rekkefølge hun kjører i. Lagres kryptert sammen med journalen.
-const NAAR = {passer:'Når det passer', tidlig:'Tidlig', sent:'Sent', fast:'Klokkeslett'};
+const NAAR = {passer:'Fleksibelt', tidlig:'Tidlig', sent:'Sent', fast:'Klokkeslett'};
 // Ring før: 15 min, 30 min eller 1 time
 const RING_VALG = [15,30,60];
 const ringKort = n => n>=60 ? (n===60?'1 time':Math.round(n/60)+' timer') : n+' min';
@@ -1713,12 +1722,12 @@ function planFelter(k){
   const s=UI[k];
   return `<div class="hjelpetikett"><label class="f">Tid på dagen</label>${hjelpKnapp('tidpadagen','tid på dagen')}</div>
     ${hjelpTekst('tidpadagen')}
-    <div class="row wrapf" style="gap:8px">${Object.entries(NAAR).map(([v,t])=>`<button type="button" class="chip${s.naar===v?' on':''}" aria-pressed="${s.naar===v}" onclick="planSett('${k}','naar','${v}')">${t}</button>`).join('')}</div>
+    <div class="planrad" role="radiogroup" aria-label="Tid på dagen">${Object.entries(NAAR).map(([v,t])=>`<button type="button" class="chip${s.naar===v?' on':''}" role="radio" aria-checked="${s.naar===v}" onclick="planSett('${k}','naar','${v}')">${t}</button>`).join('')}</div>
     ${s.naar==='fast'?`<div class="planklokke"><label class="f" for="${k}-t">Klokkeslett</label><input type="time" id="${k}-t" value="${esc(s.tid||'')}" onchange="UI.${k}.tid=this.value"></div>`:''}
     <div class="planvalg"><button type="button" class="chip haster${s.haster?' on':''}" aria-pressed="${!!s.haster}" onclick="planSett('${k}','haster',${!s.haster})">Haster</button>
       <span class="planskille" aria-hidden="true"></span>
       <span class="planlbl" id="${k}-ringlbl">Ring før</span>${hjelpKnapp('ringfor','ring før')}
-      <span class="row wrapf" style="gap:6px" role="radiogroup" aria-labelledby="${k}-ringlbl">${[0,...RING_VALG].map(m=>`<button type="button" class="chip liten${(+s.ringFor||0)===m?' on':''}" role="radio" aria-checked="${(+s.ringFor||0)===m}" onclick="planSett('${k}','ringFor',${m})">${m?ringKort(m):'Nei'}</button>`).join('')}</span></div>
+      <span class="planring" role="group" aria-labelledby="${k}-ringlbl">${RING_VALG.map(m=>`<button type="button" class="chip liten${(+s.ringFor||0)===m?' on':''}" aria-pressed="${(+s.ringFor||0)===m}" onclick="planSett('${k}','ringFor',${(+s.ringFor||0)===m?0:m})">${ringKort(m)}</button>`).join('')}</span></div>
     ${hjelpTekst('ringfor')}`;
 }
 function planSett(k, f, v){
@@ -1747,7 +1756,7 @@ function visNyBestilling(){
     ${planFelter('nb')}
     <label class="f" for="nb-h">Hva gjelder det?</label><textarea id="nb-h" oninput="UI.nb.tekst=this.value" placeholder="${s.semin?'F.eks. 2 kyr i brunst':s.dvp?'F.eks. DVP-besøk før beitesesongen':'F.eks. ku med høy feber, ønsker besøk i dag'}">${esc(s.tekst)}</textarea>
     <p class="ts" style="margin:6px 0 0">Tidspunktet for henvendelsen lagres automatisk. Trykk mikrofonen på tastaturet for å snakke inn teksten.</p>
-    ${s.semin||s.dvp?'':`<div class="hjelpetikett"><label class="f" for="nb-id">Øremerker (valgfritt)</label>${hjelpKnapp('oremerker','øremerker')}</div>
+    ${!s.semin?'':`<div class="hjelpetikett"><label class="f" for="nb-id">Øremerker (valgfritt)</label>${hjelpKnapp('oremerker','øremerker')}</div>
     <div class="nbid"><input type="text" class="nbpref" value="${esc(nbPrefiks())}" oninput="UI.nb.prefiks=this.value" placeholder="NO 12345" aria-label="Gårdsprefiks" autocapitalize="characters" autocomplete="off" spellcheck="false">
       <input type="text" id="nb-id" inputmode="numeric" enterkeyhint="next" placeholder="Nummeret på dyret" autocomplete="off" spellcheck="false" onkeydown="if(event.key==='Enter'){event.preventDefault();nbLeggTilId()}">
       <button class="btn ikon" type="button" onclick="nbLeggTilId()" aria-label="Legg til øremerket">+</button></div>
@@ -1792,8 +1801,8 @@ function lagreBestilling(){
   if(s.haster) o.haster=true; if(s.ringFor) o.ringFor=s.ringFor;
   if(s.semin) o.semin={ins:0, bom:0, dk:0, km:0};
   if(s.dvp){ o.dvp=nyDvp(s.dvpArt||dvpArtFor(s.kundenr)); o.journalTs=nowTs(); }
-  if(ider.length && !s.semin && !s.dvp){
-    const kj=kjenteDyr(s.kundenr)[0], art=artFraTekst(tekst) || (kj&&kj.art) || 'Storfe';
+  if(ider.length && s.semin){
+    const art='Storfe';
     o.dyr=ider.map(id=>({id:uid(), art, individ:id, diagnose:'', behandling:'', notat:'', medisiner:[], fraBestilling:true}));
     o.journalTs=nowTs();
   }
@@ -2760,7 +2769,7 @@ const MI = {
 };
 ICON.dhp = ICON.dhp || MI.dhp;
 
-const APP_VERSJON = '02.12.2026 19.33';
+const APP_VERSJON = '02.12.2026 19.47';
 // Supportadressen står ikke i koden, som er offentlig på GitHub. Den hentes fra avtalen (Del 1, punkt 7),
 // som bare innloggede brukere kan lese. Endres adressen i en ny avtaleversjon, følger appen med.
 function supportEpost(){
@@ -2771,8 +2780,8 @@ function supportEpost(){
 // ---------- Hjelpetekster bak et i-ikon ----------
 // Teksten vises når man trykker på ikonet. «Ikke vis igjen» skjuler ikonet på denne enheten. Innstillinger kan vise dem igjen.
 const HJELP = {
-  tidpadagen: 'Velg når bonden ønsker besøk. «Når det passer» legges midt på dagen, «Tidlig» først og «Sent» sist, og Arbeidsdagen sorterer etter det. Velg «Klokkeslett» bare når tiden er avtalt. Har bonden ønsket tidlig eller sent før, er det valgt fra forrige gang. Da kan du spørre: «Tidlig, som sist?»',
-  ringfor: 'Noen bønder vil bli ringt en stund før du kommer. Velg hvor lenge før. Har bonden ønsket det før, er valget fra forrige gang markert. Da kan du spørre: «Skal jeg ringe 15 minutter før, som sist?» Appen minner deg på å ringe hvis du trykker Naviger før du har ringt.',
+  tidpadagen: 'Velg når bonden ønsker besøk. «Fleksibelt» betyr at bonden ikke har noe ønske, og legges midt på dagen. «Tidlig» først og «Sent» sist, og Arbeidsdagen sorterer etter det. Velg «Klokkeslett» bare når tiden er avtalt. Har bonden ønsket tidlig eller sent før, er det valgt fra forrige gang. Da kan du spørre: «Tidlig, som sist?»',
+  ringfor: 'Noen bønder vil bli ringt en stund før du kommer. Velg hvor lenge før. Trykk på valget igjen for å ta det bort. Har bonden ønsket det før, er valget fra forrige gang markert. Da kan du spørre: «Skal jeg ringe 15 minutter før, som sist?» Appen minner deg på å ringe hvis du trykker Naviger før du har ringt.',
   oremerker: 'Første felt er gårdens del av øremerket, hentet fra kunden. Skriv bare dyrets eget nummer og trykk + eller Enter, så er feltet klart for neste dyr. Du kan også snakke inn flere numre med mikrofonen på tastaturet, for eksempel «417 418 420», så blir det tre dyr. Dyrene ligger klare i journalen når du starter besøket.' };
 const HJELP_NOKKEL = 'vet-skjultHjelp';
 const skjulteHjelp = () => { try{ return JSON.parse(localStorage.getItem(HJELP_NOKKEL)||'[]'); }catch(e){ return []; } };
@@ -2786,6 +2795,8 @@ function hjelpSkjul(id){ UI.hjelpApen[id]=false; const l=skjulteHjelp(); if(!l.i
   ['ht-','hk-'].forEach(p=>{ const el=document.getElementById(p+id); if(el) el.remove(); }); toast('Skjult. Du kan vise den igjen under Innstillinger.'); }
 function hjelpVisAlle(){ try{ localStorage.removeItem(HJELP_NOKKEL); }catch(e){} render(); toast('Hjelpetekstene vises igjen'); }
 const HVA_NYTT = [
+  ['02.12.2026', 'Øremerker i Ny bestilling står nå under «Semin for Geno», ikke under «Besøk».'],
+  ['02.12.2026', 'Ny bestilling er kortere: «Når det passer» heter «Fleksibelt», og tid på dagen står på én linje. «Ring før» står på samme linje som «Haster», uten «Nei». Trykk på et valg igjen for å ta det bort.'],
   ['02.12.2026', 'Fanen «Avslutt» i oppdraget heter nå «Fullfør».'],
   ['02.12.2026', 'Egne hendelser i kalenderen, for eksempel møte med vaktlaget: velg en dag og trykk «+ Ny hendelse». Dagens hendelser står øverst på Arbeidsdagen.'],
   ['02.12.2026', 'Nye farger: mørk grønn, sort og mørkegrå, med lyse flater. Nattmodus har fått samme farger. Øremerkene og appmerket er gule, i en litt varmere gul.'],
@@ -3217,7 +3228,7 @@ const hjelpSpm = (vet, sp) => `
     ${vet?sp('Gjenopprettingsnøkkelen kan ha kommet på avveie','Gå til Mer → Innstillinger → Journalpassord og lag en ny gjenopprettingsnøkkel. Den gamle slutter da å virke. Oppbevar den nye trygt, og aldri sammen med sikkerhetskopiene.'):''}
     ${sp('Jeg har fått ny telefon','Flytt autentiseringsappen til den nye telefonen først. Åpne så Vet-oppdrag og logg inn med e-post, passord og koden fra autentiseringsappen.'+(vet?' Til slutt skriver du journalpassordet.':''))}
     ${vet?sp('Hvordan legger jeg inn en ny kunde?','Legg kunden inn i Duett, og eksporter kundelisten med alle kolonner. Importer den under Kunder → «Importer kunder fra fil». Da blir kundenummeret det samme som i Duett.'):''}
-    ${vet?sp('Hvordan legger jeg opp dagens rute?','Legg inn bestillingene uten klokkeslett når du ikke vet det: velg «Når det passer», «Tidlig» eller «Sent», og trykk «Haster» for akutte saker. Arbeidsdagen viser haster først, deretter etter tid på dagen. Trykk «Endre rekkefølge» over «Senere i dag» og flytt dem i den rekkefølgen du kjører. Nye som haster, legger seg øverst. «Kjør dagens rute» følger samme rekkefølge.'):''}
+    ${vet?sp('Hvordan legger jeg opp dagens rute?','Legg inn bestillingene uten klokkeslett når du ikke vet det: velg «Fleksibelt», «Tidlig» eller «Sent», og trykk «Haster» for akutte saker. Arbeidsdagen viser haster først, deretter etter tid på dagen. Trykk «Endre rekkefølge» over «Senere i dag» og flytt dem i den rekkefølgen du kjører. Nye som haster, legger seg øverst. «Kjør dagens rute» følger samme rekkefølge.'):''}
     ${vet?sp('Hva gjør «Ring før»?','Velg 15 min, 30 min eller 1 time under «Ring før» i bestillingen når bonden vil ha en telefon før du kommer. Ring-knappen fremheves, og trykker du Naviger før du har ringt, spør appen om du vil ringe først. Neste gang du legger inn en bestilling hos samme kunde, er det samme valgt fra start.'):''}
     ${vet?sp('Hvordan legger jeg inn et DVP-besøk?','Velg «DVP-besøk» og dyreslag i Ny bestilling. Under Behandling krysser du av forberedelsen, skriver notater og legger inn avvik med tiltak og frist. Selve rapporten registrerer du i Velferdsportalen som før, og trykker «Merk som registrert» etterpå. Til da står det som gjøremål på Arbeidsdagen. Avvik med frist innen tre dager står også der. Hvilke kunder du har DVP-avtale med, registrerer du på kundesiden, sammen med datoen for forrige besøk hvis det var før appen. Kunder → «DVP-kunder» viser når de skal ha neste besøk, med kortest frist øverst: 16 måneder etter forrige for storfe og 18 for sau.'):''}
     ${vet?sp('Hvordan legger jeg inn semin for Geno?','Velg «Semin for Geno» øverst i Ny bestilling. I besøket teller du opp inseminasjoner, bomturer, drektighetskontroller og km under Behandling. Seminoppdrag faktureres ikke kunden, men gir et anslag for lønn fra Geno i lønnsberegningen når satsene er lagt inn under Mer → Satser for lønn. Registrer inseminasjonene i Dyrehelseportalen som før.'):''}
