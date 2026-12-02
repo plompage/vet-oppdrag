@@ -1814,7 +1814,7 @@ VIEWS.detalj = () => {
     ${planMerker(o)?`<div class="planmerker">${planMerker(o)}</div>`:''}
     ${!apen(o) && harMed(o) && !o.dhpTs ? `<button class="dhplenke noprint" onclick="apneDhpFor('${o.id}')"><span class="merke varsel">Ikke rapportert</span><span>til Dyrehelseportalen</span>${IK.pil}</button>` : ''}
     <div class="row noprint" style="gap:8px;margin:10px 0 12px">${kontaktKnapper(k, o)}${ed?`<button class="btn ikon" aria-label="Flere valg: flytt, ny kontroll, avlys" onclick="besokMeny()">${IK.mer}</button>`:''}</div>
-    <div class="seg noprint" role="tablist">${[['info','Info'],['behandling','Behandling'+(n?' · '+n:'')],['avslutt','Avslutt']].map(([f,t])=>`<button role="tab" aria-selected="${fane===f}" class="${fane===f?'on':''}" onclick="byttFane('${f}')">${t}</button>`).join('')}</div>`;
+    <div class="seg noprint" role="tablist">${[['info','Info'],['behandling','Behandling'+(n?' · '+n:'')],['avslutt','Fullfør']].map(([f,t])=>`<button role="tab" aria-selected="${fane===f}" class="${fane===f?'on':''}" onclick="byttFane('${f}')">${t}</button>`).join('')}</div>`;
   h += fane==='info' ? faneInfo(o,k,ed) : fane==='behandling' ? faneBehandling(o,k,ed) : faneAvslutt(o,k,ed);
   return h+'<div style="height:60px"></div>';
 };
@@ -2760,7 +2760,7 @@ const MI = {
 };
 ICON.dhp = ICON.dhp || MI.dhp;
 
-const APP_VERSJON = '02.12.2026 19.28';
+const APP_VERSJON = '02.12.2026 19.33';
 // Supportadressen står ikke i koden, som er offentlig på GitHub. Den hentes fra avtalen (Del 1, punkt 7),
 // som bare innloggede brukere kan lese. Endres adressen i en ny avtaleversjon, følger appen med.
 function supportEpost(){
@@ -2786,12 +2786,13 @@ function hjelpSkjul(id){ UI.hjelpApen[id]=false; const l=skjulteHjelp(); if(!l.i
   ['ht-','hk-'].forEach(p=>{ const el=document.getElementById(p+id); if(el) el.remove(); }); toast('Skjult. Du kan vise den igjen under Innstillinger.'); }
 function hjelpVisAlle(){ try{ localStorage.removeItem(HJELP_NOKKEL); }catch(e){} render(); toast('Hjelpetekstene vises igjen'); }
 const HVA_NYTT = [
+  ['02.12.2026', 'Fanen «Avslutt» i oppdraget heter nå «Fullfør».'],
   ['02.12.2026', 'Egne hendelser i kalenderen, for eksempel møte med vaktlaget: velg en dag og trykk «+ Ny hendelse». Dagens hendelser står øverst på Arbeidsdagen.'],
   ['02.12.2026', 'Nye farger: mørk grønn, sort og mørkegrå, med lyse flater. Nattmodus har fått samme farger. Øremerkene og appmerket er gule, i en litt varmere gul.'],
   ['02.12.2026', 'DVP-avtale på kunden: på kundesiden registrerer du hvilke kunder du har DVP-avtale med, for hvilke dyreslag, og datoen for forrige besøk. Kunder har valget «DVP-kunder», med de som har kortest frist øverst. Vanlige besøk viser DVP-status under Info, og Ny bestilling foreslår DVP-besøk når fristen nærmer seg.'],
   ['02.12.2026', 'DVP-besøk: velg «DVP-besøk» i Ny bestilling. Besøket har forberedelse, notater og avvik med frist. Arbeidsdagen minner om registrering i Velferdsportalen og avvik som skal følges opp.'],
-  ['02.12.2026', 'Finner du ikke en vare eller tjeneste i søket under Avslutt, kan du legge den inn med en gang. Den lagres i Varer og tjenester.'],
-  ['01.12.2026', 'Endrer du prisen på en tjeneste under Avslutt, spør appen om den nye prisen bare gjelder oppdraget, eller om prislisten også skal oppdateres.'],
+  ['02.12.2026', 'Finner du ikke en vare eller tjeneste i søket under Fullfør, kan du legge den inn med en gang. Den lagres i Varer og tjenester.'],
+  ['01.12.2026', 'Endrer du prisen på en tjeneste under Fullfør, spør appen om den nye prisen bare gjelder oppdraget, eller om prislisten også skal oppdateres.'],
   ['01.12.2026', 'Vaktplanen: «Jobber» trenger ikke klokkeslett, men kan ha det. Ny vakt er satt fra kl. 09.30 til 09.30 dagen etter, med vaktskifte kl. 06.00 mandag morgen.'],
   ['01.12.2026', 'Arbeidsdagen viser «Fullført i dag»: oppdragene du har avsluttet i dag, med antall dyr og hva som går til fakturering.'],
   ['01.12.2026', 'Forslaget «Sist her» for km er tatt bort, sammen med innstillingen for å fylle inn km fra forrige besøk. Skriv inn km for hvert besøk.'],
