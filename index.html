@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Vet-oppdrag</title>
-<meta name="theme-color" content="#0B3A82" id="temafarge">
-<script>try{var t=localStorage.getItem('vet-tema');if(t)document.documentElement.setAttribute('data-tema',t);var m=t==='mork'||(!t&&matchMedia('(prefers-color-scheme: dark)').matches);document.getElementById('temafarge').content=m?'#0F1628':'#0B3A82';}catch(e){}</script>
+<meta name="theme-color" content="#1E4230" id="temafarge">
+<script>try{var t=localStorage.getItem('vet-tema');if(t)document.documentElement.setAttribute('data-tema',t);var m=t==='mork'||(!t&&matchMedia('(prefers-color-scheme: dark)').matches);document.getElementById('temafarge').content=m?'#1A1D1B':'#1E4230';}catch(e){}</script>
 <link rel="preload" href="fonts/archivo-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/archivo-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="manifest" href="manifest.webmanifest">
@@ -287,30 +287,30 @@ img,table{max-width:100%}
 @font-face{font-family:'Archivo';font-weight:800;font-style:normal;font-display:swap;src:url(fonts/archivo-latin-800-normal.woff2) format('woff2')}
 @font-face{font-family:'IBM Plex Mono';font-weight:500;font-style:normal;font-display:swap;src:url(fonts/ibm-plex-mono-latin-500-normal.woff2) format('woff2')}
 @font-face{font-family:'IBM Plex Mono';font-weight:600;font-style:normal;font-display:swap;src:url(fonts/ibm-plex-mono-latin-600-normal.woff2) format('woff2')}
-/* ===== Tema «Segl» ===== */
-:root{--bg:#F1F3F7;--card:#FFFFFF;--ink:#0F1A2E;--muted:#4A5468;--line:#D6DCE7;--field:#6B7690;
---brand:#0B3A82;--brand-2:#E3E9F6;--brand-ink:#0B3A82;--on-brand:#FFFFFF;--link:#0B3A82;
---warn:#A63A00;--warn-2:#FDEBDD;--ok:#16692F;--ok-2:#E0F1E4;--grey-2:#E7EAF0;--hover:#E7EAF0;
---blue:#0B3A82;--blue-2:#E3E9F6;--tag:#FFC61A;--tag-ink:#111111;
---header:#0B3A82;--header-ink:#FFFFFF;--nav:#FFFFFF;--nav-ind:#D5DDF1;--nav-on:#0B3A82;--nav-muted:#4A5468;
+/* ===== Tema «Defender» ===== */
+:root{--bg:#F3F1EC;--card:#FFFFFF;--ink:#0E0F0E;--muted:#525955;--line:#D8D3C8;--field:#6B726E;
+--brand:#1E4230;--brand-2:#E2EAE0;--brand-ink:#1E4230;--on-brand:#FFFFFF;--link:#1E4230;
+--warn:#A63A00;--warn-2:#FDEBDD;--ok:#2D6A1F;--ok-2:#E4F0D8;--grey-2:#ECE9E2;--hover:#ECE9E2;
+--blue:#1E4230;--blue-2:#E2EAE0;--tag:#FFC61A;--tag-ink:#111111;
+--header:#1E4230;--header-ink:#FFFFFF;--nav:#2E3230;--nav-ind:#47504B;--nav-on:#CFE2CB;--nav-muted:#C9D0CB;
 --on-warn:#FFFFFF;
---graf-privat:#0B3A82;--graf-spar:#5B6FA8;--graf-skatt:#A63A00;--graf-mva:#4A5468;--graf-kost:#D6DCE7;
+--graf-privat:#1E4230;--graf-spar:#5F7F6A;--graf-skatt:#A63A00;--graf-mva:#525955;--graf-kost:#D8D3C8;
   --font:'Archivo',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;--num:'IBM Plex Mono',ui-monospace,Menlo,Consolas,monospace;
   --radius:10px;--topp:56px;--rail:88px;--over:56px;color-scheme:light}
-:root[data-tema=mork]{--bg:#0A0F1C;--card:#141B2D;--ink:#EEF1F8;--muted:#A9B2C7;--line:#2A3450;--field:#7883A1;
---brand:#AFC0F0;--brand-2:#1E2947;--brand-ink:#B9C9F3;--on-brand:#0A0F1C;--link:#AFC6FF;
---warn:#FFB27A;--warn-2:#3B2418;--ok:#7FD89D;--ok-2:#15301F;--grey-2:#1C2439;--hover:#1C2439;
---blue:#B9C9F3;--blue-2:#1E2947;--tag:#FFC61A;--tag-ink:#111111;
---header:#0F1628;--header-ink:#EEF1F8;--nav:#10172A;--nav-ind:#2B3A66;--nav-on:#DCE5FF;--nav-muted:#A9B2C7;
---on-warn:#0A0F1C;
---graf-privat:#AFC0F0;--graf-spar:#7F93CF;--graf-skatt:#FFB27A;--graf-mva:#A9B2C7;--graf-kost:#2A3450;color-scheme:dark}
-@media (prefers-color-scheme:dark){:root:not([data-tema=lys]){--bg:#0A0F1C;--card:#141B2D;--ink:#EEF1F8;--muted:#A9B2C7;--line:#2A3450;--field:#7883A1;
---brand:#AFC0F0;--brand-2:#1E2947;--brand-ink:#B9C9F3;--on-brand:#0A0F1C;--link:#AFC6FF;
---warn:#FFB27A;--warn-2:#3B2418;--ok:#7FD89D;--ok-2:#15301F;--grey-2:#1C2439;--hover:#1C2439;
---blue:#B9C9F3;--blue-2:#1E2947;--tag:#FFC61A;--tag-ink:#111111;
---header:#0F1628;--header-ink:#EEF1F8;--nav:#10172A;--nav-ind:#2B3A66;--nav-on:#DCE5FF;--nav-muted:#A9B2C7;
---on-warn:#0A0F1C;
---graf-privat:#AFC0F0;--graf-spar:#7F93CF;--graf-skatt:#FFB27A;--graf-mva:#A9B2C7;--graf-kost:#2A3450;color-scheme:dark}}
+:root[data-tema=mork]{--bg:#0E0F0E;--card:#1A1D1B;--ink:#E7ECE7;--muted:#A3ACA6;--line:#2E3230;--field:#7C8580;
+--brand:#9CC59F;--brand-2:#22302A;--brand-ink:#A9CFAB;--on-brand:#0E0F0E;--link:#A9CFAB;
+--warn:#FFB27A;--warn-2:#3B2418;--ok:#8FD48A;--ok-2:#17301C;--grey-2:#222624;--hover:#222624;
+--blue:#A9CFAB;--blue-2:#22302A;--tag:#FFC61A;--tag-ink:#111111;
+--header:#1A1D1B;--header-ink:#E7ECE7;--nav:#141615;--nav-ind:#2E3A33;--nav-on:#CFE2CB;--nav-muted:#A3ACA6;
+--on-warn:#0E0F0E;
+--graf-privat:#9CC59F;--graf-spar:#8FB39A;--graf-skatt:#FFB27A;--graf-mva:#A3ACA6;--graf-kost:#2E3230;color-scheme:dark}
+@media (prefers-color-scheme:dark){:root:not([data-tema=lys]){--bg:#0E0F0E;--card:#1A1D1B;--ink:#E7ECE7;--muted:#A3ACA6;--line:#2E3230;--field:#7C8580;
+--brand:#9CC59F;--brand-2:#22302A;--brand-ink:#A9CFAB;--on-brand:#0E0F0E;--link:#A9CFAB;
+--warn:#FFB27A;--warn-2:#3B2418;--ok:#8FD48A;--ok-2:#17301C;--grey-2:#222624;--hover:#222624;
+--blue:#A9CFAB;--blue-2:#22302A;--tag:#FFC61A;--tag-ink:#111111;
+--header:#1A1D1B;--header-ink:#E7ECE7;--nav:#141615;--nav-ind:#2E3A33;--nav-on:#CFE2CB;--nav-muted:#A3ACA6;
+--on-warn:#0E0F0E;
+--graf-privat:#9CC59F;--graf-spar:#8FB39A;--graf-skatt:#FFB27A;--graf-mva:#A3ACA6;--graf-kost:#2E3230;color-scheme:dark}}
 
 html,body{font:16px/1.45 var(--font);-webkit-font-smoothing:antialiased;-webkit-text-size-adjust:100%;text-size-adjust:100%}
 button,input,select,textarea{font-family:var(--font)}
@@ -344,7 +344,7 @@ nav.tabs button{color:var(--nav-muted);font-size:12.5px;font-weight:600;gap:4px;
 nav.tabs button svg{width:56px;height:30px;padding:3px 16px;border-radius:99px;box-sizing:border-box;flex:none}
 nav.tabs button.on{color:var(--nav-on);font-weight:800}
 nav.tabs button.on svg{background:var(--nav-ind)}
-nav.tabs button:focus-visible{outline:3px solid var(--brand);outline-offset:-3px}
+nav.tabs button:focus-visible{outline:3px solid var(--nav-on);outline-offset:-3px}
 .tabny span{background:var(--brand);box-shadow:none;border-radius:18px}
 .tabny svg{stroke:var(--on-brand)!important;background:none!important;width:26px!important;height:26px!important;padding:0!important}
 
@@ -497,8 +497,8 @@ a.vaktna{color:var(--link);font-weight:700}
 .satsfelt{display:flex;align-items:center;gap:6px;flex:none}
 .satsfelt input{width:104px;text-align:right;font-variant-numeric:tabular-nums}
 :root[data-tema=mork] .pprikk,:root[data-tema=mork] .klag b,:root[data-tema=mork] .klegfarge,:root[data-tema=mork] .fargevalg{background:var(--pm)}
-:root[data-tema=mork] .pprikk{color:#0A0F1C}
-@media (prefers-color-scheme: dark){:root:not([data-tema=lys]) .pprikk,:root:not([data-tema=lys]) .klag b,:root:not([data-tema=lys]) .klegfarge,:root:not([data-tema=lys]) .fargevalg{background:var(--pm)}:root:not([data-tema=lys]) .pprikk{color:#0A0F1C}}
+:root[data-tema=mork] .pprikk{color:#0E0F0E}
+@media (prefers-color-scheme: dark){:root:not([data-tema=lys]) .pprikk,:root:not([data-tema=lys]) .klag b,:root:not([data-tema=lys]) .klegfarge,:root:not([data-tema=lys]) .fargevalg{background:var(--pm)}:root:not([data-tema=lys]) .pprikk{color:#0E0F0E}}
 .lock{background:var(--grey-2);color:var(--muted)}
 .banner{background:var(--warn-2);color:var(--warn)}
 .banner.info{background:var(--brand-2);color:var(--brand-ink)}
@@ -744,13 +744,13 @@ body.middels .wrap{max-width:960px}
 </head>
 <body>
 <header class="top"><div class="top-in">
-  <span class="logo"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M11 2h10a3 3 0 0 1 3 3v4h1.5A3.5 3.5 0 0 1 29 12.5V25a5 5 0 0 1-5 5H8a5 5 0 0 1-5-5V12.5A3.5 3.5 0 0 1 6.5 9H8V5a3 3 0 0 1 3-3z" fill="#FFC61A" stroke="#111111" stroke-width="1.6"/><circle cx="16" cy="6.2" r="2" fill="#FFFFFF" stroke="#111111" stroke-width="1.4"/><path d="M10 14.5l6 10 6-10" fill="none" stroke="#111111" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round"/></svg><span>Vet-oppdrag</span></span><span class="beta" id="beta">Test</span>
+  <span class="logo"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M11 2h10a3 3 0 0 1 3 3v4h1.5A3.5 3.5 0 0 1 29 12.5V25a5 5 0 0 1-5 5H8a5 5 0 0 1-5-5V12.5A3.5 3.5 0 0 1 6.5 9H8V5a3 3 0 0 1 3-3z" fill="#B5D3B0" stroke="#111111" stroke-width="1.6"/><circle cx="16" cy="6.2" r="2" fill="#FFFFFF" stroke="#111111" stroke-width="1.4"/><path d="M10 14.5l6 10 6-10" fill="none" stroke="#111111" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round"/></svg><span>Vet-oppdrag</span></span><span class="beta" id="beta">Test</span>
   <button class="lagre" id="lagre" type="button" onclick="visLagreStatus()" aria-label="Lagrestatus" style="display:none"></button>
 </div></header>
 <div id="syncbar"></div>
 <main class="wrap" id="main"></main>
 <div class="login" id="login" style="display:none"><div class="login-card">
-  <div class="login-logo"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M11 2h10a3 3 0 0 1 3 3v4h1.5A3.5 3.5 0 0 1 29 12.5V25a5 5 0 0 1-5 5H8a5 5 0 0 1-5-5V12.5A3.5 3.5 0 0 1 6.5 9H8V5a3 3 0 0 1 3-3z" fill="#FFC61A" stroke="#111111" stroke-width="1.6"/><circle cx="16" cy="6.2" r="2" fill="#FFFFFF" stroke="#111111" stroke-width="1.4"/><path d="M10 14.5l6 10 6-10" fill="none" stroke="#111111" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round"/></svg></div>
+  <div class="login-logo"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M11 2h10a3 3 0 0 1 3 3v4h1.5A3.5 3.5 0 0 1 29 12.5V25a5 5 0 0 1-5 5H8a5 5 0 0 1-5-5V12.5A3.5 3.5 0 0 1 6.5 9H8V5a3 3 0 0 1 3-3z" fill="#B5D3B0" stroke="#111111" stroke-width="1.6"/><circle cx="16" cy="6.2" r="2" fill="#FFFFFF" stroke="#111111" stroke-width="1.4"/><path d="M10 14.5l6 10 6-10" fill="none" stroke="#111111" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round"/></svg></div>
   <h1>Vet-oppdrag</h1>
   <div class="muted" style="margin-bottom:18px">Oppdrag, journal og fakturagrunnlag</div>
   <div id="login-body" style="text-align:left"></div>
@@ -1335,7 +1335,7 @@ const erMork = () => { const t=lesTema(); return t==='mork' || (t==='auto' && !!
 function brukTema(){
   const t=lesTema(), r=document.documentElement;
   if(t==='auto') r.removeAttribute('data-tema'); else r.setAttribute('data-tema',t);
-  const m=document.getElementById('temafarge'); if(m) m.content = erMork() ? '#0F1628' : '#0B3A82';
+  const m=document.getElementById('temafarge'); if(m) m.content = erMork() ? '#1A1D1B' : '#1E4230';
 }
 function settTema(t){ try{ if(t==='auto') localStorage.removeItem('vet-tema'); else localStorage.setItem('vet-tema',t); }catch(e){} brukTema(); render(); }
 if(window.matchMedia) matchMedia('(prefers-color-scheme: dark)').addEventListener('change', brukTema);
@@ -2683,7 +2683,7 @@ const MI = {
 };
 ICON.dhp = ICON.dhp || MI.dhp;
 
-const APP_VERSJON = '02.12.2026 00.56';
+const APP_VERSJON = '02.12.2026 15.19';
 // Supportadressen står ikke i koden, som er offentlig på GitHub. Den hentes fra avtalen (Del 1, punkt 7),
 // som bare innloggede brukere kan lese. Endres adressen i en ny avtaleversjon, følger appen med.
 function supportEpost(){
@@ -2709,6 +2709,7 @@ function hjelpSkjul(id){ UI.hjelpApen[id]=false; const l=skjulteHjelp(); if(!l.i
   ['ht-','hk-'].forEach(p=>{ const el=document.getElementById(p+id); if(el) el.remove(); }); toast('Skjult. Du kan vise den igjen under Innstillinger.'); }
 function hjelpVisAlle(){ try{ localStorage.removeItem(HJELP_NOKKEL); }catch(e){} render(); toast('Hjelpetekstene vises igjen'); }
 const HVA_NYTT = [
+  ['02.12.2026', 'Nye farger: mørk grønn, sort og mørkegrå, med lyse flater. Nattmodus har fått samme farger. Øremerkene er fortsatt gule.'],
   ['02.12.2026', 'DVP-avtale på kunden: på kundesiden registrerer du hvilke kunder du har DVP-avtale med, for hvilke dyreslag, og datoen for forrige besøk. Kunder har valget «DVP-kunder», med de som har kortest frist øverst. Vanlige besøk viser DVP-status under Info, og Ny bestilling foreslår DVP-besøk når fristen nærmer seg.'],
   ['02.12.2026', 'DVP-besøk: velg «DVP-besøk» i Ny bestilling. Besøket har forberedelse, notater og avvik med frist. Arbeidsdagen minner om registrering i Velferdsportalen og avvik som skal følges opp.'],
   ['02.12.2026', 'Finner du ikke en vare eller tjeneste i søket under Avslutt, kan du legge den inn med en gang. Den lagres i Varer og tjenester.'],
