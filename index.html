@@ -224,6 +224,7 @@ body.besok nav.tabs{display:none}
 .medrad .pris{width:84px;min-height:36px;padding:4px 8px;display:inline-block;margin:0}
 .medrad .pris-lenke{font-size:13px;font-weight:600;color:var(--muted);text-decoration:underline dotted;text-underline-offset:3px;padding:10px 4px;margin:-10px -4px}
 .medpris{white-space:nowrap}
+.fktmedspek{padding:10px 14px;border-top:1px solid var(--line);display:flex;flex-direction:column;gap:2px}
 .mengdeenhet{display:flex;gap:6px;margin-top:2px}
 .mengdeenhet input{flex:0 0 80px;width:80px;margin-top:0}
 .mengdeenhet select{flex:1 1 auto;min-width:96px;padding:6px 8px}
@@ -959,6 +960,20 @@ const prisTekst = med => medEnheter(med).map(u=>`${kr(u.pris)} kr${u.enhet?' / '
 const medMengde = m => `${fmtTall(m.antall)}${(m.enhet||enhetFor(m.navn))?' '+(m.enhet||enhetFor(m.navn)):''}`;
 const alleMedLinjer = o => (o.dyr||[]).flatMap(d=>d.medisiner||[]).concat(o.flokk||[]);
 const medSum = o => isMia() || kanSkrive() ? alleMedLinjer(o).reduce((s,m)=>s+(+m.antall||0)*(+m.pris||0),0) : (+o.medSum||0);
+// Medisinspesifikasjon til fakturaen: medisin, enhet og mengde summert, uten pris, dyr eller journal.
+// Lagres ukryptert på oppdraget (med_spek), så faktureringsrollen kan sette den på fakturaen.
+function medSpekAv(o){ const g=new Map();
+  alleMedLinjer(o).forEach(m=>{ const a=+m.antall||0; if(!a || !m.navn) return; const e=m.enhet||enhetFor(m.navn)||'', k=m.navn+'|'+e.toLowerCase();
+    const x=g.get(k)||{navn:m.navn, enhet:e, antall:0}; x.antall=Math.round((x.antall+a)*1000)/1000; g.set(k,x); });
+  return [...g.values()].sort((a,b)=>a.navn.localeCompare(b.navn,'nb')||a.enhet.localeCompare(b.enhet,'nb')); }
+const medSpek = o => isMia() || kanSkrive() ? medSpekAv(o) : (Array.isArray(o.medSpek) ? o.medSpek : []);
+// Alle medisiner til en kunde i perioden, lagt sammen på tvers av oppdragene
+function samletMedSpek(os){ const g=new Map();
+  os.forEach(o=>medSpek(o).forEach(m=>{ const k=m.navn+'|'+String(m.enhet||'').toLowerCase(), x=g.get(k)||{navn:m.navn, enhet:m.enhet||'', antall:0}; x.antall=Math.round((x.antall+(+m.antall||0))*1000)/1000; g.set(k,x); }));
+  return [...g.values()].sort((a,b)=>a.navn.localeCompare(b.navn,'nb')||a.enhet.localeCompare(b.enhet,'nb')); }
+const ENHET_FLERTALL = {flaske:'flasker', tube:'tuber', dose:'doser', boks:'bokser', pose:'poser', 'sprøyte':'sprøyter', pakke:'pakker', pakning:'pakninger', ampulle:'ampuller', tablett:'tabletter', kapsel:'kapsler', bolus:'boluser', liter:'liter'};
+const enhetTekst = (e,n) => { const k=String(e||'').toLowerCase(); return n!==1 && ENHET_FLERTALL[k] ? ENHET_FLERTALL[k] : e; };
+const medSpekTekst = m => `${m.navn}: ${fmtTall(m.antall)}${m.enhet?' '+enhetTekst(m.enhet, +m.antall):''}`;
 const linjeSum = o => (o.linjer||[]).reduce((s,l)=>s+(+l.antall||0)*(+l.pris||0),0);
 const sum = o => linjeSum(o)+medSum(o);
 const STATUS = {bestilt:'Bestilt',flyttet:'Flyttet',utsatt:'Utsatt',fullfort:'Fullført',avlyst:'Avlyst',fakturert:'Fakturert'};
@@ -2985,7 +3000,7 @@ const MI = {
 };
 ICON.dhp = ICON.dhp || MI.dhp;
 
-const APP_VERSJON = '03.12.2026 21.20';
+const APP_VERSJON = '03.12.2026 21.45';
 // Supportadressen står ikke i koden, som er offentlig på GitHub. Den hentes fra avtalen (Del 1, punkt 7),
 // som bare innloggede brukere kan lese. Endres adressen i en ny avtaleversjon, følger appen med.
 function supportEpost(){
@@ -3011,6 +3026,9 @@ function hjelpSkjul(id){ UI.hjelpApen[id]=false; const l=skjulteHjelp(); if(!l.i
   ['ht-','hk-'].forEach(p=>{ const el=document.getElementById(p+id); if(el) el.remove(); }); toast('Skjult. Du kan vise den igjen under Innstillinger.'); }
 function hjelpVisAlle(){ try{ localStorage.removeItem(HJELP_NOKKEL); }catch(e){} render(); toast('Hjelpetekstene vises igjen'); }
 const HVA_NYTT = [
+  ['03.12.2026', 'Medisinene står spesifisert nederst på fakturaen: alle medisiner til kunden i perioden, lagt sammen per medisin og enhet, med mengde. Fakturering viser listen før du laster ned ordrefilen.'],
+  ['03.12.2026', 'Under Behandling velger du enhet for medisinen ved mengden, for eksempel ml. «+ Også i annen enhet» legger til samme medisin i en annen enhet, for eksempel flaske. Nye enheter kan lagres i medisinlisten.'],
+  ['03.12.2026', 'Prisen på en medisin kan endres under Behandling. Appen spør om medisinlisten også skal oppdateres.'],
   ['03.12.2026', 'Typen oppdrag kan endres etter at det er opprettet: Info → Type → Endre. «Semin for Geno» heter nå «Ins.», og Besøk og Ins. har større knapper enn DVP.'],
   ['03.12.2026', 'Nye kunder kan legges inn i appen: «+ Ny kunde» under Kunder og i Ny bestilling. Uten kundenummer fra Duett kan du registrere oppdrag med en gang, og de faktureres når kunden har fått nummeret.'],
   ['02.12.2026', 'Øremerker i Ny bestilling står nå under «Semin for Geno», ikke under «Besøk».'],
@@ -3630,6 +3648,7 @@ function faktVarsler(o){
   l.filter(x=>/kjøring vakt/i.test(x.navn) && !(+x.antall>0)).forEach(()=>ut.push('Kjøring vakt uten km, så kjøringen kommer ikke med'));
   if(kjFeil(o)) ut.push(paVakt(o) ? 'På vakt, men har vanlig kjøring' : 'Ikke på vakt, men har kjøring vakt');
   if(!(fakturaSum(o)>0)) ut.push('Ingenting å fakturere på oppdraget');
+  if(medSum(o)>0 && !medSpek(o).length) ut.push(DB.ms===false ? 'Medisinene kan ikke spesifiseres før databasen er oppdatert' : 'Medisinene er ikke spesifisert ennå. Det skjer når veterinæren åpner appen');
   if(!o.nr) ut.push('Har ikke fått oppdragsnummer ennå');
   return ut;
 }
@@ -3718,7 +3737,7 @@ VIEWS.eksport = () => {
       return `<div class="fktoppdrag${val?'':' fravalgt'}"><div class="fktohode"><label class="check"><input type="checkbox" ${val?'checked':''} onchange="faktVelg([${js(o.id)}],this.checked)" aria-label="Velg ${esc(oNr(o))}"> <strong>${esc(oNr(o))} · ${esc(fmtNo(o.dato))}</strong></label>${o.status==='avlyst'?'<span class="merke">Avlyst</span>':''}${o.fakturert?`<span class="merke">Fakturert${o.fakturertTs?' '+fmtNo(iso(new Date(o.fakturertTs))):''}</span>`:''}<span class="grow"></span><button class="linkbtn" onclick="apne('${o.id}')">Åpne</button></div>
         ${vs.map(t=>`<div class="fktvarsellinje">${IK.varsel}<span>${esc(t)}</span></div>`).join('')}
         <table class="lines fktlinjer">${fl.map(x=>`<tr><td>${esc(x.navn)}</td><td class="right small muted">${x.belop?'':fmtTall(x.antall)+' × '+kr(x.pris)}</td><td class="right">${kr(x.antall*x.pris)}</td></tr>`).join('')}
-        <tr class="delsum"><td class="small muted">Sum ${esc(oNr(o).toLowerCase())}</td><td></td><td class="right"><strong>${kr(osum)}</strong></td></tr></table></div>`; }).join('')}</div>`;
+        <tr class="delsum"><td class="small muted">Sum ${esc(oNr(o).toLowerCase())}</td><td></td><td class="right"><strong>${kr(osum)}</strong></td></tr></table></div>`; }).join('')}${(()=>{ const sp=samletMedSpek(v); return sp.length?`<div class="fktmedspek"><strong class="small">Medisiner i perioden</strong><span class="small muted"> · står nederst på fakturaen</span>${sp.map(m=>`<div class="small">${esc(medSpekTekst(m))}</div>`).join('')}</div>`:''; })()}</div>`;
   });
   h+=`<div class="fktrad fktbunn"><span class="fktvalg"></span><span class="grow"><strong>Sum valgt</strong> <span class="ts">${valgte.length} oppdrag</span></span><span class="fktsum"><strong>${kr(sum)}</strong></span><span style="width:20px"></span></div></div>
   <div class="ts" style="margin:8px 2px 0">Kryss av for det som skal faktureres nå. Det du tar bort, venter til neste gang. Hver kunde får én faktura med hvert oppdrag som egen del med delsum, slik som i ordrefilen.</div>
@@ -3749,6 +3768,9 @@ function lastNedOrdrefil(bekreftet){
       fakturaLinjer(o).forEach(x=> rows.push([...hode(),'',x.varenr,'',x.pris,x.belop?1:x.antall]));
       rows.push([...hode(),'Bruddsum','','Sum '+oNr(o).toLowerCase(),'','']);
     });
+    // Medisinene til kunden i perioden, lagt sammen på tvers av oppdragene, som tekst nederst på fakturaen
+    const sp=samletMedSpek(l);
+    if(sp.length){ rows.push([...hode(),'Tekst','','Medisiner i perioden:','','']); sp.forEach(m=>rows.push([...hode(),'Tekst','',medSpekTekst(m),'',''])); }
   });
   const wb=XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(rows), 'Ordre');
   lastNedBlob(new Blob([XLSX.write(wb,{bookType:'xlsx',type:'array'})],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}), `Duett_ordre_${p.fra}_${p.til}${UI.faktKunde?'_kunde'+UI.faktKunde:''}${nFakt?'_med_fakturerte':''}.xlsx`);
@@ -4461,8 +4483,9 @@ const utenDvp = x => { const y=Object.assign({},x); delete y.dvp; return y; };
 const tilOppdrag = o => ({id:o.id, praksis_id:P(), kundenr:o.kundenr, dato:o.dato, tid:o.tid||null, status:o.status, fakturer:!!o.fakturer, fakturert:!!o.fakturert,
   fakturert_ts:o.fakturertTs||null, ferdig_ts:o.ferdigTs||null, henvendelse_ts:o.henvendelseTs||null, utsatt_fra:o.utsattFra||null, linjer:o.linjer||[],
   med_sum:Math.round(alleMedLinjer(o).reduce((s,m)=>s+(+m.antall||0)*(+m.pris||0),0)*100)/100, vakt:(o.vakt===true||o.vakt===false)?o.vakt:null, dhp_ts:o.dhpTs||null, opprinnelig:o.opprinnelig||null,
-  ...(DB.v6===false ? {} : {semin:o.semin||null})});
+  ...(DB.v6===false ? {} : {semin:o.semin||null}), ...(DB.ms===false ? {} : {med_spek:medSpekAv(o)})});
 const utenSemin = x => { const y=Object.assign({},x); delete y.semin; return y; };
+const utenMedSpek = x => { const y=Object.assign({},x); delete y.med_spek; return y; };
 const tilJournal = async o => ({oppdrag_id:o.id, praksis_id:P(), henvendelse:null, dyr:[], medisiner:[], journal_ts:o.journalTs||null,
   kryptert: await KRYPTO.krypter(JN, {henvendelse:o.henvendelse||'', dyr:o.dyr||[], flokk:o.flokk||[], plan:planAv(o)})});
 async function journalKlartekst(j){ if(!j) return null; if(j.kryptert){ const d=await KRYPTO.dekrypter(JN, j.kryptert); return Object.assign({journal_ts:j.journal_ts}, d); } return {journal_ts:j.journal_ts, henvendelse:j.henvendelse, dyr:j.dyr, medisiner:j.medisiner}; }
@@ -4475,6 +4498,9 @@ const utenEnheter = x => { const y=Object.assign({},x); delete y.enheter; return
 // Vaktlag og semin (schema_v6.sql): kolonnene sendes til databasen svarer at de mangler. Da huskes det på enheten.
 DB.v6 = (()=>{ try{ const v=localStorage.getItem('vet-v6'); return v==='1'?true:v==='0'?false:null; }catch(e){ return null; } })();
 const settV6 = v => { if(DB.v6===v) return; DB.v6=v; try{ localStorage.setItem('vet-v6', v?'1':'0'); }catch(e){} };
+// Medisinspesifikasjon på oppdraget (kolonnen med_spek). Uten kolonnen står bare summen på fakturaen.
+DB.ms = (()=>{ try{ const v=localStorage.getItem('vet-ms'); return v==='1'?true:v==='0'?false:null; }catch(e){ return null; } })();
+const settMS = v => { if(DB.ms===v) return; DB.ms=v; try{ localStorage.setItem('vet-ms', v?'1':'0'); }catch(e){} };
 // DVP-avtale på kunden (schema_v8.sql). Uten kolonnen huskes avtalen bare på enheten.
 DB.v8 = (()=>{ try{ const v=localStorage.getItem('vet-v8'); return v==='1'?true:v==='0'?false:null; }catch(e){ return null; } })();
 const settV8 = v => { if(DB.v8===v) return; DB.v8=v; try{ localStorage.setItem('vet-v8', v?'1':'0'); }catch(e){} };
@@ -4501,7 +4527,7 @@ function fraOppdrag(r,j){
     if(dyr.length) dyr[0].medisiner=ms; else dyr=[{id:uid(),art:'Storfe',individ:'',diagnose:'',behandling:'',notat:'',medisiner:ms}];
   }
   return migrerFlokk(Object.assign({id:r.id, nr:r.nr||null, kundenr:r.kundenr, dato:r.dato, tid:r.tid||'', status:r.status, fakturer:r.fakturer, fakturert:r.fakturert,
-    fakturertTs:r.fakturert_ts, ferdigTs:r.ferdig_ts, henvendelseTs:r.henvendelse_ts, utsattFra:r.utsatt_fra||undefined, linjer:r.linjer||[], medSum:+r.med_sum||0,
+    fakturertTs:r.fakturert_ts, ferdigTs:r.ferdig_ts, henvendelseTs:r.henvendelse_ts, utsattFra:r.utsatt_fra||undefined, linjer:r.linjer||[], medSum:+r.med_sum||0, ...(Array.isArray(r.med_spek)&&r.med_spek.length?{medSpek:r.med_spek}:{}),
     vakt:(r.vakt===true||r.vakt===false)?r.vakt:null, dhpTs:r.dhp_ts||null, opprinnelig:r.opprinnelig||null, ...(r.semin?{semin:r.semin}:{}),
     henvendelse: j?(j.henvendelse||''):'', dyr, flokk: j?(j.flokk||[]):[], journalTs: j?j.journal_ts:null}, planFra(j&&j.plan)));
 }
@@ -4541,6 +4567,7 @@ async function sync(){
       if(r.error && /enheter/i.test(r.error.message||'')){ DB.enheter=false; r=await sb.from('legemidler').upsert(b.l.map(utenEnheter)); }
       chk(r); }
     if(b.o.length){ let r=await sb.from('oppdrag').upsert(b.o);
+      if(r.error && /med_spek/i.test(r.error.message||'')){ settMS(false); b.o=b.o.map(utenMedSpek); r=await sb.from('oppdrag').upsert(b.o); }
       // Uten schema_v6: seminopplysningene ligger bare i journalen til databasen er oppdatert
       if(r.error && v6Feil(r.error)){ settV6(false); r=await sb.from('oppdrag').upsert(b.o.map(utenSemin)); }
       chk(r); }
@@ -4603,6 +4630,11 @@ async function sync(){
     const lokal=nokler(), ut={};
     for(const k in lokal){ const endret = JSON.stringify(lokal[k])!==SYNC.base[k]; ut[k] = (endret || !remote[k]) ? lokal[k] : remote[k]; }
     for(const k in remote){ if(!(k in ut)) ut[k]=remote[k]; SYNC.base[k]=JSON.stringify(remote[k]); }
+    // Oppdrag lagret før spesifikasjonen fantes, sendes på nytt én gang, så den kommer med på fakturaen
+    if(ro.length) settMS('med_spek' in ro[0]);
+    let etterfyll=false;
+    if(vet && DB.ms===true) ro.forEach(r=>{ const o=ut['o:'+r.id]; if(o && !(Array.isArray(r.med_spek)&&r.med_spek.length) && medSpekAv(o).length){ delete SYNC.base['o:'+r.id]; etterfyll=true; } });
+    if(etterfyll) SYNC.again=true;
     const forJSON=JSON.stringify(S), ny=TOM(), map={k:'kunder',o:'oppdrag',m:'maler',v:'varer',l:'medisiner',w:'vakter',c:'kolleger'};
     for(const k in ut) ny[map[k[0]]].push(ut[k]);
     ny.kunder.sort((a,b)=>a.nr-b.nr); ny.varer.sort((a,b)=>a.nr-b.nr);
