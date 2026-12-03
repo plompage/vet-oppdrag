@@ -224,8 +224,14 @@ body.besok nav.tabs{display:none}
 .medrad .pris{width:84px;min-height:36px;padding:4px 8px;display:inline-block;margin:0}
 .medrad .pris-lenke{font-size:13px;font-weight:600;color:var(--muted);text-decoration:underline dotted;text-underline-offset:3px;padding:10px 4px;margin:-10px -4px}
 .medpris{white-space:nowrap}
+.mengdeenhet{display:flex;gap:6px;margin-top:2px}
+.mengdeenhet input{flex:0 0 80px;width:80px;margin-top:0}
+.mengdeenhet select{flex:1 1 auto;min-width:96px;padding:6px 8px}
+.enhettekst{align-self:center}
+.annenenhet{font-size:13px;margin-top:6px;padding:8px 2px}
+.medgrid{grid-template-columns:repeat(auto-fit,minmax(170px,1fr))}
+.mengdeenhet select{max-width:none}
 .sel-liten{width:auto;max-width:100%;padding:6px 10px}
-.medgrid{grid-template-columns:96px 1fr}
 .kv{font-size:15px;gap:6px 14px;grid-template-columns:auto minmax(0,1fr)}
 .kv>div{min-width:0;overflow-wrap:anywhere}
 .kv select{width:100%;max-width:100%}
@@ -2071,9 +2077,10 @@ function dyrRediger(o,d,i){
     <label class="f" for="beh-${d.id}">Behandling</label><textarea id="beh-${d.id}" oninput="dyrSetLive(${i},'behandling',this.value)">${esc(d.behandling)}</textarea>
     <label class="f" for="not-${d.id}">Egne notater</label><textarea id="not-${d.id}" oninput="dyrSetLive(${i},'notat',this.value)" style="min-height:50px">${esc(d.notat)}</textarea>
     <label class="f">${d.gruppe?'Medisiner til gruppen, mengde totalt':'Medisiner gitt til dette dyret'}</label>
-    ${med.map((m,j)=>`<div class="medrad"><div class="row between" style="gap:6px"><strong class="small grow">${esc(m.navn)}</strong>${enhetVelger(m.navn, m.enhet, `medEnhet(${i},${j},this.value)`)}${medPrisFelt(m,i,j)}<button class="x" onclick="fjernMed(${i},${j})" aria-label="Fjern ${esc(m.navn)}">×</button></div>
-      <div class="medgrid"><label class="ts">Mengde${(m.enhet||enhetFor(m.navn))?' ('+esc(m.enhet||enhetFor(m.navn))+')':''}<input type="number" min="0" step="any" inputmode="decimal" value="${m.antall}" oninput="medSetLive(${i},${j},this.value)"></label>
-      <label class="ts">Gitt<input type="datetime-local" value="${localInput(m.tid||nowTs())}" onchange="medSet(${i},${j},'tid',this.value)"></label></div></div>`).join('')}
+    ${med.map((m,j)=>`<div class="medrad"><div class="row between" style="gap:6px"><strong class="small grow">${esc(m.navn)}</strong>${medPrisFelt(m,i,j)}<button class="x" onclick="fjernMed(${i},${j})" aria-label="Fjern ${esc(m.navn)}${m.enhet?' i '+esc(m.enhet):''}">×</button></div>
+      <div class="medgrid"><div class="ts">Mengde<span class="mengdeenhet"><input type="number" id="mm-${i}-${j}" min="0" step="any" inputmode="decimal" value="${m.antall}" oninput="medSetLive(${i},${j},this.value)" aria-label="Mengde ${esc(m.navn)}">${medEnhetValg(m,i,j)}</span></div>
+      <label class="ts">Gitt<input type="datetime-local" value="${localInput(m.tid||nowTs())}" onchange="medSet(${i},${j},'tid',this.value)"></label></div>
+      ${kanSkrive()&&!med.slice(j+1).some(x=>x.navn===m.navn)?`<button class="linkbtn annenenhet" onclick="leggTilMedEnhet(${i},${j})">+ Også i annen enhet, for eksempel ${esc(nesteMedEnhet(d,m)||'flaske')}</button>`:''}</div>`).join('')}
     <div class="picker" style="margin-top:6px"><input type="search" placeholder="+ Legg til medisin (søk)" oninput="medPick(this.value,${i})" autocomplete="off" aria-label="Legg til medisin"><div id="pick-med-${i}"></div></div>
     <div class="row between" style="margin-top:10px">${!d.gruppe&&!erTomId(d.individ)?`<button class="linkbtn" onclick="dyrHistorikk(${js(d.individ)})">Historikk for dyret</button>`:'<span></span>'}<button class="btn ghost sm warn" onclick="fjernDyr(${i})">Fjern</button></div>
     <button class="btn dyrferdig" onclick="dyrFerdig('${d.id}')">Ferdig med ${d.gruppe?'gruppen':'dyret'}</button>
@@ -2111,46 +2118,100 @@ function leggTilMed(i,id){
   const d=cur().dyr[+i]; d.medisiner=d.medisiner||[];
   d.medisiner.push({id:uid(),navn:x.navn,antall:1,pris:u.pris,enhet:u.enhet,tid:nowTs()}); touchJournal(); save(); render();
 }
-// Bytt enhet på en medisin som er gitt: prisen følger enheten
-function medEnhet(i,j,enh){
-  const m=cur().dyr[i].medisiner[j], med=medFraNavn(m.navn), u=med && medEnheter(med).find(x=>x.enhet===enh); if(!u) return;
-  m.enhet=u.enhet; m.pris=u.pris; touchJournal(); save(); render();
+// Enhet på en medisin som er gitt, velges under Behandling: enhetene i medisinlisten først, så vanlige enheter
+// (stk, ml, flaske, tube, dose og de som er brukt før), og «Annen enhet …». Samme medisin kan gis i flere enheter,
+// for eksempel ml og flaske, som hver sin linje.
+const STD_REKKE = ['flaske','ml','stk','dose','tube'];
+function listeEnhet(med, enh){ const e=String(enh||'').toLowerCase(); return medEnheter(med).find(u=>String(u.enhet||'').toLowerCase()===e) || null; }
+function medEnhetValg(m,i,j){
+  const med=medFraNavn(m.navn), fra=med?medEnheter(med).map(u=>u.enhet).filter(Boolean):[], cur=m.enhet||'';
+  const l=[...new Set([...fra, ...enhetsliste(), ...(cur?[cur]:[])])];
+  if(!kanSkrive()) return cur?`<span class="enhettekst">${esc(cur)}</span>`:'';
+  return `<select class="sel-liten" onchange="medEnhet(${i},${j},this.value)" aria-label="Enhet for ${esc(m.navn)}">${cur?'':'<option value="" selected>Velg enhet</option>'}${l.map(e=>`<option value="${esc(e)}" ${e===cur?'selected':''}>${esc(e)}</option>`).join('')}<option value="__annen">Annen enhet …</option></select>`;
 }
+function nesteMedEnhet(d,m){
+  const med=medFraNavn(m.navn), brukt=new Set((d.medisiner||[]).filter(x=>x.navn===m.navn).map(x=>String(x.enhet||'').toLowerCase()));
+  return [...(med?medEnheter(med).map(u=>u.enhet):[]), ...STD_REKKE, ...enhetsliste()].find(e=>e && !brukt.has(e.toLowerCase())) || '';
+}
+function fokusPris(i,j){ setTimeout(()=>{ const el=document.querySelector(`[data-medpris="${i}-${j}"]`); if(el){ el.focus(); el.select && el.select(); } },40); }
+// Samme medisin i en annen enhet: ny linje rett under, med prisen fra medisinlisten hvis enheten finnes der
+function leggTilMedEnhet(i,j){
+  const d=cur().dyr[i], m=d&&d.medisiner[j]; if(!m) return;
+  const enh=nesteMedEnhet(d,m), med=medFraNavn(m.navn), u=med&&enh?listeEnhet(med,enh):null;
+  d.medisiner.splice(j+1,0,{id:uid(),navn:m.navn,antall:1,pris:u?+u.pris:0,enhet:enh,tid:m.tid||nowTs()});
+  if(!u) UI.prisApen=`m${i}-${j+1}`;
+  touchJournal(); save(); render(); if(!u) fokusPris(i,j+1);
+}
+function medEnhet(i,j,enh){
+  const o=cur(), m=o&&o.dyr[i]&&o.dyr[i].medisiner[j]; if(!m) return;
+  if(enh==='__annen'){
+    modal(`<h2>Annen enhet</h2><label class="f" for="ae-n">Enhet for ${esc(m.navn)}</label><input type="text" id="ae-n" maxlength="20" placeholder="for eksempel boks eller pose" onkeydown="if(event.key==='Enter')bruksAnnenEnhet(${i},${j})">
+      <div class="row" style="justify-content:flex-end;gap:8px;margin-top:14px"><button class="btn" onclick="closeModal();render()">Avbryt</button><button class="btn primary" onclick="bruksAnnenEnhet(${i},${j})">Bruk</button></div>`);
+    setTimeout(()=>{ const el=document.getElementById('ae-n'); if(el) el.focus(); },40); return;
+  }
+  const med=medFraNavn(m.navn), u=med?listeEnhet(med,enh):null, l=med?medEnheter(med):[];
+  m.enhet=enh; touchJournal();
+  if(u){ m.pris=+u.pris; UI.prisApen=null; save(); render(); return; }
+  // Medisinen har ingen enhet i listen: prisen beholdes, og appen spør om enheten skal lagres på medisinen
+  if(med && l.length===1 && !l[0].enhet){
+    m.pris=+l[0].pris; save(); render();
+    if(kanSkrive() && enh) modal(`<h2>Lagre ${esc(enh)} for ${esc(m.navn)}?</h2><p>${esc(m.navn)} har ingen enhet i medisinlisten. Skal ${esc(enh)} lagres som enheten, med prisen ${kr(l[0].pris)} kr per ${esc(enh)}?</p>
+      <div class="row wrapf" style="justify-content:flex-end;gap:8px;margin-top:14px"><button class="btn" onclick="closeModal()">Bare dette oppdraget</button><button class="btn primary" onclick="oppdaterMedisinliste(${js(m.navn)},${js(enh)},${+l[0].pris})">Lagre i medisinlisten</button></div>`);
+    return;
+  }
+  // Ny enhet for medisinen: skriv inn prisen
+  m.pris=0; UI.prisApen=`m${i}-${j}`; save(); render(); fokusPris(i,j);
+}
+function bruksAnnenEnhet(i,j){ const el=document.getElementById('ae-n'), v=el?el.value.trim():''; if(!v){ toast('Skriv inn enheten'); return; } closeModal(); medEnhet(i,j,v); }
 // Pris på en gitt medisin kan endres, slik som for varer og tjenester under Avslutt.
 // Prisen vises som en lenke når den er lik medisinlisten, og som et felt når den er endret eller lenken er trykket.
 function listeprisFor(m){
   const med=medFraNavn(m.navn); if(!med) return null;
-  const l=medEnheter(med), u=l.find(x=>(x.enhet||'')===(m.enhet||'')) || (l.length===1?l[0]:null);
+  const l=medEnheter(med), u=listeEnhet(med,m.enhet) || (!m.enhet && l.length===1 ? l[0] : null);
   return u ? +u.pris : null;
 }
 function medPrisFelt(m,i,j){
-  const lp=listeprisFor(m), key=`m${i}-${j}`, enh=m.enhet&&!enhetVelger(m.navn,m.enhet,'')?' / '+esc(m.enhet):'';
+  const lp=listeprisFor(m), key=`m${i}-${j}`, enh=m.enhet?' / '+esc(m.enhet):'';
   if(!kanSkrive()) return `<span class="ts">${kr(m.pris)} kr${enh}</span>`;
   const fri = lp==null || !(lp>0) || +m.pris!==lp || UI.prisApen===key;
-  return fri ? `<span class="ts medpris">à <input class="pris" type="number" min="0" step="any" inputmode="decimal" value="${m.pris}" oninput="medPrisLive(${i},${j},this.value)" onchange="medPrisFerdig(${i},${j})" aria-label="Pris for ${esc(m.navn)}"> kr${enh}</span>`
-    : `<button class="linkbtn pris-lenke" onclick="UI.prisApen='${key}';render()" aria-label="Endre prisen for ${esc(m.navn)}">${kr(m.pris)} kr${enh}</button>`;
+  return fri ? `<span class="ts medpris">à <input class="pris" data-medpris="${i}-${j}" type="number" min="0" step="any" inputmode="decimal" value="${m.pris}" oninput="medPrisLive(${i},${j},this.value)" onchange="medPrisFerdig(${i},${j})" aria-label="Pris for ${esc(m.navn)}${m.enhet?' per '+esc(m.enhet):''}"> kr${enh}</span>`
+    : `<button class="linkbtn pris-lenke" onclick="UI.prisApen='${key}';render();fokusPris(${i},${j})" aria-label="Endre prisen for ${esc(m.navn)}">${kr(m.pris)} kr${enh}</button>`;
 }
 function medPrisLive(i,j,v){ const m=cur().dyr[i].medisiner[j]; if(!m) return; m.pris=+String(v).replace(',','.')||0; touchJournal(); lagreSnart(); }
 // Når prisen er endret: gjelder den bare dette oppdraget, eller skal medisinlisten også endres?
+// Finnes ikke enheten i medisinlisten, spør appen om den skal legges til der med prisen.
 function medPrisFerdig(i,j){
   const o=cur(), m=o&&o.dyr[i]&&o.dyr[i].medisiner[j]; if(!m || !kanSkrive()) return;
-  const lp=listeprisFor(m);
-  if(lp==null || !(lp>0) || !(+m.pris>0) || +m.pris===lp) return;
-  lagreNa();
+  const med=medFraNavn(m.navn), lp=listeprisFor(m); if(!med || !(+m.pris>0)) return;
   const enh=m.enhet?' per '+esc(m.enhet):'';
+  if(lp==null){
+    if(!m.enhet || DB.enheter===false) return;
+    lagreNa();
+    modal(`<h2>Legge til ${esc(m.enhet)} for ${esc(m.navn)}?</h2>
+      <p>${esc(m.navn)} har ikke enheten ${esc(m.enhet)} i medisinlisten. Skal den legges til med prisen ${kr(m.pris)} kr${enh}?</p>
+      <p class="small muted">Da kan ${esc(m.enhet)} velges neste gang, med denne prisen.</p>
+      <div class="row wrapf" style="justify-content:flex-end;gap:8px;margin-top:14px"><button class="btn" onclick="closeModal()">Bare dette oppdraget</button><button class="btn primary" onclick="oppdaterMedisinliste(${js(m.navn)},${js(m.enhet)},${+m.pris})">Legg til i medisinlisten</button></div>`);
+    return;
+  }
+  if(!(lp>0) || +m.pris===lp) return;
+  lagreNa();
   modal(`<h2>Ny pris for ${esc(m.navn)}</h2>
     <p>Du har endret prisen fra ${kr(lp)} kr til ${kr(m.pris)} kr${enh}.</p>
     <p class="small muted">Oppdateres medisinlisten, brukes den nye prisen når medisinen legges til fra nå av. Medisiner som allerede er registrert, beholder prisen sin.</p>
     <div class="row wrapf" style="justify-content:flex-end;gap:8px;margin-top:14px"><button class="btn" onclick="closeModal()">Bare dette oppdraget</button><button class="btn primary" onclick="oppdaterMedisinliste(${js(m.navn)},${js(m.enhet||'')},${+m.pris})">Oppdater medisinlisten også</button></div>`);
 }
+// Endrer prisen for enheten i medisinlisten, gir en medisin uten enhet enheten, eller legger til en ny enhet
 function oppdaterMedisinliste(navn, enhet, pris){
   const med=medFraNavn(navn); if(!med) return closeModal();
-  pris=Math.round((+pris||0)*100)/100;
-  if(Array.isArray(med.enheter) && med.enheter.length){
-    const k=med.enheter.findIndex(u=>(u.enhet||'')===enhet); if(k<0) return closeModal();
-    med.enheter[k].pris=pris; if(k===0) med.pris=pris;
-  } else med.pris=pris;
-  UI.prisApen=null; save(); closeModal(); render(); toast('Medisinlisten er oppdatert');
+  pris=Math.round((+pris||0)*100)/100; enhet=String(enhet||'');
+  const l=medEnheter(med).map(u=>({enhet:u.enhet||'', pris:+u.pris||0})), e=enhet.toLowerCase();
+  let k=l.findIndex(u=>u.enhet.toLowerCase()===e), ny=false;
+  if(k<0 && l.length===1 && !l[0].enhet){ k=0; l[0].enhet=enhet; }
+  if(k<0 && !enhet && l.length===1) k=0;
+  if(k>=0) l[k].pris=pris; else { if(DB.enheter===false) return closeModal(); l.push({enhet,pris}); ny=true; }
+  med.pris=l[0].pris; med.enhet=l[0].enhet;
+  if(l.length>1) med.enheter=l; else if(Array.isArray(med.enheter)) med.enheter=[];
+  UI.prisApen=null; save(); closeModal(); render(); toast(ny ? `${enhet} er lagt til for ${navn} i medisinlisten` : 'Medisinlisten er oppdatert');
 }
 function fdEnhet(j,enh){ const x=UI.fd.meds[j], med=medFraNavn(x.navn), u=med && medEnheter(med).find(e=>e.enhet===enh); if(u){ x.enhet=u.enhet; x.pris=u.pris; } visFlereDyr(); }
 const enhetVelger = (navn, valgt, onchange) => { const med=medFraNavn(navn), l=med?medEnheter(med):[]; return l.length>1 ? `<select class="sel-liten" onchange="${onchange}" aria-label="Enhet for ${esc(navn)}">${l.map(u=>`<option ${u.enhet===valgt?'selected':''}>${esc(u.enhet)}</option>`).join('')}</select>` : ''; };
@@ -2924,7 +2985,7 @@ const MI = {
 };
 ICON.dhp = ICON.dhp || MI.dhp;
 
-const APP_VERSJON = '03.12.2026 20.45';
+const APP_VERSJON = '03.12.2026 21.20';
 // Supportadressen står ikke i koden, som er offentlig på GitHub. Den hentes fra avtalen (Del 1, punkt 7),
 // som bare innloggede brukere kan lese. Endres adressen i en ny avtaleversjon, følger appen med.
 function supportEpost(){
