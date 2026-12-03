@@ -638,6 +638,10 @@ tr.item.valgt td{background:var(--brand-2)}
 .enhetrad input[type=number]{flex:0 0 110px;width:110px}
 .enhetfra{flex:1 1 40%;min-width:0;overflow-wrap:anywhere}
 .enhetpris{flex:none;font-variant-numeric:tabular-nums;white-space:nowrap}
+.enhetrad select{flex:1 1 120px;min-width:0;width:auto}
+.enhethode{display:flex;gap:8px;margin:10px 0 4px;font-size:13px;color:var(--muted);font-weight:600}
+.enhethode span:first-child{flex:1 1 120px}
+.enhethode span:last-child{flex:0 0 auto;width:150px}
 .dhprad .topp{display:flex;justify-content:space-between;gap:8px;align-items:baseline}
 .dhprad .lm{font-weight:700}
 .dhprad .mengde{font-family:var(--num);font-weight:600;white-space:nowrap}
@@ -2924,7 +2928,7 @@ const MI = {
 };
 ICON.dhp = ICON.dhp || MI.dhp;
 
-const APP_VERSJON = '03.12.2026 20.45';
+const APP_VERSJON = '03.12.2026 21.10';
 // Supportadressen står ikke i koden, som er offentlig på GitHub. Den hentes fra avtalen (Del 1, punkt 7),
 // som bare innloggede brukere kan lese. Endres adressen i en ny avtaleversjon, følger appen med.
 function supportEpost(){
@@ -3481,17 +3485,30 @@ function medDialog(id){
   UI.md={id:id||'', navn:m?m.navn:'', aktiv:m?m.aktiv!==false:true, enheter:(m?medEnheter(m):[{enhet:'',pris:0}]).map(u=>({enhet:u.enhet||'', pris:+u.pris||0}))};
   visMedDialog();
 }
+// Enheten velges fra en liste (stk, ml, flaske, tube, dose og enheter som er brukt før), eller skrives inn under «Annen enhet».
+// Flere enheter med hver sin pris, for eksempel per ml og per flaske, legges inn i samme dialog.
+const flereEnheterMulig = () => DB.enheter!==false;
+function nesteEnhet(brukt){ const l=enhetsliste(), b=new Set(brukt.map(e=>String(e||'').toLowerCase()));
+  return ['flaske','ml','stk','dose','tube'].concat(l).find(e=>!b.has(e.toLowerCase())) || ''; }
+function enhetValg(u,k,ensom){
+  const l=enhetsliste(), ny=u.ny || (u.enhet && !l.some(e=>e.toLowerCase()===u.enhet.toLowerCase()));
+  if(ny) return `<input type="text" id="md-e${k}" value="${esc(u.enhet)}" placeholder="Skriv enheten" maxlength="20" oninput="UI.md.enheter[${k}].enhet=this.value" aria-label="Enhet ${k+1}">`;
+  return `<select id="md-e${k}" onchange="velgEnhet(${k},this.value)" aria-label="Enhet ${k+1}">${ensom?`<option value="" ${u.enhet?'':'selected'}>Ingen enhet</option>`:''}${l.map(e=>`<option ${e.toLowerCase()===String(u.enhet||'').toLowerCase()?'selected':''}>${esc(e)}</option>`).join('')}<option value="__annen">Annen enhet …</option></select>`;
+}
+function velgEnhet(k,v){ const u=UI.md.enheter[k]; if(!u) return;
+  if(v==='__annen'){ u.ny=true; u.enhet=''; visMedDialog(); setTimeout(()=>{ const el=document.getElementById('md-e'+k); if(el) el.focus(); },30); return; }
+  u.enhet=v; }
+function nyEnhetRad(){ const d=UI.md; d.enheter.push({enhet:nesteEnhet(d.enheter.map(u=>u.enhet)), pris:0}); visMedDialog();
+  setTimeout(()=>{ const el=document.getElementById('md-p'+(d.enheter.length-1)); if(el) el.focus(); },30); }
 function visMedDialog(){
-  const d=UI.md, fler=medEnheterPa();
-  modal(`<h2>${d.id?'Endre medisin':'Ny medisin'}</h2>
+  const d=UI.md, fler=flereEnheterMulig(), ensom=d.enheter.length===1;
+  modalBehold(`<h2>${d.id?'Endre medisin':'Ny medisin'}</h2>
     <label class="f" for="md-n">Navn</label><input type="text" id="md-n" value="${esc(d.navn)}" oninput="UI.md.navn=this.value">
-    ${fler ? `<label class="f">Enheter og pris uten mva</label>
-      ${d.enheter.map((u,k)=>`<div class="enhetrad"><input type="text" list="enhetsliste" value="${esc(u.enhet)}" placeholder="stk, ml, flaske" oninput="UI.md.enheter[${k}].enhet=this.value" aria-label="Enhet ${k+1}"><input type="number" step="any" min="0" inputmode="decimal" value="${u.pris}" oninput="UI.md.enheter[${k}].pris=+String(this.value).replace(',','.')||0" aria-label="Pris for enhet ${k+1}"><span class="ts">kr</span>${d.enheter.length>1?`<button class="x" onclick="UI.md.enheter.splice(${k},1);visMedDialog()" aria-label="Fjern enheten">×</button>`:''}</div>`).join('')}
-      <datalist id="enhetsliste">${enhetsliste().map(e=>`<option value="${esc(e)}">`).join('')}</datalist>
-      <button class="btn sm" style="margin-top:4px" onclick="UI.md.enheter.push({enhet:'',pris:0});visMedDialog()">+ Legg til enhet</button>
-      <div class="ts" style="margin-top:6px">Den første enheten er standard. På oppdraget er enheten du brukte sist for medisinen, valgt på forhånd.</div>`
-    : `<div class="grid2"><div><label class="f" for="md-p">Pris uten mva (kr)</label><input type="number" step="any" min="0" id="md-p" value="${d.enheter[0].pris}" oninput="UI.md.enheter[0].pris=+String(this.value).replace(',','.')||0"></div>
-       <div><label class="f" for="md-e">Enhet (valgfritt)</label><input type="text" id="md-e" value="${esc(d.enheter[0].enhet)}" placeholder="stk, ml, tube" oninput="UI.md.enheter[0].enhet=this.value"></div></div>`}
+    <div class="enhethode" aria-hidden="true"><span>Enhet</span><span>Pris uten mva</span></div>
+    ${d.enheter.map((u,k)=>`<div class="enhetrad">${enhetValg(u,k,ensom)}<input type="number" id="md-p${k}" step="any" min="0" inputmode="decimal" value="${u.pris}" oninput="UI.md.enheter[${k}].pris=+String(this.value).replace(',','.')||0" aria-label="Pris${u.enhet?' per '+esc(u.enhet):''}"><span class="ts">kr</span>${d.enheter.length>1?`<button class="x" onclick="UI.md.enheter.splice(${k},1);visMedDialog()" aria-label="Fjern enheten ${esc(u.enhet)}">×</button>`:''}</div>`).join('')}
+    ${fler ? `<button class="btn sm" style="margin-top:4px" onclick="nyEnhetRad()">${d.enheter.length>1?'+ Legg til enhet':'+ Legg til enhet, for eksempel flaske'}</button>
+      <div class="ts" style="margin-top:6px">${d.enheter.length>1?'Den første enheten er standard. På oppdraget er enheten du brukte sist for medisinen, valgt på forhånd.':'Selges medisinen også i en annen enhet, for eksempel per ml og per flaske, legger du den til her med egen pris.'}</div>`
+      : `<div class="ts" style="margin-top:6px">Flere enheter per medisin krever en oppdatering av databasen. Til den er gjort, kan medisinen ha én enhet.</div>`}
     <label class="check" style="margin-top:12px"><input type="checkbox" ${d.aktiv?'checked':''} onchange="UI.md.aktiv=this.checked"> Aktiv (kan velges på oppdrag)</label>
     <div class="row" style="justify-content:flex-end;gap:8px;margin-top:14px"><button class="btn" onclick="UI.md=null;closeModal()">Avbryt</button><button class="btn primary" onclick="lagreMed()">Lagre</button></div>`);
 }
@@ -3501,7 +3518,7 @@ function lagreMed(){
   if(enheter.length>1 && enheter.some(u=>!u.enhet)){ toast('Gi hver enhet et navn, for eksempel ml eller flaske'); return; }
   if(new Set(enheter.map(u=>u.enhet.toLowerCase())).size!==enheter.length){ toast('To enheter har samme navn'); return; }
   const v={navn, pris:enheter[0].pris, enhet:enheter[0].enhet, aktiv:d.aktiv};
-  if(medEnheterPa()) v.enheter = enheter.length>1 ? enheter : [];
+  if(flereEnheterMulig()) v.enheter = enheter.length>1 ? enheter : [];
   if(d.id) Object.assign(S.medisiner.find(x=>x.id===d.id),v); else S.medisiner.push(Object.assign({id:uid()},v));
   UI.md=null; save(); closeModal(); render(); toast('Medisinlisten er oppdatert');
 }
