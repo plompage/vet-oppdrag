@@ -759,6 +759,7 @@ body.middels .wrap{max-width:960px}
   .wrap.to .handling .in{max-width:880px}
 }
 @media print{.lagre,#syncbar{display:none!important}body{padding-left:0}.wrap.to{display:block;height:auto}.rute-liste{display:none}}
+.typeseg .t-besok,.typeseg .t-semin{flex:2 1 0;font-size:16px;min-height:48px}.typeseg .t-dvp{flex:1 1 0;font-size:13px;min-height:48px}
 .opt.nyk{color:var(--link);font-weight:700;border-top:1px solid var(--line)}
 .nklike{margin-top:10px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--grey-2,var(--bg))}
 .nklike .rad{width:100%;padding:8px 0;background:none;border:0;border-top:1px solid var(--line);text-align:left;font:inherit;color:var(--ink);cursor:pointer;display:flex;align-items:center;gap:10px;min-height:44px}
@@ -1418,7 +1419,7 @@ const kartA = (k, kl, inn, onclick) => `<a class="${kl}" href="${kartLenke(k)}"$
 const kontaktKnapper = (k, o) => { const r=maRinge(o) && k.tlf;
   return (k.tlf ? `<a class="btn grow${r?' ringfor':''}" href="${telLenke(k.tlf)}"${r?` onclick="ringt('${o.id}')" aria-label="Ring. ${esc(k.navn)} vil ha en telefon ${ringLang(o.ringFor)} før du kommer."`:''}>${IK.tlf}Ring</a>` : `<button class="btn grow" disabled>${IK.tlf}Ring</button>`) +
   (adresseTekst(k) ? (r ? `<button class="btn grow" onclick="ringForstVarsel('${o.id}')">${IK.nav}Naviger</button>` : kartA(k, 'btn grow', IK.nav+'Naviger')) : `<button class="btn grow" disabled>${IK.nav}Naviger</button>`); };
-const planMerker = o => !apen(o) ? '' : (o.semin?'<span class="merke">Semin</span>':'') + (o.dvp?'<span class="merke">DVP</span>':'') + (o.haster?'<span class="merke varsel">Haster</span>':'')
+const planMerker = o => !apen(o) ? '' : (o.semin?'<span class="merke">Ins.</span>':'') + (o.dvp?'<span class="merke">DVP</span>':'') + (o.haster?'<span class="merke varsel">Haster</span>':'')
   + (o.ringFor ? (ringtIdag(o) ? `<span class="merke ok">Ringt kl. ${fmtKl(o.ringtTs)}</span>` : `<span class="merke ring">Ring ${ringKort(o.ringFor)} før</span>`) : '');
 function ringt(id){ const o=S.oppdrag.find(x=>x.id===id); if(!o) return; o.ringtTs=nowTs(); save(); setTimeout(()=>{ closeModal(); render(); }, 400); }
 function ringForstVarsel(id){
@@ -1692,7 +1693,7 @@ function oppdragKort(o){
   return `<button class="card item kort${valgtKl(o)}" onclick="apne('${o.id}')"${valgtKl(o)?' aria-current="true"':''}>
     <span class="row between" style="gap:6px"><strong class="grow">${esc(k.navn)}</strong>${dhpPill(o)}${pill(o)}</span>
     <span class="small muted blk">${esc(oNr(o))} · ${fmtDate(o.dato)}${esc(tidVis(o))}${paVakt(o)?' · <span style="color:var(--warn)">vakt</span>':''}</span>
-    ${isMia()&&planMerker(o)?`<span class="planmerker">${planMerker(o)}</span>`:((o.semin||o.dvp)&&!apen(o)?`<span class="planmerker"><span class="merke">${o.semin?'Semin':'DVP'}</span></span>`:'')}
+    ${isMia()&&planMerker(o)?`<span class="planmerker">${planMerker(o)}</span>`:((o.semin||o.dvp)&&!apen(o)?`<span class="planmerker"><span class="merke">${o.semin?'Ins.':'DVP'}</span></span>`:'')}
     ${isMia()&&o.henvendelse?`<span class="small blk" style="margin-top:4px">${esc(o.henvendelse)}</span>`:''}
     ${!apen(o)&&sum(o)>0?`<span class="small muted blk" style="margin-top:4px">Sum eks. mva: ${kr(sum(o))} kr</span>`:''}
   </button>`;
@@ -1736,6 +1737,32 @@ function kundeVaner(nr){
 }
 // Fra DVP-frister: ny bestilling med DVP-besøk valgt
 function nyDvpBestilling(nr, art){ nyBestilling(nr); if(!UI.nb) return; UI.nb.dvp=true; UI.nb.dvpArt=art||null; visNyBestilling(); }
+// Typer oppdrag: Besøk og Ins. (inseminasjon for Geno) er de vanligste og får størst knapper. DVP er et fåtall.
+const TYPER = [['besok','Besøk','Besøk'],['semin','Ins.','Inseminasjon for Geno'],['dvp','DVP','DVP-besøk']];
+const typeAv = o => o.semin ? 'semin' : o.dvp ? 'dvp' : 'besok';
+const typeTekst = o => o.semin ? 'Ins. (inseminasjon for Geno)' : o.dvp ? 'DVP-besøk, '+String(o.dvp.art||'Storfe').toLowerCase() : 'Besøk';
+function typeDialog(){
+  const o=cur(); if(!o) return; UI._type={t:typeAv(o), art:(o.dvp&&o.dvp.art)||dvpArtFor(o.kundenr)}; visTypeDialog();
+}
+function visTypeDialog(){
+  const o=cur(), v=UI._type, tap=[];
+  if(o.semin && v.t!=='semin' && (seminAntall(o)>0 || +o.semin.km)) tap.push('tallene for inseminasjon (inseminasjoner, bomturer, drektighetskontroller og km)');
+  if(o.dvp && v.t!=='dvp' && dvpInnhold(o)) tap.push('DVP-forberedelsen, notatene og avvikene');
+  modal(`<h2>Type oppdrag</h2>
+    <div class="seg typeseg" role="radiogroup" aria-label="Type oppdrag">${TYPER.map(([k,t,l])=>`<button type="button" role="radio" aria-checked="${v.t===k}" aria-label="${l}" class="${v.t===k?'on':''} t-${k}" onclick="UI._type.t='${k}';visTypeDialog()">${t}</button>`).join('')}</div>
+    ${v.t==='dvp'?`<label class="f" for="ty-art">Dyreslag</label><select id="ty-art" onchange="UI._type.art=this.value">${Object.keys(DVP_ART).map(a=>`<option ${a===v.art?'selected':''}>${a}</option>`).join('')}</select>`:''}
+    ${tap.length?`<div class="faktvarsel" style="margin-top:12px">${IK.varsel}<span>Bytter du type, slettes ${tap.join(' og ')} på dette oppdraget.</span></div>`:''}
+    ${(o.linjer||[]).length?`<p class="small muted" style="margin:10px 0 0">Tjenester og varer som er lagt på, blir stående. Fjern dem under Fullfør hvis de ikke skal faktureres.</p>`:''}
+    <div class="row" style="justify-content:flex-end;gap:8px;margin-top:14px"><button class="btn" onclick="closeModal()">Avbryt</button><button class="btn primary" onclick="lagreType()">Lagre</button></div>`);
+}
+function lagreType(){
+  const o=cur(), v=UI._type; if(!o||!v) return;
+  if(o.fakturert){ toast('Oppdraget er fakturert og kan ikke endres'); return; }
+  if(v.t==='semin'){ if(!o.semin) o.semin={ins:0, bom:0, dk:0, km:0}; delete o.dvp; }
+  else if(v.t==='dvp'){ delete o.semin; if(!o.dvp) o.dvp=nyDvp(v.art); else o.dvp.art=DVP_ART[v.art]?v.art:o.dvp.art; }
+  else { delete o.semin; delete o.dvp; }
+  UI._type=null; save(); closeModal(); render(); toast('Typen er endret til '+typeTekst(o).replace(/ \(.*\)/,''));
+}
 function nbType(t){ UI.nb.semin=t==='semin'; UI.nb.dvp=t==='dvp'; visNyBestilling(); }
 function nbForvalg(s){
   if(!s.kundenr || s.forvalgFor===s.kundenr) return; s.forvalgFor=s.kundenr; const v=kundeVaner(s.kundenr);
@@ -1771,7 +1798,7 @@ function visNyBestilling(){
     : `${siste.length?`<div class="row wrapf" style="gap:8px;margin-bottom:8px">${siste.map(k=>`<button class="chip" onclick="velgKunde(${k.nr})">${esc(k.navn)}</button>`).join('')}</div>`:''}
        <div class="picker"><input type="search" id="nb-k" placeholder="Søk navn, sted eller kundenummer" oninput="kundePick(this.value)" autocomplete="off"><div id="nb-kl"></div></div>`}
     <label class="f" id="nb-typel">Type</label>
-    <div class="seg" role="radiogroup" aria-labelledby="nb-typel" style="margin:0">${[['besok','Besøk'],['semin','Semin for Geno'],['dvp','DVP-besøk']].map(([v,t])=>{ const p=(s.semin?'semin':s.dvp?'dvp':'besok')===v; return `<button type="button" role="radio" aria-checked="${p}" class="${p?'on':''}" onclick="nbType('${v}')">${t}</button>`; }).join('')}</div>
+    <div class="seg typeseg" role="radiogroup" aria-labelledby="nb-typel" style="margin:0">${TYPER.map(([v,t,l])=>{ const p=(s.semin?'semin':s.dvp?'dvp':'besok')===v; return `<button type="button" role="radio" aria-checked="${p}" aria-label="${l}" class="${p?'on':''} t-${v}" onclick="nbType('${v}')">${t}</button>`; }).join('')}</div>
     ${(()=>{ if(!valgt || s.semin || s.dvp) return ''; const x=dvpArter(valgt).map(a=>dvpStatus(valgt,a)).find(dvpSnart); if(!x) return '';
       return `<div class="banner info nbdvp" style="margin:10px 0 0">DVP-fristen for ${esc(x.art.toLowerCase())} ${x.frist<TODAY?'gikk ut':'er'} ${esc(fmtKort(x.frist))} <button class="linkbtn" onclick="UI.nb.dvpArt='${x.art}';nbType('dvp')">Gjør det til DVP-besøk</button></div>`; })()}
     ${s.dvp?`<label class="f" id="nb-artl">Dyreslag</label><div class="row wrapf" role="radiogroup" aria-labelledby="nb-artl" style="gap:8px">${Object.keys(DVP_ART).map(a=>{ const p=(s.dvpArt||(s.kundenr?dvpArtFor(s.kundenr):'Storfe'))===a; return `<button type="button" role="radio" aria-checked="${p}" class="chip${p?' on':''}" onclick="UI.nb.dvpArt='${a}';visNyBestilling()">${a}</button>`; }).join('')}</div>`:''}
@@ -1929,6 +1956,7 @@ function faneInfo(o,k,ed){
   return `<div class="card"><div class="kv">
       <div>Henvendelse</div><div>${esc(o.henvendelse)}<div class="ts">Mottatt ${fmtTs(o.henvendelseTs)}</div></div>
       <div>Tidspunkt</div><div>${fmtDate(o.dato)}${o.tid?' kl. '+esc(o.tid):' · '+esc(NAAR[naarAv(o)].toLowerCase())}${o.haster?' · haster':''}${o.ringFor?`<div class="ts">Ring ${ringKort(o.ringFor)} før${o.ringtTs?' · ringt '+fmtTs(o.ringtTs):''}</div>`:''}${o.startTs?`<div class="ts">Startet ${fmtTs(o.startTs)}</div>`:''}${o.opprinnelig?`<div class="ts">Opprinnelig ${fmtDate(o.opprinnelig.slice(0,10))}${o.opprinnelig.length>10?' kl. '+esc(o.opprinnelig.slice(11)):''} · ${(flyttRetning(o)||'flyttet').toLowerCase()}</div>`:(o.utsattFra?`<div class="ts">Utsatt fra ${fmtDate(o.utsattFra)}</div>`:'')}${ed?`<div><button class="linkbtn" onclick="tidspunktDialog()">Endre</button></div>`:''}</div>
+      <div>Type</div><div>${esc(typeTekst(o))}${ed&&!o.fakturert?`<div><button class="linkbtn" onclick="typeDialog()">Endre</button></div>`:''}</div>
       <div>På vakt</div><div>${vaktFelt(o, ed)}</div>
       <div>Kunde</div><div><button class="linkbtn" onclick="visKunde(${k.nr})">${esc(k.navn)}${erMidl(k)?' (mangler kundenr.)':` (${k.nr})`}</button>${k.kontakt?'<br>'+esc(k.kontakt):''}</div>
       <div>Adresse</div><div>${esc(adresseTekst(k))||'–'}</div>
@@ -1940,7 +1968,7 @@ function faneInfo(o,k,ed){
 }
 function seminKort(o, ed){
   const s=o.semin, g=genoSatser(), est=genoKr([o]);
-  return `<section class="card seminkort"><div class="row between" style="gap:8px"><h2 style="margin:0;font-size:18px">Semin for Geno</h2>${g.ins?`<span class="small muted" id="sm-anslag">Anslag ${krHel(est)} kr</span>`:''}</div>
+  return `<section class="card seminkort"><div class="row between" style="gap:8px"><h2 style="margin:0;font-size:18px">Inseminasjon for Geno</h2>${g.ins?`<span class="small muted" id="sm-anslag">Anslag ${krHel(est)} kr</span>`:''}</div>
     <p class="ts" style="margin:2px 0 8px">Betales av Geno og faktureres ikke kunden. Registrer inseminasjonene i Dyrehelseportalen som før.</p>
     ${SEMIN_FELT.map(([f,t])=>`<div class="seminrad"><label class="grow" for="sm-${f}">${t}</label>${ed?`<button class="btn ikon" id="sm-${f}-minus" onclick="seminSteg('${f}',-1)" aria-label="Færre: ${t}" ${(+s[f]||0)>0?'':'disabled'}>−</button>`:''}
       <input type="number" id="sm-${f}" inputmode="${f==='km'?'decimal':'numeric'}" min="0" step="${f==='km'?'any':'1'}" value="${+s[f]||0}" ${ed?`oninput="seminSett('${f}',this.value)"`:'disabled'} aria-label="${t}">
@@ -2230,7 +2258,7 @@ function modalFast(html){ document.getElementById('modal').innerHTML=`<div class
 function ferdigKort(o){
   const n=nesteIdag(), avlyst=o.status==='avlyst';
   const fak = kunGeno(o) ? 'Semin betales av Geno og går ikke til fakturering.' : o.fakturer ? (avlyst?'Sendes likevel til fakturering.':'Klar til fakturering.') : 'Går ikke til fakturering.';
-  const nesteInfo = n => [n.haster?'Haster':'', tidTekst(n), n.ringFor?'Ring '+ringKort(n.ringFor)+' før':'', kunGeno(n)?'Semin':'', n.dvp?'DVP-besøk':''].filter(Boolean).join(' · ').replace(/^./, c=>c.toUpperCase());
+  const nesteInfo = n => [n.haster?'Haster':'', tidTekst(n), n.ringFor?'Ring '+ringKort(n.ringFor)+' før':'', kunGeno(n)?'Ins.':'', n.dvp?'DVP-besøk':''].filter(Boolean).join(' · ').replace(/^./, c=>c.toUpperCase());
   modalFast(`<div class="ferdig">
     <div class="ferdig-topp">${IK.ok}<div><h2 id="ferdig-h">${avlyst?'Oppdraget er avlyst':'Oppdraget er fullført'}</h2><p class="small muted" style="margin:0">${esc(kunde(o.kundenr).navn)}. ${fak}</p></div></div>
     ${n ? `<div class="nestekort"><span class="ts">Neste oppdrag i dag</span><strong>${esc(kunde(n.kundenr).navn)}</strong>${nesteInfo(n)?`<span class="small muted">${esc(nesteInfo(n))}</span>`:''}${n.henvendelse?`<span class="small">${esc(String(n.henvendelse).slice(0,90))}</span>`:''}</div>`
@@ -2883,6 +2911,7 @@ function hjelpSkjul(id){ UI.hjelpApen[id]=false; const l=skjulteHjelp(); if(!l.i
   ['ht-','hk-'].forEach(p=>{ const el=document.getElementById(p+id); if(el) el.remove(); }); toast('Skjult. Du kan vise den igjen under Innstillinger.'); }
 function hjelpVisAlle(){ try{ localStorage.removeItem(HJELP_NOKKEL); }catch(e){} render(); toast('Hjelpetekstene vises igjen'); }
 const HVA_NYTT = [
+  ['03.12.2026', 'Typen oppdrag kan endres etter at det er opprettet: Info → Type → Endre. «Semin for Geno» heter nå «Ins.», og Besøk og Ins. har større knapper enn DVP.'],
   ['03.12.2026', 'Nye kunder kan legges inn i appen: «+ Ny kunde» under Kunder og i Ny bestilling. Uten kundenummer fra Duett kan du registrere oppdrag med en gang, og de faktureres når kunden har fått nummeret.'],
   ['02.12.2026', 'Øremerker i Ny bestilling står nå under «Semin for Geno», ikke under «Besøk».'],
   ['02.12.2026', 'Ny bestilling er kortere: «Når det passer» heter «Fleksibelt», og tid på dagen står på én linje. «Ring før» står på samme linje som «Haster», uten «Nei». Trykk på et valg igjen for å ta det bort.'],
@@ -3320,7 +3349,7 @@ const hjelpSpm = (vet, sp) => `
     ${vet?sp('Hvordan legger jeg opp dagens rute?','Legg inn bestillingene uten klokkeslett når du ikke vet det: velg «Fleksibelt», «Tidlig» eller «Sent», og trykk «Haster» for akutte saker. Arbeidsdagen viser haster først, deretter etter tid på dagen. Trykk «Endre rekkefølge» over «Senere i dag» og flytt dem i den rekkefølgen du kjører. Nye som haster, legger seg øverst. «Kjør dagens rute» følger samme rekkefølge.'):''}
     ${vet?sp('Hva gjør «Ring før»?','Velg 15 min, 30 min eller 1 time under «Ring før» i bestillingen når bonden vil ha en telefon før du kommer. Ring-knappen fremheves, og trykker du Naviger før du har ringt, spør appen om du vil ringe først. Neste gang du legger inn en bestilling hos samme kunde, er det samme valgt fra start.'):''}
     ${vet?sp('Hvordan legger jeg inn et DVP-besøk?','Velg «DVP-besøk» og dyreslag i Ny bestilling. Under Behandling krysser du av forberedelsen, skriver notater og legger inn avvik med tiltak og frist. Selve rapporten registrerer du i Velferdsportalen som før, og trykker «Merk som registrert» etterpå. Til da står det som gjøremål på Arbeidsdagen. Avvik med frist innen tre dager står også der. Hvilke kunder du har DVP-avtale med, registrerer du på kundesiden, sammen med datoen for forrige besøk hvis det var før appen. Kunder → «DVP-kunder» viser når de skal ha neste besøk, med kortest frist øverst: 16 måneder etter forrige for storfe og 18 for sau.'):''}
-    ${vet?sp('Hvordan legger jeg inn semin for Geno?','Velg «Semin for Geno» øverst i Ny bestilling. I besøket teller du opp inseminasjoner, bomturer, drektighetskontroller og km under Behandling. Seminoppdrag faktureres ikke kunden, men gir et anslag for lønn fra Geno i lønnsberegningen når satsene er lagt inn under Mer → Satser for lønn. Registrer inseminasjonene i Dyrehelseportalen som før.'):''}
+    ${vet?sp('Hvordan legger jeg inn inseminasjon for Geno?','Velg «Ins.» (inseminasjon for Geno) øverst i Ny bestilling. Typen kan endres etterpå under Info i oppdraget. I besøket teller du opp inseminasjoner, bomturer, drektighetskontroller og km under Behandling. Seminoppdrag faktureres ikke kunden, men gir et anslag for lønn fra Geno i lønnsberegningen når satsene er lagt inn under Mer → Satser for lønn. Registrer inseminasjonene i Dyrehelseportalen som før.'):''}
     ${vet&&DB.v6!==false?sp('Hvordan legger jeg inn vaktlaget?','Legg inn kollegene under Mer → Vaktlag. I kalenderen trykker du «Legg inn i vaktplanen» og velger hvem, og om det er vakt eller jobb. Velg «Vaktlaget» øverst i kalenderen for å se alle, eller «Meg» for bare dine egne vakter. Bare dine egne vakter gjør at oppdrag merkes «på vakt».'):''}
     ${vet?sp('Hvordan slumrer jeg et gjøremål?','Trykk «I morgen» til høyre for gjøremålet. Det kommer tilbake i morgen, på alle enhetene dine. Under Mer → Innstillinger kan du vise gjøremålene bare noen timer om dagen, eller slå dem av.'):''}
     ${vet?sp('Kan jeg skrive inn øremerkene når bonden ringer?','Ja. I Ny bestilling står gårdsprefikset ferdig. Skriv nummeret på dyret og trykk Enter for neste. Leser du inn tallene med mikrofonen, blir hvert tall ett dyr. I besøket bruker «+ Flere dyr» de samme øremerkene.'):''}
