@@ -221,6 +221,9 @@ body.besok nav.tabs{display:none}
 .linje .antall{display:flex;flex-direction:column;align-items:center;gap:2px;flex:none}
 .linje .antall input{width:76px;text-align:center;font-weight:700}
 .linje .pris{width:96px;min-height:36px;padding:4px 8px;display:inline-block}
+.medrad .pris{width:84px;min-height:36px;padding:4px 8px;display:inline-block;margin:0}
+.medrad .pris-lenke{font-size:13px;font-weight:600;color:var(--muted);text-decoration:underline dotted;text-underline-offset:3px;padding:10px 4px;margin:-10px -4px}
+.medpris{white-space:nowrap}
 .sel-liten{width:auto;max-width:100%;padding:6px 10px}
 .medgrid{grid-template-columns:96px 1fr}
 .kv{font-size:15px;gap:6px 14px;grid-template-columns:auto minmax(0,1fr)}
@@ -2068,7 +2071,7 @@ function dyrRediger(o,d,i){
     <label class="f" for="beh-${d.id}">Behandling</label><textarea id="beh-${d.id}" oninput="dyrSetLive(${i},'behandling',this.value)">${esc(d.behandling)}</textarea>
     <label class="f" for="not-${d.id}">Egne notater</label><textarea id="not-${d.id}" oninput="dyrSetLive(${i},'notat',this.value)" style="min-height:50px">${esc(d.notat)}</textarea>
     <label class="f">${d.gruppe?'Medisiner til gruppen, mengde totalt':'Medisiner gitt til dette dyret'}</label>
-    ${med.map((m,j)=>`<div class="medrad"><div class="row between" style="gap:6px"><strong class="small grow">${esc(m.navn)}</strong>${enhetVelger(m.navn, m.enhet, `medEnhet(${i},${j},this.value)`)}<span class="ts">${kr(m.pris)} kr${m.enhet&&!enhetVelger(m.navn,m.enhet,'')?' / '+esc(m.enhet):''}</span><button class="x" onclick="fjernMed(${i},${j})" aria-label="Fjern ${esc(m.navn)}">×</button></div>
+    ${med.map((m,j)=>`<div class="medrad"><div class="row between" style="gap:6px"><strong class="small grow">${esc(m.navn)}</strong>${enhetVelger(m.navn, m.enhet, `medEnhet(${i},${j},this.value)`)}${medPrisFelt(m,i,j)}<button class="x" onclick="fjernMed(${i},${j})" aria-label="Fjern ${esc(m.navn)}">×</button></div>
       <div class="medgrid"><label class="ts">Mengde${(m.enhet||enhetFor(m.navn))?' ('+esc(m.enhet||enhetFor(m.navn))+')':''}<input type="number" min="0" step="any" inputmode="decimal" value="${m.antall}" oninput="medSetLive(${i},${j},this.value)"></label>
       <label class="ts">Gitt<input type="datetime-local" value="${localInput(m.tid||nowTs())}" onchange="medSet(${i},${j},'tid',this.value)"></label></div></div>`).join('')}
     <div class="picker" style="margin-top:6px"><input type="search" placeholder="+ Legg til medisin (søk)" oninput="medPick(this.value,${i})" autocomplete="off" aria-label="Legg til medisin"><div id="pick-med-${i}"></div></div>
@@ -2112,6 +2115,42 @@ function leggTilMed(i,id){
 function medEnhet(i,j,enh){
   const m=cur().dyr[i].medisiner[j], med=medFraNavn(m.navn), u=med && medEnheter(med).find(x=>x.enhet===enh); if(!u) return;
   m.enhet=u.enhet; m.pris=u.pris; touchJournal(); save(); render();
+}
+// Pris på en gitt medisin kan endres, slik som for varer og tjenester under Avslutt.
+// Prisen vises som en lenke når den er lik medisinlisten, og som et felt når den er endret eller lenken er trykket.
+function listeprisFor(m){
+  const med=medFraNavn(m.navn); if(!med) return null;
+  const l=medEnheter(med), u=l.find(x=>(x.enhet||'')===(m.enhet||'')) || (l.length===1?l[0]:null);
+  return u ? +u.pris : null;
+}
+function medPrisFelt(m,i,j){
+  const lp=listeprisFor(m), key=`m${i}-${j}`, enh=m.enhet&&!enhetVelger(m.navn,m.enhet,'')?' / '+esc(m.enhet):'';
+  if(!kanSkrive()) return `<span class="ts">${kr(m.pris)} kr${enh}</span>`;
+  const fri = lp==null || !(lp>0) || +m.pris!==lp || UI.prisApen===key;
+  return fri ? `<span class="ts medpris">à <input class="pris" type="number" min="0" step="any" inputmode="decimal" value="${m.pris}" oninput="medPrisLive(${i},${j},this.value)" onchange="medPrisFerdig(${i},${j})" aria-label="Pris for ${esc(m.navn)}"> kr${enh}</span>`
+    : `<button class="linkbtn pris-lenke" onclick="UI.prisApen='${key}';render()" aria-label="Endre prisen for ${esc(m.navn)}">${kr(m.pris)} kr${enh}</button>`;
+}
+function medPrisLive(i,j,v){ const m=cur().dyr[i].medisiner[j]; if(!m) return; m.pris=+String(v).replace(',','.')||0; touchJournal(); lagreSnart(); }
+// Når prisen er endret: gjelder den bare dette oppdraget, eller skal medisinlisten også endres?
+function medPrisFerdig(i,j){
+  const o=cur(), m=o&&o.dyr[i]&&o.dyr[i].medisiner[j]; if(!m || !kanSkrive()) return;
+  const lp=listeprisFor(m);
+  if(lp==null || !(lp>0) || !(+m.pris>0) || +m.pris===lp) return;
+  lagreNa();
+  const enh=m.enhet?' per '+esc(m.enhet):'';
+  modal(`<h2>Ny pris for ${esc(m.navn)}</h2>
+    <p>Du har endret prisen fra ${kr(lp)} kr til ${kr(m.pris)} kr${enh}.</p>
+    <p class="small muted">Oppdateres medisinlisten, brukes den nye prisen når medisinen legges til fra nå av. Medisiner som allerede er registrert, beholder prisen sin.</p>
+    <div class="row wrapf" style="justify-content:flex-end;gap:8px;margin-top:14px"><button class="btn" onclick="closeModal()">Bare dette oppdraget</button><button class="btn primary" onclick="oppdaterMedisinliste(${js(m.navn)},${js(m.enhet||'')},${+m.pris})">Oppdater medisinlisten også</button></div>`);
+}
+function oppdaterMedisinliste(navn, enhet, pris){
+  const med=medFraNavn(navn); if(!med) return closeModal();
+  pris=Math.round((+pris||0)*100)/100;
+  if(Array.isArray(med.enheter) && med.enheter.length){
+    const k=med.enheter.findIndex(u=>(u.enhet||'')===enhet); if(k<0) return closeModal();
+    med.enheter[k].pris=pris; if(k===0) med.pris=pris;
+  } else med.pris=pris;
+  UI.prisApen=null; save(); closeModal(); render(); toast('Medisinlisten er oppdatert');
 }
 function fdEnhet(j,enh){ const x=UI.fd.meds[j], med=medFraNavn(x.navn), u=med && medEnheter(med).find(e=>e.enhet===enh); if(u){ x.enhet=u.enhet; x.pris=u.pris; } visFlereDyr(); }
 const enhetVelger = (navn, valgt, onchange) => { const med=medFraNavn(navn), l=med?medEnheter(med):[]; return l.length>1 ? `<select class="sel-liten" onchange="${onchange}" aria-label="Enhet for ${esc(navn)}">${l.map(u=>`<option ${u.enhet===valgt?'selected':''}>${esc(u.enhet)}</option>`).join('')}</select>` : ''; };
@@ -2885,7 +2924,7 @@ const MI = {
 };
 ICON.dhp = ICON.dhp || MI.dhp;
 
-const APP_VERSJON = '02.12.2026 19.47';
+const APP_VERSJON = '03.12.2026 20.45';
 // Supportadressen står ikke i koden, som er offentlig på GitHub. Den hentes fra avtalen (Del 1, punkt 7),
 // som bare innloggede brukere kan lese. Endres adressen i en ny avtaleversjon, følger appen med.
 function supportEpost(){
