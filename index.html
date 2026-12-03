@@ -759,6 +759,10 @@ body.middels .wrap{max-width:960px}
   .wrap.to .handling .in{max-width:880px}
 }
 @media print{.lagre,#syncbar{display:none!important}body{padding-left:0}.wrap.to{display:block;height:auto}.rute-liste{display:none}}
+.opt.nyk{color:var(--link);font-weight:700;border-top:1px solid var(--line)}
+.nklike{margin-top:10px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--grey-2,var(--bg))}
+.nklike .rad{width:100%;padding:8px 0;background:none;border:0;border-top:1px solid var(--line);text-align:left;font:inherit;color:var(--ink);cursor:pointer;display:flex;align-items:center;gap:10px;min-height:44px}
+.nklike .rad:first-of-type{border-top:0}
 </style>
 </head>
 <body>
@@ -910,6 +914,25 @@ const save = () => { cacheSave(); scheduleSync(); };
 const isMia = () => UI.role==='mia';               // visning
 const kanSkrive = () => ME.medlem && ME.medlem.rolle==='veterinaer'; // reell rolle
 const kunde = nr => S.kunder.find(k=>k.nr===nr) || {nr,navn:'Ukjent kunde'};
+// ---- Nye kunder uten kundenummer fra Duett ----
+// Kunden får et midlertidig negativt nummer til den er opprettet i Duett. Appen deler aldri ut ekte kundenumre,
+// så den kan ikke kollidere med Duett. Oppdrag hos slike kunder faktureres ikke før kunden har fått nummeret.
+const erMidl = k => !!k && +k.nr < 0;
+const nrTekst = k => erMidl(k) ? 'Mangler kundenr.' : String(k.nr);
+const midlNr = () => { let n; do { n=-(1000000+Math.floor(Math.random()*2000000000)); } while(S.kunder.some(k=>k.nr===n)); return n; };
+const normNavn = s => String(s||'').toLowerCase().replace(/[^a-z0-9æøåäöüé]+/g,' ').trim();
+const normTlf = s => { const d=String(s||'').replace(/\D/g,''); return d.length>=8 ? d.slice(-8) : ''; };
+// Midlertidige kunder som er koblet til et kundenummer, slettes fra serveren (krever schema_v10.sql)
+const slettKunder = () => { try{ return JSON.parse(localStorage.getItem('vet-slettKunder')||'[]'); }catch(e){ return []; } };
+const settSlettKunder = l => { try{ localStorage.setItem('vet-slettKunder', JSON.stringify(l)); }catch(e){} };
+function likeKunder(navn, tlf, utenNr){
+  const n=normNavn(navn), t=normTlf(tlf), ord=n.split(' ').filter(w=>w.length>=4);
+  if(!ord.length && !t) return [];
+  return S.kunder.filter(k=>k.nr!==utenNr).map(k=>{ let p=0; const kn=normNavn(k.navn), kw=kn.split(' ');
+    if(t && normTlf(k.tlf)===t) p+=10; if(n && kn===n) p+=10;
+    ord.forEach(w=>{ if(kw.some(x=>x===w || (x.length>=5 && w.length>=5 && x.slice(0,5)===w.slice(0,5)))) p+=2; });
+    return {k,p}; }).filter(x=>x.p>=2).sort((a,b)=>b.p-a.p).slice(0,4).map(x=>x.k);
+}
 const aktiveVarer = () => S.varer.filter(v=>v.aktiv!==false && v.navn!=='Medisiner').sort((a,b)=>a.nr-b.nr);
 const medVare = () => S.varer.find(v=>v.navn==='Medisiner') || {nr:1101, navn:'Medisiner'};
 const aktiveMedisiner = () => S.medisiner.filter(m=>m.aktiv!==false).sort((a,b)=>a.navn.localeCompare(b.navn,'nb'));
@@ -1555,6 +1578,8 @@ function gjoremal(){
   const snart=dvpKunder().filter(dvpSnart);
   if(snart.length) ut.push({k:'dvpfrist', tittel:`${snart.length} ${snart.length===1?'kunde har':'kunder har'} DVP-frist innen 60 dager`,
     under: snart[0].frist<TODAY ? `Fristen har gått ut for ${kunde(snart[0].kundenr).navn}` : `Første frist ${fmtDag(snart[0].frist)}, ${kunde(snart[0].kundenr).navn}`, varsel:snart[0].frist<TODAY, gjor:`apneDvpKunder('dvp')`});
+  const mk=S.kunder.filter(erMidl).filter(k=>S.oppdrag.some(o=>o.kundenr===k.nr && !apen(o) && o.status!=='avlyst'));
+  if(mk.length) ut.push({k:'kundenr:'+mk.map(k=>k.nr).join(','), tittel:`${mk.length} ${mk.length===1?'kunde mangler':'kunder mangler'} kundenummer fra Duett`, under:`${mk.slice(0,2).map(k=>k.navn).join(', ')}${mk.length>2?' …':''} · oppdragene faktureres ikke før det er lagt inn`, gjor:`visKunde(${mk[0].nr})`});
   const fors=S.oppdrag.filter(o=>apen(o) && !pabegynt(o) && o.dato<TODAY);
   if(fors.length) ut.push({k:'fors', tittel:`${fors.length} oppdrag fra tidligere dager er ikke avsluttet`, under:`Det eldste er fra ${fmtDag(fors.map(o=>o.dato).sort()[0])}`, gjor:`go('oppdrag','idag')`});
   return ut;
@@ -1742,7 +1767,7 @@ function visNyBestilling(){
   const s=UI.nb; nbForvalg(s); const valgt=s.kundenr?kunde(s.kundenr):null, siste=sisteKunder(5);
   modalBehold(`<div class="row between"><h2 style="margin:0">Ny bestilling</h2><button class="linkbtn" onclick="UI.nb=null;closeModal()">Avbryt</button></div>
     <label class="f">Kunde</label>
-    ${valgt ? `<div class="valgt row between"><span><strong>${esc(valgt.navn)}</strong> <span class="ts">${valgt.nr}${valgt.sted?' · '+esc(valgt.sted):''}</span></span><button class="linkbtn" onclick="UI.nb.kundenr=null;visNyBestilling()">Bytt</button></div>`
+    ${valgt ? `<div class="valgt row between"><span><strong>${esc(valgt.navn)}</strong> <span class="ts">${esc(nrTekst(valgt))}${valgt.sted?' · '+esc(valgt.sted):''}</span></span><button class="linkbtn" onclick="UI.nb.kundenr=null;visNyBestilling()">Bytt</button></div>`
     : `${siste.length?`<div class="row wrapf" style="gap:8px;margin-bottom:8px">${siste.map(k=>`<button class="chip" onclick="velgKunde(${k.nr})">${esc(k.navn)}</button>`).join('')}</div>`:''}
        <div class="picker"><input type="search" id="nb-k" placeholder="Søk navn, sted eller kundenummer" oninput="kundePick(this.value)" autocomplete="off"><div id="nb-kl"></div></div>`}
     <label class="f" id="nb-typel">Type</label>
@@ -1782,9 +1807,71 @@ function nbFjernId(i){ UI.nb.dyr.splice(i,1); const c=document.getElementById('n
 function kundePick(q){
   const el=document.getElementById('nb-kl'); if(!q.trim()){ el.innerHTML=''; return; }
   const l=rangert(S.kunder, q, k=>k.navn+' '+k.nr+' '+(k.sted||'')+' '+(k.kontakt||'')).slice(0,8);
-  el.innerHTML=`<div class="list">${l.length?l.map(k=>`<div class="opt" onclick="velgKunde(${k.nr})"><span>${esc(k.navn)}</span><span class="muted small">${k.nr} · ${esc(k.sted||'')}</span></div>`).join(''):'<div class="opt muted">Ingen treff.</div>'}</div>`;
+  const ny = isMia()&&kanSkrive() ? `<div class="opt nyk" role="button" tabindex="0" onclick="nyKundeDialog(true,${js(q.trim())})" onkeydown="if(event.key==='Enter')this.click()"><span>+ Ny kunde «${esc(q.trim())}»</span></div>` : '';
+  el.innerHTML=`<div class="list">${l.length?l.map(k=>`<div class="opt" onclick="velgKunde(${k.nr})"><span>${esc(k.navn)}</span><span class="muted small">${esc(nrTekst(k))} · ${esc(k.sted||'')}</span></div>`).join(''):(ny?'<div class="opt muted">Ingen treff.</div>':'<div class="opt muted">Ingen treff.</div>')}${ny}</div>`;
 }
 function velgKunde(nr){ UI.nb.kundenr=nr; visNyBestilling(); }
+function nyKundeDialog(fraBest, navn){
+  UI._nkFra=!!(fraBest && UI.nb);
+  modal(`<h2>Ny kunde</h2>
+    <label class="f" for="nk-n">Navn</label><input type="text" id="nk-n" value="${esc(navn||'')}" maxlength="120" autocomplete="off" aria-describedby="nk-feil" oninput="nkLike()">
+    <div class="small varseltekst" id="nk-feil" role="alert" hidden></div>
+    <label class="f" for="nk-t">Telefon</label><input type="tel" id="nk-t" autocomplete="off" oninput="nkLike()">
+    <div id="nk-like"></div>
+    <label class="f" for="nk-a">Adresse</label><input type="text" id="nk-a" autocomplete="off">
+    <div class="grid2"><div><label class="f" for="nk-p">Postnr.</label><input type="text" id="nk-p" inputmode="numeric" maxlength="4" autocomplete="off"></div><div><label class="f" for="nk-s">Sted</label><input type="text" id="nk-s" autocomplete="off"></div></div>
+    <label class="f" for="nk-nr">Kundenummer fra Duett (valgfritt)</label><input type="text" id="nk-nr" inputmode="numeric" autocomplete="off" placeholder="Fylles inn når kunden finnes i Duett">
+    <div class="ts" style="margin-top:6px">Uten kundenummer kan du registrere oppdrag med en gang, men de faktureres ikke før kunden har fått nummeret fra Duett. Opprett kunden i Duett og legg inn nummeret på kunden, eller importer kundelisten fra Duett, så kobles kunden til.</div>
+    <div class="row" style="justify-content:flex-end;gap:8px;margin-top:14px"><button class="btn" onclick="${UI._nkFra?'visNyBestilling()':'closeModal()'}">Avbryt</button><button class="btn primary" onclick="lagreNyKunde()">Lagre kunde</button></div>`);
+  setTimeout(()=>{ nkLike(); const e=document.getElementById('nk-n'); if(e){ e.focus(); e.setSelectionRange(e.value.length,e.value.length); } }, 50);
+}
+function nkLike(){
+  const el=document.getElementById('nk-like'), f=document.getElementById('nk-feil'); if(!el) return; if(f) f.hidden=true;
+  const l=likeKunder(document.getElementById('nk-n').value, document.getElementById('nk-t').value);
+  el.innerHTML = l.length ? `<div class="nklike"><p class="small" style="margin:0 0 6px"><strong>Finnes kunden fra før?</strong></p>${l.map(k=>`<button type="button" class="rad" onclick="brukKunde(${k.nr})"><span class="grow"><strong class="blk">${esc(k.navn)}</strong><span class="sub">${esc(nrTekst(k))}${k.sted?' · '+esc(k.sted):''}${k.tlf?' · '+esc(k.tlf):''}</span></span><span class="small" style="color:var(--link);font-weight:700">Bruk</span></button>`).join('')}</div>` : '';
+}
+function brukKunde(nr){ if(UI._nkFra && UI.nb) velgKunde(nr); else { closeModal(); visKunde(nr); } }
+function lagreNyKunde(){
+  const v=id=>(document.getElementById(id).value||'').trim(), navn=v('nk-n'), feil=document.getElementById('nk-feil');
+  const vis = t => { feil.textContent=t; feil.hidden=false; };
+  if(!navn){ vis('Skriv navnet på kunden'); document.getElementById('nk-n').focus(); return; }
+  const ns=v('nk-nr').replace(/\s/g,''); let nr;
+  if(ns){ nr=parseInt(ns,10); if(!/^\d+$/.test(ns) || !(nr>0) || nr>2147483647){ vis('Kundenummeret må være tallet fra Duett'); return; }
+    if(S.kunder.some(k=>k.nr===nr)){ vis(`Kundenummer ${nr} er allerede ${kunde(nr).navn}. Bruk den kunden, eller sjekk nummeret.`); return; } }
+  else nr=midlNr();
+  let pn=v('nk-p'); if(/^\d{1,4}$/.test(pn)) pn=pn.padStart(4,'0');
+  S.kunder.push({nr, navn, kontakt:'', adresse:v('nk-a'), postnr:pn, sted:v('nk-s'), tlf:v('nk-t'), produsentnr:''});
+  S.kunder.sort((a,b)=>a.nr-b.nr); save();
+  toast(nr<0 ? 'Kunden er lagt inn. Legg inn kundenummeret fra Duett før fakturering.' : 'Kunden er lagt inn');
+  if(UI._nkFra && UI.nb) velgKunde(nr); else { closeModal(); visKunde(nr); }
+}
+function kundenrDialog(gammel){
+  const k=kunde(gammel);
+  modal(`<h2>Kundenummer fra Duett</h2><p class="small">Opprett ${esc(k.navn)} i Duett, og skriv inn kundenummeret Duett ga kunden. Oppdragene følger med, og kan faktureres etterpå.</p>
+    <label class="f" for="kn-nr">Kundenummer</label><input type="text" id="kn-nr" inputmode="numeric" autocomplete="off" aria-describedby="kn-feil" oninput="document.getElementById('kn-feil').hidden=true" onkeydown="if(event.key==='Enter') lagreKundenr(${gammel})">
+    <div class="small" id="kn-feil" role="alert" hidden></div>
+    <div class="row" style="justify-content:flex-end;gap:8px;margin-top:14px"><button class="btn" onclick="closeModal()">Avbryt</button><button class="btn primary" onclick="lagreKundenr(${gammel})">Lagre</button></div>`);
+  setTimeout(()=>{ const e=document.getElementById('kn-nr'); if(e) e.focus(); }, 50);
+}
+function lagreKundenr(gammel){
+  const s=(document.getElementById('kn-nr').value||'').replace(/\s/g,''), feil=document.getElementById('kn-feil'), nr=parseInt(s,10);
+  if(!/^\d+$/.test(s) || !(nr>0) || nr>2147483647){ feil.className='small varseltekst'; feil.textContent='Skriv kundenummeret fra Duett, bare tall'; feil.hidden=false; return; }
+  const fins=S.kunder.find(k=>k.nr===nr);
+  if(fins){ feil.className='small'; feil.innerHTML=`Kundenummer ${nr} finnes allerede: <strong>${esc(fins.navn)}</strong>. Er det samme kunde? <button class="btn sm" style="margin-top:6px" onclick="kobleKunde(${gammel},${nr},true)">Ja, slå dem sammen</button>`; feil.hidden=false; return; }
+  kobleKunde(gammel, nr, true);
+}
+// Flytter oppdragene fra den midlertidige kunden til kundenummeret fra Duett, og fjerner den midlertidige kunden
+function kobleKunde(gammel, nr, vis){
+  const m=S.kunder.find(x=>x.nr===gammel); if(!m || gammel>=0 || !(nr>0)) return;
+  let k=S.kunder.find(x=>x.nr===nr);
+  if(!k){ k=Object.assign({}, m, {nr}); S.kunder.push(k); }
+  else { ['kontakt','adresse','postnr','sted','tlf','produsentnr'].forEach(f=>{ if(!k[f] && m[f]) k[f]=m[f]; }); if(m.dvp && !k.dvp) k.dvp=m.dvp; }
+  S.oppdrag.forEach(o=>{ if(o.kundenr===gammel) o.kundenr=nr; });
+  S.kunder=S.kunder.filter(x=>x.nr!==gammel); S.kunder.sort((a,b)=>a.nr-b.nr);
+  const l=slettKunder(); if(!l.includes(gammel)) l.push(gammel); settSlettKunder(l);
+  if(UI.kunde===gammel) UI.kunde=nr; if(UI.nb && UI.nb.kundenr===gammel) UI.nb.kundenr=nr; if(UI.faktKunde===gammel) UI.faktKunde=null;
+  if(vis){ save(); closeModal(); render(); toast(`${k.navn} har fått kundenummer ${nr}`); }
+}
 function nyttOppdrag(kundenr, dato, tid, tekst){
   const n={id:uid(),nr:null,kundenr,dato,tid:tid||'',henvendelse:tekst,henvendelseTs:nowTs(),status:'bestilt',
     linjer:[],dyr:[],flokk:[],fakturer:false,fakturert:false,vakt:null,dhpTs:null,journalTs:null,ferdigTs:null,fakturertTs:null,opprinnelig:null};
@@ -1843,7 +1930,7 @@ function faneInfo(o,k,ed){
       <div>Henvendelse</div><div>${esc(o.henvendelse)}<div class="ts">Mottatt ${fmtTs(o.henvendelseTs)}</div></div>
       <div>Tidspunkt</div><div>${fmtDate(o.dato)}${o.tid?' kl. '+esc(o.tid):' · '+esc(NAAR[naarAv(o)].toLowerCase())}${o.haster?' · haster':''}${o.ringFor?`<div class="ts">Ring ${ringKort(o.ringFor)} før${o.ringtTs?' · ringt '+fmtTs(o.ringtTs):''}</div>`:''}${o.startTs?`<div class="ts">Startet ${fmtTs(o.startTs)}</div>`:''}${o.opprinnelig?`<div class="ts">Opprinnelig ${fmtDate(o.opprinnelig.slice(0,10))}${o.opprinnelig.length>10?' kl. '+esc(o.opprinnelig.slice(11)):''} · ${(flyttRetning(o)||'flyttet').toLowerCase()}</div>`:(o.utsattFra?`<div class="ts">Utsatt fra ${fmtDate(o.utsattFra)}</div>`:'')}${ed?`<div><button class="linkbtn" onclick="tidspunktDialog()">Endre</button></div>`:''}</div>
       <div>På vakt</div><div>${vaktFelt(o, ed)}</div>
-      <div>Kunde</div><div><button class="linkbtn" onclick="visKunde(${k.nr})">${esc(k.navn)} (${k.nr})</button>${k.kontakt?'<br>'+esc(k.kontakt):''}</div>
+      <div>Kunde</div><div><button class="linkbtn" onclick="visKunde(${k.nr})">${esc(k.navn)}${erMidl(k)?' (mangler kundenr.)':` (${k.nr})`}</button>${k.kontakt?'<br>'+esc(k.kontakt):''}</div>
       <div>Adresse</div><div>${esc(adresseTekst(k))||'–'}</div>
       <div>Telefon</div><div>${esc(k.tlf||'–')}</div>
       <div>Produsentnr.</div><div>${esc(k.produsentnr||'–')}</div>
@@ -2622,8 +2709,8 @@ const importKnapp = stor => `<label class="btn${stor?' primary stor':''}" style=
 VIEWS.kunder = () => {
   const q=(UI.kq||'').trim(), ed=isMia()&&kanSkrive();
   let h=`<h1>Kunder</h1><input type="search" placeholder="${isMia()?'Søk kunde, øremerke eller oppdragsnr.':'Søk kunde eller oppdragsnr.'}" value="${esc(UI.kq||'')}" oninput="UI.kq=this.value;sokRes()" style="margin-bottom:10px" aria-label="Søk">`;
-  if(!S.kunder.length) return h+`<div class="empty">Ingen kunder ennå.${ed?'<br>Importer kundelisten fra Duett for å komme i gang.':''}</div>${ed?importKnapp(true):''}<div style="height:40px"></div>`;
-  const kl = q ? rangert(S.kunder, q, k=>[k.navn,k.nr,k.sted,k.kontakt,k.produsentnr,k.tlf].filter(Boolean).join(' ')) : S.kunder.slice().sort((x,y)=>x.navn.localeCompare(y.navn,'nb'));
+  if(!S.kunder.length) return h+`<div class="empty">Ingen kunder ennå.${ed?'<br>Importer kundelisten fra Duett for å komme i gang.':''}</div>${ed?importKnapp(true)+'<button class="btn" style="width:100%;margin-top:8px" onclick="nyKundeDialog(false)">+ Ny kunde</button>':''}<div style="height:40px"></div>`;
+  const kl = q ? rangert(S.kunder, q, k=>[k.navn,k.nr,k.sted,k.kontakt,k.produsentnr,k.tlf].filter(Boolean).join(' ')) : S.kunder.slice().sort((x,y)=>(erMidl(y)-erMidl(x)) || x.navn.localeCompare(y.navn,'nb'));
   const dt = q.length>=3 ? dyrTreff(q) : [], ot = q.length>=3 ? S.oppdrag.filter(o=>o.nr && String(o.nr).includes(q)).slice(0,6) : [];
   const ant={}; S.oppdrag.forEach(o=>{ ant[o.kundenr]=(ant[o.kundenr]||0)+1; });
   // DVP: valg øverst i klinikkmodus
@@ -2644,9 +2731,9 @@ VIEWS.kunder = () => {
   if(dt.length) h+=`<h3>Dyr</h3><div class="card list0">${dt.map(d=>`<button class="rad" onclick="dyrHistorikk(${js(d.individ)})">${artIkon(d.art)}<span class="grow"><strong class="blk">${merke(d.individ)}</strong><span class="sub">${esc(d.art)} · ${esc(kunde(d.kundenr).navn)} · sist ${esc(fmtKort(d.dato))}</span></span>${IK.pil}</button>`).join('')}</div>`;
   if(ot.length) h+=`<h3>Oppdrag</h3><div class="card list0">${ot.map(o=>radOppdrag(o,true)).join('')}</div>`;
   if(q && (dt.length||ot.length) && kl.length) h+=`<h3>Kunder</h3>`;
-  if(kl.length) h+=`<div class="card list0">${kl.slice(0,q?50:5000).map(k=>`<button class="rad" onclick="visKunde(${k.nr})"><span class="grow"><strong class="blk">${esc(k.navn)}</strong><span class="sub">${k.nr}${k.sted?' · '+esc(k.sted):''}${k.kontakt?' · '+esc(k.kontakt):''}</span></span>${dvpMerke(k.nr)}${ant[k.nr]?`<span class="ts">${ant[k.nr]} oppdrag</span>`:''}${IK.pil}</button>`).join('')}</div>`;
+  if(kl.length) h+=`<div class="card list0">${kl.slice(0,q?50:5000).map(k=>`<button class="rad" onclick="visKunde(${k.nr})"><span class="grow"><strong class="blk">${esc(k.navn)}</strong><span class="sub">${erMidl(k)?'<span class="varseltekst">Mangler kundenr.</span>':k.nr}${k.sted?' · '+esc(k.sted):''}${k.kontakt?' · '+esc(k.kontakt):''}</span></span>${dvpMerke(k.nr)}${ant[k.nr]?`<span class="ts">${ant[k.nr]} oppdrag</span>`:''}${IK.pil}</button>`).join('')}</div>`;
   else if(!dt.length && !ot.length) h+=`<div class="empty">Ingenting passer søket.</div>`;
-  h+=`<div class="row wrapf" style="gap:8px;margin-top:12px"><button class="btn" onclick="avansertSok()">Avansert søk</button>${ed?importKnapp(false):''}</div>
+  h+=`<div class="row wrapf" style="gap:8px;margin-top:12px">${ed?'<button class="btn" onclick="nyKundeDialog(false,UI.kq||\'\')">+ Ny kunde</button>':''}<button class="btn" onclick="avansertSok()">Avansert søk</button>${ed?importKnapp(false):''}</div>
     <div class="ts" style="margin:10px 2px 0">${S.kunder.length} kunder.</div>`;
   return h+'<div style="height:40px"></div>';
 };
@@ -2672,10 +2759,11 @@ VIEWS.kunde = () => {
   return `<div class="noprint tilbake"><button class="linkbtn" onclick="tilbakeFraKunde()">← ${f&&f.id?'Oppdraget':fraNavn(f&&f.view||'kunder')}</button></div>
   <h1 style="margin-top:2px">${esc(k.navn)}</h1><div class="kundevis"><div>
   <div class="row noprint" style="gap:8px;margin-bottom:10px">${kontaktKnapper(k)}</div>
-  <div class="card"><div class="kv"><div>Kundenr.</div><div>${k.nr}</div>${k.kontakt?`<div>Kontakt</div><div>${esc(k.kontakt)}</div>`:''}
+  <div class="card"><div class="kv"><div>Kundenr.</div><div>${erMidl(k)?`<span class="varseltekst">Mangler</span>${ed?` <button class="btn sm" style="margin-left:6px" onclick="kundenrDialog(${k.nr})">Legg inn kundenummer</button>`:''}`:k.nr}</div>${k.kontakt?`<div>Kontakt</div><div>${esc(k.kontakt)}</div>`:''}
     <div>Adresse</div><div>${esc(adresseTekst(k))||'–'}</div><div>Telefon</div><div>${esc(k.tlf||'–')}</div>
     <div>Produsentnr.</div><div>${ed?`<input type="text" value="${esc(k.produsentnr||'')}" placeholder="Brukes i rapporten til Dyrehelseportalen" onchange="kunde(${k.nr}).produsentnr=this.value.trim();save();toast('Produsentnummeret er lagret')" style="max-width:260px" aria-label="Produsentnummer">`:esc(k.produsentnr||'–')}</div></div>
     <div class="row wrapf" style="margin-top:12px;gap:8px">${ed?`<button class="btn primary" onclick="nyBestilling(${k.nr})">+ Ny bestilling</button>`:''}${isMia()?`<button class="btn" onclick="journalUtdrag(${k.nr})">Journalutdrag</button>`:''}</div></div>
+  ${erMidl(k)?`<div class="faktvarsel" style="margin-top:0">${IK.varsel}<span>Kunden er ikke koblet til Duett ennå. Oppdragene faktureres ikke før kunden har fått kundenummeret fra Duett.</span></div>`:''}
   ${isMia()?dvpKundeKort(k, ed):''}
   ${isMia()&&Object.keys(dyr).length?`<h3>Dyr med journal</h3><div class="card list0">${Object.entries(dyr).sort((a,b)=>b[1].siste.localeCompare(a[1].siste)).map(([ind,d])=>`<button class="rad" onclick="dyrHistorikk(${js(ind)})">${artIkon(d.art)}<span class="grow"><strong class="blk">${merke(ind)}</strong><span class="sub">${esc(d.art)} · ${d.n} ${d.n===1?'gang':'ganger'} · sist ${esc(fmtKort(d.siste))}${d.diagnose?' · '+esc(kortTekst(d.diagnose,30).toLowerCase()):''}</span></span>${IK.pil}</button>`).join('')}</div>`:''}
   </div><div><h3>Oppdrag</h3>${os.map(oppdragKort).join('')||`<div class="empty">Ingen oppdrag registrert.${ed?' Trykk «Ny bestilling» for å legge inn det første.':''}</div>`}</div></div><div style="height:40px"></div>`;
@@ -2795,6 +2883,7 @@ function hjelpSkjul(id){ UI.hjelpApen[id]=false; const l=skjulteHjelp(); if(!l.i
   ['ht-','hk-'].forEach(p=>{ const el=document.getElementById(p+id); if(el) el.remove(); }); toast('Skjult. Du kan vise den igjen under Innstillinger.'); }
 function hjelpVisAlle(){ try{ localStorage.removeItem(HJELP_NOKKEL); }catch(e){} render(); toast('Hjelpetekstene vises igjen'); }
 const HVA_NYTT = [
+  ['03.12.2026', 'Nye kunder kan legges inn i appen: «+ Ny kunde» under Kunder og i Ny bestilling. Uten kundenummer fra Duett kan du registrere oppdrag med en gang, og de faktureres når kunden har fått nummeret.'],
   ['02.12.2026', 'Øremerker i Ny bestilling står nå under «Semin for Geno», ikke under «Besøk».'],
   ['02.12.2026', 'Ny bestilling er kortere: «Når det passer» heter «Fleksibelt», og tid på dagen står på én linje. «Ring før» står på samme linje som «Haster», uten «Nei». Trykk på et valg igjen for å ta det bort.'],
   ['02.12.2026', 'Fanen «Avslutt» i oppdraget heter nå «Fullfør».'],
@@ -3227,7 +3316,7 @@ const hjelpSpm = (vet, sp) => `
     ${vet?sp('Jeg har glemt journalpassordet','Trykk «Glemt journalpassordet?» når appen ber om passordet, og skriv inn gjenopprettingsnøkkelen. Deretter lager du et nytt passord.'):''}
     ${vet?sp('Gjenopprettingsnøkkelen kan ha kommet på avveie','Gå til Mer → Innstillinger → Journalpassord og lag en ny gjenopprettingsnøkkel. Den gamle slutter da å virke. Oppbevar den nye trygt, og aldri sammen med sikkerhetskopiene.'):''}
     ${sp('Jeg har fått ny telefon','Flytt autentiseringsappen til den nye telefonen først. Åpne så Vet-oppdrag og logg inn med e-post, passord og koden fra autentiseringsappen.'+(vet?' Til slutt skriver du journalpassordet.':''))}
-    ${vet?sp('Hvordan legger jeg inn en ny kunde?','Legg kunden inn i Duett, og eksporter kundelisten med alle kolonner. Importer den under Kunder → «Importer kunder fra fil». Da blir kundenummeret det samme som i Duett.'):''}
+    ${vet?sp('Hvordan legger jeg inn en ny kunde?','Trykk «+ Ny kunde» under Kunder, eller skriv navnet i Ny bestilling og trykk «+ Ny kunde». Du kan registrere oppdrag med en gang. Har kunden ikke kundenummer fra Duett ennå, står den som «Mangler kundenr.», og oppdragene faktureres ikke før nummeret er lagt inn. Opprett kunden i Duett, og trykk «Legg inn kundenummer» på kunden. Eller importer kundelisten fra Duett under Kunder → «Importer kunder fra fil», så kobles kunden til nummeret av seg selv når navnet eller telefonnummeret er det samme.'):''}
     ${vet?sp('Hvordan legger jeg opp dagens rute?','Legg inn bestillingene uten klokkeslett når du ikke vet det: velg «Fleksibelt», «Tidlig» eller «Sent», og trykk «Haster» for akutte saker. Arbeidsdagen viser haster først, deretter etter tid på dagen. Trykk «Endre rekkefølge» over «Senere i dag» og flytt dem i den rekkefølgen du kjører. Nye som haster, legger seg øverst. «Kjør dagens rute» følger samme rekkefølge.'):''}
     ${vet?sp('Hva gjør «Ring før»?','Velg 15 min, 30 min eller 1 time under «Ring før» i bestillingen når bonden vil ha en telefon før du kommer. Ring-knappen fremheves, og trykker du Naviger før du har ringt, spør appen om du vil ringe først. Neste gang du legger inn en bestilling hos samme kunde, er det samme valgt fra start.'):''}
     ${vet?sp('Hvordan legger jeg inn et DVP-besøk?','Velg «DVP-besøk» og dyreslag i Ny bestilling. Under Behandling krysser du av forberedelsen, skriver notater og legger inn avvik med tiltak og frist. Selve rapporten registrerer du i Velferdsportalen som før, og trykker «Merk som registrert» etterpå. Til da står det som gjøremål på Arbeidsdagen. Avvik med frist innen tre dager står også der. Hvilke kunder du har DVP-avtale med, registrerer du på kundesiden, sammen med datoen for forrige besøk hvis det var før appen. Kunder → «DVP-kunder» viser når de skal ha neste besøk, med kortest frist øverst: 16 måneder etter forrige for storfe og 18 for sau.'):''}
@@ -3399,7 +3488,7 @@ function lastNedVarefil(){
 // Oppdrag som kan være med i fakturagrunnlaget for perioden: ikke fakturert ennå, og eventuelt også de som allerede er fakturert
 function fakturaKandidater(){
   const {fra,til}=UI.periode, medF=!!UI.medFakturert;
-  return S.oppdrag.filter(o=>(fakturerbar(o) || (medF && o.fakturert)) && (!fra||o.dato>=fra) && (!til||o.dato<=til));
+  return S.oppdrag.filter(o=>(fakturerbar(o) || (medF && o.fakturert)) && !(o.kundenr<0) && (!fra||o.dato>=fra) && (!til||o.dato<=til));
 }
 // Avkrysning: alle oppdrag er valgt fra start. Ordrefilen og «Merk som fakturert» gjelder bare de valgte.
 const faktValgt = o => { const v=(UI.faktValg||{})[o.id]; return v===undefined ? true : !!v; };
@@ -3474,6 +3563,8 @@ VIEWS.eksport = () => {
     ${!medF && fakt.length?`<div class="small muted" style="margin-top:6px">Allerede fakturert i perioden: ${kr(fsum)} kr eks. mva (${fakt.length} oppdrag)</div>`:''}
     ${apneP?`<div class="small muted" style="margin-top:2px">${apneP} oppdrag i perioden er ikke avsluttet ennå og er ikke med.</div>`:''}
     ${utenfor.length?`<div class="faktvarsel">${IK.varsel}<span>${utenfor.length} ${utenfor.length===1?'avsluttet oppdrag':'avsluttede oppdrag'} utenfor perioden er ikke fakturert ennå. <button class="linkbtn" onclick="visUtestaaende()">Vis alle utestående</button></span></div>`:''}
+    ${(()=>{ const mo=S.oppdrag.filter(o=>o.kundenr<0 && fakturerbar(o)); if(!mo.length) return ''; const ks=[...new Set(mo.map(o=>o.kundenr))];
+      return `<div class="faktvarsel">${IK.varsel}<span>${mo.length} oppdrag venter på kundenummer fra Duett og er ikke med: ${ks.map(n=>`<button class="linkbtn" onclick="visKunde(${n})">${esc(kunde(n).navn)}</button>`).join(', ')}. Opprett kunden i Duett, og legg inn kundenummeret på kunden i appen eller importer kundelisten fra Duett.</span></div>`; })()}
     ${os.length?`<div class="fakthandling"><button class="btn primary" onclick="lastNedOrdrefil()" ${!valgte.length||utenNr?'disabled':''}>Last ned ordrefil (${nF} ${nF===1?'faktura':'fakturaer'})</button>
       ${ikke.length?`<button class="btn" onclick="merkFakturert()">Merk ${ikke.length} oppdrag som fakturert</button>`:''}</div>`:''}
     ${varsler.length?`<div class="faktvarsel">${IK.varsel}<span>${varsler.length} ${varsler.length===1?'oppdrag':'oppdrag'} bør sjekkes før fakturering: ${varsler.slice(0,3).map(x=>`<button class="linkbtn" onclick="UI.faktApen=UI.faktApen||{};UI.faktApen[${x.o.kundenr}]=true;render()">${esc(kunde(x.o.kundenr).navn)}</button>`).join(', ')}${varsler.length>3?' og flere':''}.</span></div>`:''}
@@ -3491,7 +3582,7 @@ VIEWS.eksport = () => {
     const ks=v.reduce((a,o)=>a+fakturaSum(o),0), ds=l.map(o=>o.dato).sort(), datoer=ds[0]===ds.at(-1)?dagKort(ds[0]):dagKort(ds[0])+'–'+dagKort(ds.at(-1));
     const harVarsel=l.some(o=>faktValgt(o) && faktVarsler(o).length), avlyst=l.some(o=>o.status==='avlyst'), alleFakt=l.every(o=>o.fakturert);
     h+=`<div class="fktrad${apnet?' apnet':''}${v.length?'':' fravalgt'}"><label class="fktvalg"><input type="checkbox" ${v.length===l.length?'checked':''} ${v.length&&v.length<l.length?'data-delvis="1"':''} onchange="faktVelg(${js(l.map(o=>o.id).join(','))}.split(','),this.checked)" aria-label="Velg ${esc(k.navn)}"></label>
-      <button class="fktinn" onclick="faktApne(${nr})" aria-expanded="${apnet}"><span class="grow"><strong>${esc(k.navn)}</strong> <span class="ts">${k.nr}</span>${harVarsel?` <span class="ikon-varsel" title="Bør sjekkes">${IK.varsel}</span>`:''}${avlyst?' <span class="merke">Avlyst</span>':''}${alleFakt?' <span class="merke">Fakturert</span>':''}
+      <button class="fktinn" onclick="faktApne(${nr})" aria-expanded="${apnet}"><span class="grow"><strong>${esc(k.navn)}</strong> <span class="ts">${esc(nrTekst(k))}</span>${harVarsel?` <span class="ikon-varsel" title="Bør sjekkes">${IK.varsel}</span>`:''}${avlyst?' <span class="merke">Avlyst</span>':''}${alleFakt?' <span class="merke">Fakturert</span>':''}
         <span class="sub">${l.length} ${l.length===1?'oppdrag':'oppdrag'} · ${datoer}${v.length<l.length?` · ${v.length} av ${l.length} valgt`:''}</span></span>
         <span class="fktsum">${v.length?kr(ks):'<span class="muted">Venter</span>'}</span>${IK.pil}</button></div>`;
     if(apnet) h+=`<div class="fktdetalj">${l.map(o=>{ const fl=fakturaLinjer(o), osum=fl.reduce((x,y)=>x+y.antall*y.pris,0), vs=faktVarsler(o), val=faktValgt(o);
@@ -3968,15 +4059,23 @@ async function importerKunder(fil){
   if(!liste.length){ toast('Fant ingen kunder i filen'); return; }
   const nye=liste.filter(k=>!S.kunder.some(x=>x.nr===k.nr)).length;
   UI._imp=liste;
+  // Kunder lagt inn i appen uten kundenummer: finnes de i filen (samme navn eller telefonnummer), kobles de til nummeret fra Duett
+  const kobl=[]; S.kunder.filter(erMidl).forEach(m=>{ const t=normTlf(m.tlf), n=normNavn(m.navn);
+    const h=liste.find(k=>(t && normTlf(k.tlf)===t) || (n && normNavn(k.navn)===n)); if(h) kobl.push({fra:m.nr, til:h.nr, navn:m.navn, nyNavn:h.navn}); });
+  UI._kobl=kobl;
+  const koblHtml = kobl.length ? `<div class="card" style="margin-top:10px"><p class="small" style="margin:0 0 6px"><strong>${kobl.length===1?'Denne kunden':'Disse kundene'} er lagt inn i appen uten kundenummer, og ser ut til å finnes i filen.</strong> Oppdragene flyttes til kunden fra Duett.</p>${kobl.map((x,i)=>`<label class="check"><input type="checkbox" id="kobl-${i}" checked> ${esc(x.navn)} → ${x.til} ${esc(x.nyNavn)}</label>`).join('')}</div>` : '';
   modal(`<h2>Importere kunder?</h2><p>Fant <strong>${liste.length}</strong> kunder i filen: ${nye} nye og ${liste.length-nye} som oppdateres.</p>
     <p class="small muted">Kunder som finnes fra før, får oppdatert navn og adresse. Produsentnummer og oppdrag beholdes.${c.ps<0?' Filen har ikke poststed, så det feltet blir stående tomt.':''}${liste.some(k=>k.tlf)?'':' Filen har ingen telefonnumre, så telefonnumrene som står i appen, beholdes.'}</p>
+    ${koblHtml}
     <div class="row" style="justify-content:flex-end;gap:8px;margin-top:12px"><button class="btn" onclick="closeModal()">Avbryt</button><button class="btn primary" onclick="bekreftImport()">Importer</button></div>`);
 }
 function bekreftImport(){
+  const kobl=(UI._kobl||[]).filter((x,i)=>{ const c=document.getElementById('kobl-'+i); return c && c.checked; }); UI._kobl=null;
   for(const k of UI._imp){ const x=S.kunder.find(y=>y.nr===k.nr);
     if(x) Object.assign(x,{navn:k.navn,adresse:k.adresse||x.adresse||'',postnr:k.postnr||x.postnr||'',sted:k.sted||x.sted||'',tlf:k.tlf||x.tlf||'',kontakt:k.kontakt||x.kontakt||''});
     else S.kunder.push(Object.assign({produsentnr:''},k)); }
-  S.kunder.sort((a,b)=>a.nr-b.nr); const n=UI._imp.length; UI._imp=null; save(); closeModal(); render(); toast(n+' kunder importert');
+  kobl.forEach(x=>kobleKunde(x.fra, x.til, false));
+  S.kunder.sort((a,b)=>a.nr-b.nr); const n=UI._imp.length; UI._imp=null; save(); closeModal(); render(); toast(n+' kunder importert'+(kobl.length?`, ${kobl.length} koblet til kundenummer`:''));
 }
 
 // ================= Innlogging (Supabase) =================
@@ -4332,10 +4431,13 @@ async function sync(){
     if(b.c.length){ const r=await sb.from('kolleger').upsert(b.c);
       if(r.error){ if(v6Feil(r.error)){ settV6(false); b.c.forEach(x=>{ delete sendt['c:'+x.id]; }); } else throw r.error; } }
     for(const o of b.f) chk(await sb.from('oppdrag').update({fakturert:!!o.fakturert, fakturert_ts:o.fakturertTs||null}).eq('id',o.id));
+    // Midlertidige kunder som har fått kundenummer: slettes når oppdragene er flyttet (krever schema_v10.sql)
+    if(vet) for(const n of slettKunder()) if(n<0 && !S.oppdrag.some(o=>o.kundenr===n)){ try{ await sb.from('kunder').delete().eq('praksis_id',P()).eq('nr',n); }catch(e){} }
     for(const k in sendt) SYNC.base[k]=sendt[k];
     // 2. Hent alt
     const hent = t => hentAlle(t);
-    const [rk,ro,rv,rw] = [await hent('kunder'), await hent('oppdrag'), await hent('varer'), await hent('vakter')];
+    let [rk,ro,rv,rw] = [await hent('kunder'), await hent('oppdrag'), await hent('varer'), await hent('vakter')];
+    { const sk=slettKunder(); if(sk.length){ const fins=new Set(rk.map(r=>r.nr)); settSlettKunder(sk.filter(n=>fins.has(n))); rk=rk.filter(r=>!sk.includes(r.nr)); } }
     const [rj,rm,rl] = vet ? [await hent('journal'), await hent('maler'), await hent('legemidler')] : [[],[],[]];
     let rc=null;
     // Vaktlaget skal aldri stoppe resten av lagringen: feiler hentingen, beholdes kollegene på enheten
