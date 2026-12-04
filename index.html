@@ -1129,6 +1129,24 @@ function dagSortert(l){
 }
 const autoVakt = o => { const t=oppdragTid(o).getTime(); return aktiveVakter().some(v=>t>=new Date(v.fra).getTime() && t<new Date(v.til).getTime()); };
 const paVakt = o => (o.vakt===true||o.vakt===false) ? o.vakt : autoVakt(o);
+// Kjøring vakt (ønske 04.12): bare for oppdrag som legges inn fra kl. 18 på et vaktdøgn og ut natta, alle dager også i helgene.
+// Vaktdøgnet regnes fra vaktstart (09.30, mandag 06.00) til samme tid neste dag. Lagt inn på dagtid gir vanlig kjøring.
+// Er vakt satt manuelt på oppdraget, gjelder det valget.
+const KVELD_FRA = '18:00';
+function kveldPaVaktdogn(t){
+  const dag=iso(t), kl=pad(t.getHours())+':'+pad(t.getMinutes());
+  const d = kl>=vaktStart(dag) ? dag : addDays(-1, dag);   // vaktdøgnet tidspunktet hører til
+  return t.getTime() >= new Date(d+'T'+KVELD_FRA).getTime();
+}
+const lagtInnTid = o => o.henvendelseTs ? new Date(o.henvendelseTs) : oppdragTid(o);
+function kjVakt(o){
+  if(o.vakt===true||o.vakt===false) return o.vakt;
+  const t=lagtInnTid(o); if(!kveldPaVaktdogn(t)) return false;
+  // Oppdrag lagt inn på vaktkvelden, men satt opp til en senere dag (for eksempel en kontroll), får vanlig kjøring
+  const dogn = pad(t.getHours())+':'+pad(t.getMinutes()) >= vaktStart(iso(t)) ? iso(t) : addDays(-1, iso(t));
+  if(o.dato > addDays(1, dogn)) return false;
+  const ms=t.getTime(); return aktiveVakter().some(v=>ms>=new Date(v.fra).getTime() && ms<new Date(v.til).getTime());
+}
 
 // ================= Demodata =================
 function seedKunderOppdrag(){
@@ -1556,13 +1574,13 @@ const nyLinje = (v,o) => ({varenr:v.nr, navn:v.navn, antall: v.enhet ? (KM_FORSL
 const grunnhonorarNavn = o => { const d=toDate(o.dato).getDay(); return d===6 ? 'Grunnhonorar helg' : d===0 ? 'Grunnhonorar søndag' : 'Grunnhonorar'; };
 function standardTjenester(o){
   if((o.linjer||[]).length) return;
-  if(o.dvp){ const kj=vareNavn(paVakt(o)?'Kjøring vakt':'Kjøring'); [dvpVare(),kj].filter(Boolean).forEach(v=>o.linjer.push(nyLinje(v,o))); return; }
-  const g=vareNavn(grunnhonorarNavn(o))||vareNavn('Grunnhonorar'), kj=vareNavn(paVakt(o)?'Kjøring vakt':'Kjøring');
+  if(o.dvp){ const kj=vareNavn(kjVakt(o)?'Kjøring vakt':'Kjøring'); [dvpVare(),kj].filter(Boolean).forEach(v=>o.linjer.push(nyLinje(v,o))); return; }
+  const g=vareNavn(grunnhonorarNavn(o))||vareNavn('Grunnhonorar'), kj=vareNavn(kjVakt(o)?'Kjøring vakt':'Kjøring');
   [g,kj].filter(Boolean).forEach(v=>o.linjer.push(nyLinje(v,o)));
 }
-const kjFeil = o => { const har=n=>(o.linjer||[]).some(l=>l.navn===n); return paVakt(o) ? (har('Kjøring') && !har('Kjøring vakt')) : (har('Kjøring vakt') && !har('Kjøring')); };
+const kjFeil = o => { const har=n=>(o.linjer||[]).some(l=>l.navn===n); return kjVakt(o) ? (har('Kjøring') && !har('Kjøring vakt')) : (har('Kjøring vakt') && !har('Kjøring')); };
 function byttKjoring(){
-  const o=cur(), fra=paVakt(o)?'Kjøring':'Kjøring vakt', til=vareNavn(paVakt(o)?'Kjøring vakt':'Kjøring'); if(!til) return;
+  const o=cur(), fra=kjVakt(o)?'Kjøring':'Kjøring vakt', til=vareNavn(kjVakt(o)?'Kjøring vakt':'Kjøring'); if(!til) return;
   const i=o.linjer.findIndex(l=>l.navn===fra); if(i<0) return;
   o.linjer[i]=nyLinje(til,o); save(); render(); toast('Byttet til '+til.navn.toLowerCase());
 }
@@ -1627,7 +1645,7 @@ function sjekk(o){
   else if(!linjer.length) ut.push({t:'Ingen tjenester eller varer er lagt inn', fane:'avslutt'});
   linjer.filter(l=>!(+l.antall>0)).forEach(l=>ut.push({t:`${l.navn}: antall mangler`, fane:'avslutt'}));
   linjer.filter(l=>+l.antall>0 && !(+l.pris>0)).forEach(l=>ut.push({t:`${l.navn} har ingen pris`, fane:'avslutt'}));
-  if(kjFeil(o)) ut.push({t: paVakt(o) ? 'Besøket er på vakt, men har vanlig kjøring' : 'Besøket er ikke på vakt, men har kjøring vakt', fane:'avslutt'});
+  if(kjFeil(o)) ut.push({t: kjVakt(o) ? 'Lagt inn på vaktkvelden, men har vanlig kjøring' : 'Ikke lagt inn på vaktkvelden, men har kjøring vakt', fane:'avslutt'});
   return ut;
 }
 function vaktNa(){ const t=Date.now(); return aktiveVakter().find(v=>new Date(v.fra).getTime()<=t && t<new Date(v.til).getTime()); }
@@ -2340,7 +2358,7 @@ function faneAvsluttRed(o,k){
       <label class="antall"><input type="number" min="0" step="any" inputmode="decimal" value="${l.antall}" class="${+l.antall>0?'':'tom'}" oninput="linjeSetLive(${i},this.value,this)" aria-label="Antall ${esc(l.navn)}"><span class="ts">${esc(enh||'stk')}</span></label>
       <button class="x" onclick="fjernLinje(${i})" aria-label="Fjern ${esc(l.navn)}">×</button></div>`; }).join('');
   if(o.dvp && !dvpVare() && kanSkrive()) h+=`<div class="rad gjlinje">${IK.varsel}<span class="grow small">Det finnes ingen tjeneste for DVP-besøk i Varer og tjenester.</span><button class="btn sm" onclick="nyVareFraSok('DVP-besøk')">Legg inn</button></div>`;
-  if(kjFeil(o)) h+=`<div class="rad gjlinje">${IK.varsel}<span class="grow small">${paVakt(o)?'Besøket er på vakt, men har vanlig kjøring.':'Besøket er ikke på vakt, men har kjøring vakt.'}</span><button class="btn sm" onclick="byttKjoring()">Bytt</button></div>`;
+  if(kjFeil(o)) h+=`<div class="rad gjlinje">${IK.varsel}<span class="grow small">${kjVakt(o)?'Lagt inn på vaktkvelden, men har vanlig kjøring.':'Ikke lagt inn på vaktkvelden (fra kl. 18), men har kjøring vakt.'}</span><button class="btn sm" onclick="byttKjoring()">Bytt</button></div>`;
   const har=new Set(o.linjer.map(l=>l.varenr)), dvpV=o.dvp?dvpVare():null, fraJ=(dvpV&&!har.has(dvpV.nr)?[dvpV]:[]).concat(journalVarer(o, har).filter(v=>!dvpV||v.nr!==dvpV.nr)), fav=mestBrukteVarer(4, new Set([...har, ...fraJ.map(v=>v.nr)]), arterIOppdrag(o));
   if(fraJ.length) h+=`<div class="tilleggsrad fraj"><span class="tlbl">Fra journalen</span>${fraJ.map(v=>`<button class="chip" onclick="leggTilVare(${v.nr})">+ ${esc(v.navn)}</button>`).join('')}</div>`;
   h+=`<div class="tilleggsrad${fraJ.length?' uten-strek':''}">${fraJ.length&&fav.length?'<span class="tlbl">Mest brukt</span>':''}${fav.map(v=>`<button class="chip" onclick="leggTilVare(${v.nr})">+ ${esc(v.navn)}</button>`).join('')}</div>
@@ -3074,7 +3092,7 @@ const MI = {
 };
 ICON.dhp = ICON.dhp || MI.dhp;
 
-const APP_VERSJON = '04.12.2026 12.40';
+const APP_VERSJON = '04.12.2026 13.00';
 // Supportadressen står ikke i koden, som er offentlig på GitHub. Den hentes fra avtalen (Del 1, punkt 7),
 // som bare innloggede brukere kan lese. Endres adressen i en ny avtaleversjon, følger appen med.
 function supportEpost(){
@@ -3100,6 +3118,7 @@ function hjelpSkjul(id){ UI.hjelpApen[id]=false; const l=skjulteHjelp(); if(!l.i
   ['ht-','hk-'].forEach(p=>{ const el=document.getElementById(p+id); if(el) el.remove(); }); toast('Skjult. Du kan vise den igjen under Innstillinger.'); }
 function hjelpVisAlle(){ try{ localStorage.removeItem(HJELP_NOKKEL); }catch(e){} render(); toast('Hjelpetekstene vises igjen'); }
 const HVA_NYTT = [
+  ['04.12.2026', 'Kjøring vakt foreslås bare for oppdrag som legges inn fra kl. 18 på et vaktdøgn og ut natta, også i helgene. Lagt inn på dagtid gir vanlig kjøring.'],
   ['04.12.2026', 'Innstillinger → Funksjoner: forslag til kunder i Ny bestilling, forslag til dyr som er behandlet før, og DVP kan slås av og på. Valget gjelder hele praksisen på alle enheter.'],
   ['04.12.2026', 'Medisinlisten kan åpnes i Kontor under Mer, også av fakturering. Fakturering kan lese listen, men ikke endre den.'],
   ['04.12.2026', 'Ny medisin kan legges inn rett fra søket i besøket: skriv navnet og trykk «+ Legg inn». Den lagres i medisinlisten. Medisinlisten er byttet ut med den oppdaterte lista fra september 2026.'],
@@ -3279,7 +3298,7 @@ VIEWS.innstillinger = () => {
   }
   if(vet){
     h+=innGruppe('Besøk',
-      innRad('inn-std', 'Grunnhonorar og kjøring når besøket starter', '«Start besøk» legger på grunnhonorar og kjøring, eller kjøring vakt når besøket er på vakt.', bryter('inn-std', innP('autoTjenester', true), "settPraksisVerdi('autoTjenester',this.checked)"))
+      innRad('inn-std', 'Grunnhonorar og kjøring når besøket starter', '«Start besøk» legger på grunnhonorar og kjøring, eller kjøring vakt når oppdraget er lagt inn fra kl. 18 på et vaktdøgn.', bryter('inn-std', innP('autoTjenester', true), "settPraksisVerdi('autoTjenester',this.checked)"))
       + (!KM_FORSLAG ? '' : innRad('inn-km', 'Fyll inn km fra forrige besøk hos kunden', 'Passer når du kjører fra samme sted hver gang. Av: feltet står tomt, og antallet fra forrige gang vises som et forslag du kan trykke på.', bryter('inn-km', innP('kmForslag', false), "settPraksisVerdi('kmForslag',this.checked)")))
       + `<div class="innblokk"><strong class="blk" id="inn-arter">Øremerke kreves for</strong><div class="artvalg" role="group" aria-labelledby="inn-arter">${ARTER.filter(a=>a!=='Annet').map(a=>`<label class="check"><input type="checkbox" ${idArter().includes(a)?'checked':''} onchange="settIdArt('${a}',this.checked)"> ${a}</label>`).join('')}</div>
         <span class="sub">Styrer sjekklisten før besøket fullføres, gjøremålet om dyr som mangler øremerke, og varselet i rapporten til Dyrehelseportalen.</span></div>`,
@@ -3732,7 +3751,7 @@ function faktVarsler(o){
   const ut=[], l=o.linjer||[];
   l.filter(x=>+x.antall>0 && !(+x.pris>0)).forEach(x=>ut.push(`${x.navn} har ingen pris`));
   l.filter(x=>/kjøring vakt/i.test(x.navn) && !(+x.antall>0)).forEach(()=>ut.push('Kjøring vakt uten km, så kjøringen kommer ikke med'));
-  if(kjFeil(o)) ut.push(paVakt(o) ? 'På vakt, men har vanlig kjøring' : 'Ikke på vakt, men har kjøring vakt');
+  if(kjFeil(o)) ut.push(kjVakt(o) ? 'Lagt inn på vaktkvelden, men har vanlig kjøring' : 'Ikke lagt inn på vaktkvelden, men har kjøring vakt');
   if(!(fakturaSum(o)>0)) ut.push('Ingenting å fakturere på oppdraget');
   if(medSum(o)>0 && !medSpek(o).length) ut.push(DB.ms===false ? 'Medisinene kan ikke spesifiseres før databasen er oppdatert' : 'Medisinene er ikke spesifisert ennå. Det skjer når veterinæren åpner appen');
   if(!o.nr) ut.push('Har ikke fått oppdragsnummer ennå');
