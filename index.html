@@ -1411,6 +1411,7 @@ const innP = (k, std) => (INN.p[k]===undefined ? std : INN.p[k]);
 // Funksjoner praksisen kan slå av (Innstillinger → Funksjoner). Står de ikke, er de på, som for nye kunder av appen.
 const dvpPa = () => innP('dvp', true)!==false;
 const kundeforslagPa = () => innP('kundeforslag', true)!==false;
+const dyrforslagPa = () => innP('dyrforslag', true)!==false;
 function settSats(obj, felt, v){ const n=tallFra(v); settPraksis(p=>{ const o=Object.assign({}, p[obj]||{}); if(n==null) delete o[felt]; else o[felt]=Math.max(0,n); p[obj]=o; }); toast('Lagret for hele praksisen'); }
 function settPraksisVerdi(k, v){ settPraksis(p=>{ p[k]=v; }); render(); toast('Lagret for hele praksisen'); }
 // Skjermen holdes på under besøk: valget gjelder denne enheten
@@ -2130,7 +2131,7 @@ function dyrVis(d){
 }
 function dyrRediger(o,d,i){
   const med=d.medisiner||[], opts=d.gruppe?null:malResultat(malById(d.mal));
-  const kj=(!d.gruppe && erTomId(d.individ)) ? kjenteDyr(o.kundenr,o.id).filter(x=>!(o.dyr||[]).some(y=>y.individ===x.individ)).slice(0,4) : [];
+  const kj=(!d.gruppe && erTomId(d.individ) && dyrforslagPa()) ? kjenteDyr(o.kundenr,o.id).filter(x=>!(o.dyr||[]).some(y=>y.individ===x.individ)).slice(0,4) : [];
   return `<div class="dyr aapen">
     <div class="row between"><strong>${d.gruppe?'Gruppe uten øremerker':'Dyr'}</strong></div>
     ${malVelger(o,i)}
@@ -3073,7 +3074,7 @@ const MI = {
 };
 ICON.dhp = ICON.dhp || MI.dhp;
 
-const APP_VERSJON = '04.12.2026 12.15';
+const APP_VERSJON = '04.12.2026 12.40';
 // Supportadressen står ikke i koden, som er offentlig på GitHub. Den hentes fra avtalen (Del 1, punkt 7),
 // som bare innloggede brukere kan lese. Endres adressen i en ny avtaleversjon, følger appen med.
 function supportEpost(){
@@ -3099,7 +3100,7 @@ function hjelpSkjul(id){ UI.hjelpApen[id]=false; const l=skjulteHjelp(); if(!l.i
   ['ht-','hk-'].forEach(p=>{ const el=document.getElementById(p+id); if(el) el.remove(); }); toast('Skjult. Du kan vise den igjen under Innstillinger.'); }
 function hjelpVisAlle(){ try{ localStorage.removeItem(HJELP_NOKKEL); }catch(e){} render(); toast('Hjelpetekstene vises igjen'); }
 const HVA_NYTT = [
-  ['04.12.2026', 'Innstillinger → Funksjoner: forslag til kunder i Ny bestilling og DVP kan slås av og på. Valget gjelder hele praksisen på alle enheter.'],
+  ['04.12.2026', 'Innstillinger → Funksjoner: forslag til kunder i Ny bestilling, forslag til dyr som er behandlet før, og DVP kan slås av og på. Valget gjelder hele praksisen på alle enheter.'],
   ['04.12.2026', 'Medisinlisten kan åpnes i Kontor under Mer, også av fakturering. Fakturering kan lese listen, men ikke endre den.'],
   ['04.12.2026', 'Ny medisin kan legges inn rett fra søket i besøket: skriv navnet og trykk «+ Legg inn». Den lagres i medisinlisten. Medisinlisten er byttet ut med den oppdaterte lista fra september 2026.'],
   ['03.12.2026', 'Diagnosen under Behandling foreslår diagnoser fra Dyrehelseportalen (kodeverket fra Animalia) mens du skriver, for storfe, gris, sau, geit og alpakka. Koden lagres med diagnosen og står i rapporten til Dyrehelseportalen.'],
@@ -3272,6 +3273,7 @@ VIEWS.innstillinger = () => {
   if(vet){
     h+=innGruppe('Funksjoner',
       innRad('inn-kf', 'Forslag til kunder i Ny bestilling', 'Knapper med de siste kundene over søkefeltet. Forslagene mens du skriver, kommer uansett.', bryter('inn-kf', kundeforslagPa(), "settPraksisVerdi('kundeforslag',this.checked)"))
+      + innRad('inn-df', 'Forslag til dyr som er behandlet før', 'Knapper med dyr fra tidligere besøk hos kunden under Behandling.', bryter('inn-df', dyrforslagPa(), "settPraksisVerdi('dyrforslag',this.checked)"))
       + innRad('inn-dvp', 'DVP-besøk', 'Av: DVP skjules i Ny bestilling, på kundene, i Mer og i gjøremålene. Ingenting slettes.', bryter('inn-dvp', dvpPa(), "settPraksisVerdi('dvp',this.checked)")),
       'Gjelder hele praksisen, på alle enheter.');
   }
