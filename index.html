@@ -1310,7 +1310,7 @@ function nesteIdag(){ const l=dagSortert(S.oppdrag.filter(o=>apen(o) && o.dato==
 const valgtKl = o => (toRuter() && UI.view==='detalj' && o.id===UI.current) ? ' valgtrad' : '';
 function render(){
   if(!ME.medlem) return;
-  if(!kanSkrive() && ['maler','mal','medisiner','dhp','idag'].includes(UI.view)) UI.view='eksport';
+  if(!kanSkrive() && ['maler','mal','dhp','idag'].includes(UI.view)) UI.view='eksport';
   if(!isMia() && UI.view==='idag') UI.view='eksport';
   // På bred skjerm vises neste besøk til høyre med en gang
   if(toRuter() && isMia() && UI.view==='idag'){ const n=nesteIdag(); if(n){ UI.view='detalj'; UI.current=n.id; UI.fra='idag'; UI.fane='info'; UI.dyrApen=null; UI.prisApen=null; } }
@@ -3069,7 +3069,7 @@ const MI = {
 };
 ICON.dhp = ICON.dhp || MI.dhp;
 
-const APP_VERSJON = '03.12.2026 22.30';
+const APP_VERSJON = '04.12.2026 11.45';
 // Supportadressen står ikke i koden, som er offentlig på GitHub. Den hentes fra avtalen (Del 1, punkt 7),
 // som bare innloggede brukere kan lese. Endres adressen i en ny avtaleversjon, følger appen med.
 function supportEpost(){
@@ -3095,6 +3095,7 @@ function hjelpSkjul(id){ UI.hjelpApen[id]=false; const l=skjulteHjelp(); if(!l.i
   ['ht-','hk-'].forEach(p=>{ const el=document.getElementById(p+id); if(el) el.remove(); }); toast('Skjult. Du kan vise den igjen under Innstillinger.'); }
 function hjelpVisAlle(){ try{ localStorage.removeItem(HJELP_NOKKEL); }catch(e){} render(); toast('Hjelpetekstene vises igjen'); }
 const HVA_NYTT = [
+  ['04.12.2026', 'Medisinlisten kan åpnes i Kontor under Mer, også av fakturering. Fakturering kan lese listen, men ikke endre den.'],
   ['04.12.2026', 'Ny medisin kan legges inn rett fra søket i besøket: skriv navnet og trykk «+ Legg inn». Den lagres i medisinlisten. Medisinlisten er byttet ut med den oppdaterte lista fra september 2026.'],
   ['03.12.2026', 'Diagnosen under Behandling foreslår diagnoser fra Dyrehelseportalen (kodeverket fra Animalia) mens du skriver, for storfe, gris, sau, geit og alpakka. Koden lagres med diagnosen og står i rapporten til Dyrehelseportalen.'],
   ['03.12.2026', 'Medisinene står spesifisert nederst på fakturaen: alle medisiner til kunden i perioden, lagt sammen per medisin og enhet, med mengde. Fakturering viser listen før du laster ned ordrefilen.'],
@@ -3186,6 +3187,7 @@ VIEWS.meny = () => {
   // Det som gjelder appen generelt (sikkerhetskopi, innstillinger, hjelp og om) står i begge modusene
   const felles = merGruppe('Data og sikkerhet', [kopiRad]) + utseende + hjelp;
   const vareRad = merRad("go('varer','meny')", MI.varer, 'Varer og tjenester', {verdi:String(S.varer.length)});
+  const medRad = merRad("go('medisiner','meny')", MI.medisin, 'Medisinliste', {verdi:String(S.medisiner.filter(x=>x.aktiv!==false).length)});
   if(isMia()){
     h+=merGruppe('Oppdrag', [
         merRad("go('oppdrag','meny')", MI.oppdrag, 'Alle oppdrag'),
@@ -3193,7 +3195,7 @@ VIEWS.meny = () => {
         merRad("go('sok','meny')", MI.sok, 'Avansert søk')])
       + merGruppe('Lister og maler', [
         merRad("go('maler','meny')", MI.maler, 'Journalmaler', {verdi:String(S.maler.length)}),
-        merRad("go('medisiner','meny')", MI.medisin, 'Medisinliste', {verdi:String(S.medisiner.filter(x=>x.aktiv!==false).length)}),
+        medRad,
         vareRad,
         DB.v6===false ? '' : merRad("go('vaktlag','meny')", MI.vaktlag, 'Vaktlag', {verdi:String(aktiveKolleger().length)})])
       + felles;
@@ -3204,14 +3206,14 @@ VIEWS.meny = () => {
         merRad("go('oppdrag','meny')", MI.oppdrag, 'Alle oppdrag'),
         merRad("go('kalender','meny')", MI.kalender, 'Kalender'),
         merRad("go('sok','meny')", MI.sok, 'Avansert søk')])
-      + merGruppe('Lister', [vareRad])
+      + merGruppe('Lister', [vareRad, medRad])
       + felles;
   } else {
     h+=merGruppe('Data og sikkerhet', [kopiRad])
       + merGruppe('Oppdrag', [
         merRad("go('kalender','meny')", MI.kalender, 'Kalender'),
         merRad("go('sok','meny')", MI.sok, 'Avansert søk')])
-      + merGruppe('Lister', [vareRad])
+      + merGruppe('Lister', [vareRad, medRad])
       + utseende + hjelp;
   }
   h+=`<div class="card list0" style="margin-top:18px"><button class="rad mrad" onclick="loggUt()"><span class="mi" aria-hidden="true">${MI.loggut}</span><span class="grow"><strong class="blk">Logg ut</strong></span></button></div>
@@ -3579,7 +3581,7 @@ VIEWS.medisiner = () => {
   const q=UI.mq.toLowerCase(), ed=kanSkrive();
   const l=S.medisiner.filter(m=>!q||m.navn.toLowerCase().includes(q)).sort((a,b)=>(b.aktiv!==false)-(a.aktiv!==false)||a.navn.localeCompare(b.navn,'nb'));
   return `${tilbakeKnapp('meny')}<h1 style="margin-top:2px">Medisinliste</h1>
-  <p class="small muted" style="margin-top:-4px">Prisene er uten mva. Endret pris gjelder medisiner som legges til fra nå av. Medisiner som allerede er registrert, beholder prisen sin.</p>
+  <p class="small muted" style="margin-top:-4px">Prisene er uten mva.${ed?' Endret pris gjelder medisiner som legges til fra nå av. Medisiner som allerede er registrert, beholder prisen sin.':''}</p>
   <div class="row" style="gap:8px;margin-bottom:10px"><input type="search" placeholder="Søk medisin" value="${esc(UI.mq)}" oninput="UI.mq=this.value;sokRes()">${ed?'<button class="btn primary" onclick="medDialog()">+ Ny</button>':''}</div>
   <div class="card" style="padding:4px 14px;overflow-x:auto"><table class="lines">${l.map(m=>`<tr class="${ed?'item':''}" ${ed?`onclick="medDialog('${m.id}')"`:''} style="${m.aktiv===false?'opacity:.5':''}"><td>${esc(m.navn)}${m.aktiv===false?' <span class="merke">Inaktiv</span>':''}</td><td class="right">${prisTekst(m)}</td></tr>`).join('')}</table></div>
   ${ed && medEnheterPa() && !q ? dublettKort() : ''}
@@ -4665,7 +4667,9 @@ async function sync(){
     const hent = t => hentAlle(t);
     let [rk,ro,rv,rw] = [await hent('kunder'), await hent('oppdrag'), await hent('varer'), await hent('vakter')];
     { const sk=slettKunder(); if(sk.length){ const fins=new Set(rk.map(r=>r.nr)); settSlettKunder(sk.filter(n=>fins.has(n))); rk=rk.filter(r=>!sk.includes(r.nr)); } }
-    const [rj,rm,rl] = vet ? [await hent('journal'), await hent('maler'), await hent('legemidler')] : [[],[],[]];
+    const [rj,rm] = vet ? [await hent('journal'), await hent('maler')] : [[],[]];
+    // Medisinlisten er ukryptert og kan leses av fakturering (lesetilgang med schema_v11.sql). Feiler det, beholdes listen på enheten.
+    let rl=[]; try{ rl=await hent('legemidler'); }catch(e){ if(vet) throw e; }
     let rc=null;
     // Vaktlaget skal aldri stoppe resten av lagringen: feiler hentingen, beholdes kollegene på enheten
     if(vet){ try{ rc=await hent('kolleger'); settV6(true); }catch(e){ if(v6Feil(e)) settV6(false); else console.error('Vaktlag', e); } }
@@ -4701,7 +4705,7 @@ async function sync(){
     const lokal=nokler(), ut={};
     for(const k in lokal){ const endret = JSON.stringify(lokal[k])!==SYNC.base[k];
       // Medisiner som er slettet på serveren (for eksempel ved ny medisinliste), fjernes også her, så lenge de ikke er endret på denne enheten
-      if(!endret && !remote[k] && k.startsWith('l:') && SYNC.base[k]!==undefined && vet){ delete SYNC.base[k]; continue; }
+      if(!endret && !remote[k] && k.startsWith('l:') && (SYNC.base[k]!==undefined || !vet)){ delete SYNC.base[k]; continue; }
       ut[k] = (endret || !remote[k]) ? lokal[k] : remote[k]; }
     for(const k in remote){ if(!(k in ut)) ut[k]=remote[k]; SYNC.base[k]=JSON.stringify(remote[k]); }
     // Oppdrag lagret før spesifikasjonen fantes, sendes på nytt én gang, så den kommer med på fakturaen
