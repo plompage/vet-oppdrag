@@ -2171,7 +2171,29 @@ function fjernMed(i,j){ cur().dyr[i].medisiner.splice(j,1); touchJournal(); save
 function medPick(q,i){
   const el=document.getElementById('pick-med-'+i); if(!q.trim()){ el.innerHTML=''; return; }
   const l=rangert(aktiveMedisiner(), q, x=>x.navn).slice(0,10);
-  el.innerHTML=`<div class="list">${l.length?l.map(x=>`<div class="opt" onclick="leggTilMed('${i}','${x.id}')"><span>${esc(x.navn)}</span><span class="muted small">${prisTekst(x)}</span></div>`).join(''):'<div class="opt muted">Ingen treff. Legg til medisinen under Mer → Medisinliste.</div>'}</div>`;
+  el.innerHTML=`<div class="list">${l.length?l.map(x=>`<div class="opt" onclick="leggTilMed('${i}','${x.id}')"><span>${esc(x.navn)}</span><span class="muted small">${prisTekst(x)}</span></div>`).join(''):'<div class="opt muted">Ingen treff.</div>'}${kanSkrive() && !aktiveMedisiner().some(x=>x.navn.trim().toLowerCase()===q.trim().toLowerCase()) ? `<button type="button" class="opt nyvare" onclick="nyMedFraSok('${i}')"><span>+ Legg inn «${esc(q.trim())}»</span><span class="muted small">ny medisin</span></button>` : ''}</div>`;
+  UI._medSok=q.trim();
+}
+// Ny medisin rett fra søket i besøket. Lagres i medisinlisten og legges på dyret.
+function nyMedFraSok(i){
+  UI.nm={i, navn:UI._medSok||'', enhet:'ml', pris:''};
+  modal(`<h2>Ny medisin</h2>
+    <label class="f" for="nm-n">Navn</label><input type="text" id="nm-n" value="${esc(UI.nm.navn)}" oninput="UI.nm.navn=this.value;document.getElementById('nm-feil').hidden=true" aria-describedby="nm-feil">
+    <div class="small varseltekst" id="nm-feil" role="alert" hidden></div>
+    <div class="grid2"><div><label class="f" for="nm-e">Enhet</label><input type="text" id="nm-e" list="nm-el" value="ml" placeholder="ml, stk, flaske" oninput="UI.nm.enhet=this.value"><datalist id="nm-el">${enhetsliste().map(e=>`<option value="${esc(e)}">`).join('')}</datalist></div>
+    <div><label class="f" for="nm-p">Pris uten mva (kr)</label><input type="number" step="any" min="0" inputmode="decimal" id="nm-p" placeholder="0" oninput="UI.nm.pris=this.value"></div></div>
+    <div class="ts" style="margin-top:6px">Medisinen lagres i medisinlisten og kan brukes på nye oppdrag. Flere enheter og pakninger legger du til under Mer → Medisinliste.</div>
+    <div class="row" style="justify-content:flex-end;gap:8px;margin-top:14px"><button class="btn" onclick="UI.nm=null;closeModal()">Avbryt</button><button class="btn primary" onclick="lagreNyMedFraSok()">Lagre og legg til</button></div>`);
+  setTimeout(()=>{ const e=document.getElementById(UI.nm&&UI.nm.navn?'nm-p':'nm-n'); if(e) e.focus(); },50);
+}
+function lagreNyMedFraSok(){
+  const d=UI.nm; if(!d) return; const navn=String(d.navn||'').trim(), f=document.getElementById('nm-feil');
+  if(!navn){ f.textContent='Skriv inn et navn'; f.hidden=false; document.getElementById('nm-n').focus(); return; }
+  const fins=aktiveMedisiner().find(x=>x.navn.trim().toLowerCase()===navn.toLowerCase());
+  let id;
+  if(fins) id=fins.id;
+  else { id=uid(); S.medisiner.push({id, navn, pris:Math.round((+String(d.pris).replace(',','.')||0)*100)/100, enhet:String(d.enhet||'').trim(), aktiv:true}); }
+  UI.nm=null; closeModal(); leggTilMed(d.i, id); toast(fins?'Medisinen fantes fra før og er lagt til':'Medisinen er lagret i medisinlisten og lagt til');
 }
 function leggTilMed(i,id){
   const x=S.medisiner.find(m=>m.id===id); if(!x) return;
@@ -3073,6 +3095,7 @@ function hjelpSkjul(id){ UI.hjelpApen[id]=false; const l=skjulteHjelp(); if(!l.i
   ['ht-','hk-'].forEach(p=>{ const el=document.getElementById(p+id); if(el) el.remove(); }); toast('Skjult. Du kan vise den igjen under Innstillinger.'); }
 function hjelpVisAlle(){ try{ localStorage.removeItem(HJELP_NOKKEL); }catch(e){} render(); toast('Hjelpetekstene vises igjen'); }
 const HVA_NYTT = [
+  ['04.12.2026', 'Ny medisin kan legges inn rett fra søket i besøket: skriv navnet og trykk «+ Legg inn». Den lagres i medisinlisten. Medisinlisten er byttet ut med den oppdaterte lista fra september 2026.'],
   ['03.12.2026', 'Diagnosen under Behandling foreslår diagnoser fra Dyrehelseportalen (kodeverket fra Animalia) mens du skriver, for storfe, gris, sau, geit og alpakka. Koden lagres med diagnosen og står i rapporten til Dyrehelseportalen.'],
   ['03.12.2026', 'Medisinene står spesifisert nederst på fakturaen: alle medisiner til kunden i perioden, lagt sammen per medisin og enhet, med mengde. Fakturering viser listen før du laster ned ordrefilen.'],
   ['03.12.2026', 'Under Behandling velger du enhet for medisinen ved mengden, for eksempel ml. «+ Også i annen enhet» legger til samme medisin i en annen enhet, for eksempel flaske. Nye enheter kan lagres i medisinlisten.'],
@@ -4676,7 +4699,10 @@ async function sync(){
     (rc||[]).forEach(r=>remote['c:'+r.id]=fraKollega(r));
     // 4. Flett: lokale endringer som ikke er sendt, beholdes
     const lokal=nokler(), ut={};
-    for(const k in lokal){ const endret = JSON.stringify(lokal[k])!==SYNC.base[k]; ut[k] = (endret || !remote[k]) ? lokal[k] : remote[k]; }
+    for(const k in lokal){ const endret = JSON.stringify(lokal[k])!==SYNC.base[k];
+      // Medisiner som er slettet på serveren (for eksempel ved ny medisinliste), fjernes også her, så lenge de ikke er endret på denne enheten
+      if(!endret && !remote[k] && k.startsWith('l:') && SYNC.base[k]!==undefined && vet){ delete SYNC.base[k]; continue; }
+      ut[k] = (endret || !remote[k]) ? lokal[k] : remote[k]; }
     for(const k in remote){ if(!(k in ut)) ut[k]=remote[k]; SYNC.base[k]=JSON.stringify(remote[k]); }
     // Oppdrag lagret før spesifikasjonen fantes, sendes på nytt én gang, så den kommer med på fakturaen
     if(ro.length) settMS('med_spek' in ro[0]);
