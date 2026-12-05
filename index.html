@@ -944,6 +944,9 @@ const normTlf = s => { const d=String(s||'').replace(/\D/g,''); return d.length>
 // Midlertidige kunder som er koblet til et kundenummer, slettes fra serveren (krever schema_v10.sql)
 const slettKunder = () => { try{ return JSON.parse(localStorage.getItem('vet-slettKunder')||'[]'); }catch(e){ return []; } };
 const settSlettKunder = l => { try{ localStorage.setItem('vet-slettKunder', JSON.stringify(l)); }catch(e){} };
+// Oppdrag som er slettet på denne enheten og venter på å bli slettet på serveren (krever schema_v12.sql)
+const slettOppdragKo = () => { try{ return JSON.parse(localStorage.getItem('vet-slettOppdrag')||'[]'); }catch(e){ return []; } };
+const settSlettOppdragKo = l => { try{ localStorage.setItem('vet-slettOppdrag', JSON.stringify(l)); }catch(e){} };
 function likeKunder(navn, tlf, utenNr){
   const n=normNavn(navn), t=normTlf(tlf), ord=n.split(' ').filter(w=>w.length>=4);
   if(!ord.length && !t) return [];
@@ -1868,7 +1871,7 @@ function planFelter(k){
   const s=UI[k];
   return `<div class="hjelpetikett"><label class="f">Tid på dagen</label>${hjelpKnapp('tidpadagen','tid på dagen')}</div>
     ${hjelpTekst('tidpadagen')}
-    <div class="planrad" role="radiogroup" aria-label="Tid på dagen">${Object.entries(NAAR).map(([v,t])=>`<button type="button" class="chip${s.naar===v?' on':''}" role="radio" aria-checked="${s.naar===v}" onclick="planSett('${k}','naar','${v}')">${t}</button>`).join('')}</div>
+    <div class="planrad" role="radiogroup" aria-label="Tid på dagen">${Object.entries(NAAR).filter(([v])=>v!=='passer').map(([v,t])=>`<button type="button" class="chip${s.naar===v?' on':''}" role="radio" aria-checked="${s.naar===v}" onclick="planSett('${k}','naar','${v}')">${t}</button>`).join('')}</div>
     ${s.naar==='fast'?`<div class="planklokke"><label class="f" for="${k}-t">Klokkeslett</label><input type="time" id="${k}-t" value="${esc(s.tid||'')}" onchange="UI.${k}.tid=this.value"></div>`:''}
     <div class="planvalg"><button type="button" class="chip haster${s.haster?' on':''}" aria-pressed="${!!s.haster}" onclick="planSett('${k}','haster',${!s.haster})">Haster</button>
       <span class="planskille" aria-hidden="true"></span>
@@ -1879,6 +1882,8 @@ function planFelter(k){
 function planSett(k, f, v){
   const s=UI[k]; if(!s) return; const t=document.getElementById(k+'-t'); if(t) s.tid=t.value;
   const id=document.getElementById('nb-id'), idv=id?id.value:'';
+  // Tid på dagen: trykk på valgt tid igjen for å ta den bort. Ingen tid valgt = fleksibelt.
+  if(f==='naar' && s.naar===v) v='passer';
   s[f]=v; s.rort[f==='ringFor'?'ring':f]=true;
   if(k==='nb') visNyBestilling(); else visTidspunkt();
   if(f==='naar' && v==='fast'){ const n=document.getElementById(k+'-t'); if(n) n.focus(); }
@@ -2058,7 +2063,8 @@ function faneInfo(o,k,ed){
       <div>Produsentnr.</div><div>${esc(k.produsentnr||'–')}</div>
     </div></div>
     ${!o.dvp && isMia() && dvpPa() ? dvpInfoLinje(k) : ''}
-    ${tidl.length?`<h3>Tidligere på gården</h3><div class="card list0">${tidl.map(x=>`<button class="rad" onclick="apne('${x.id}')"><span class="tid">${esc(fmtKort(x.dato))}</span><span class="grow sub" style="color:var(--ink);font-size:14px;margin:0">${esc(oppsummer(x))}</span>${IK.pil}</button>`).join('')}</div>`:''}`;
+    ${tidl.length?`<h3>Tidligere på gården</h3><div class="card list0">${tidl.map(x=>`<button class="rad" onclick="apne('${x.id}')"><span class="tid">${esc(fmtKort(x.dato))}</span><span class="grow sub" style="color:var(--ink);font-size:14px;margin:0">${esc(oppsummer(x))}</span>${IK.pil}</button>`).join('')}</div>`:''}
+    ${kanSkrive() && !o.fakturert && !apen(o) ? `<div class="noprint" style="margin-top:18px"><button class="linkbtn" style="color:var(--warn)" onclick="slettOppdragDialog()">Slett oppdraget</button></div>` : ''}`;
 }
 function seminKort(o, ed){
   const s=o.semin, g=genoSatser(), est=genoKr([o]);
@@ -2459,6 +2465,29 @@ function avlysDialog(){
     <div class="ts">Det som står under tjenester og varer, blir fakturert.</div>
     <div class="row" style="justify-content:flex-end;gap:8px;margin-top:14px"><button class="btn" onclick="closeModal()">Tilbake</button><button class="btn primary" onclick="bekreftAvlys()">Avlys</button></div>`);
 }
+// Slette oppdrag helt (ønske 05.12). Bare før fakturering, og bare når det ikke er registrert behandling:
+// journalen skal oppbevares, så dyr med diagnose, behandling, notat eller medisiner må fjernes under Behandling først.
+const dyrMedJournal = d => !!((d.diagnose||'').trim() || (d.behandling||'').trim() || (d.notat||'').trim() || (d.medisiner||[]).length || d.resultat);
+const journalInnhold = o => (o.dyr||[]).filter(dyrMedJournal).length + ((o.flokk||[]).length?1:0) + (seminAntall(o)>0?1:0) + (dvpInnhold(o)?1:0);
+function slettOppdragDialog(){
+  const o=cur(); if(!o) return;
+  if(o.fakturert){ toast('Fakturerte oppdrag kan ikke slettes'); return; }
+  if(journalInnhold(o)){
+    modal(`<h2>Kan ikke slettes</h2><p>Oppdraget har registrert behandling i journalen, og journalen skal oppbevares.</p>
+      <p class="small muted">Er dyrene registrert ved en feil, fjerner du dem under Behandling først. Ble besøket ikke utført, avlyser du det i stedet.</p>
+      <div class="row" style="justify-content:flex-end;gap:8px;margin-top:14px"><button class="btn primary" onclick="closeModal()">OK</button></div>`);
+    return;
+  }
+  modal(`<h2>Slette oppdraget?</h2><p>${esc(kunde(o.kundenr).navn)}, ${esc(fmtDate(o.dato))}. Oppdraget fjernes helt, også tjenester og varer. Det kan ikke angres.</p>
+    <div class="row" style="justify-content:flex-end;gap:8px;margin-top:14px"><button class="btn" onclick="closeModal()">Avbryt</button><button class="btn warn" onclick="bekreftSlettOppdrag()">Slett</button></div>`);
+}
+function bekreftSlettOppdrag(){
+  const o=cur(); if(!o || o.fakturert || journalInnhold(o)) return;
+  S.oppdrag=S.oppdrag.filter(x=>x.id!==o.id);
+  settSlettOppdragKo(slettOppdragKo().filter(x=>x!==o.id).concat([o.id]));
+  delete SYNC.base['o:'+o.id];
+  closeModal(); UI.view=UI.fra||'idag'; UI.current=null; UI.dyrApen=null; save(); render(); toast('Oppdraget er slettet');
+}
 function bekreftAvlys(){ const o=cur(); UI.forrigeStatus=o.status; o.status='avlyst'; o.fakturer=document.getElementById('avl-fak').checked; o.ferdigTs=nowTs(); save(); closeModal(); render(); ferdigKort(o); }
 // Bekreftelsen etter fullført eller avlyst oppdrag. Den blir stående til man velger: neste oppdrag, tilbake for å endre, eller I dag.
 function modalFast(html){ document.getElementById('modal').innerHTML=`<div class="modal-bg"><div class="modal" role="dialog" aria-modal="true" aria-labelledby="ferdig-h">${html}</div></div>`; }
@@ -2486,6 +2515,7 @@ function besokMeny(){
     <button class="btn" onclick="closeModal();tidspunktDialog()">Endre tidspunkt, haster eller ring før</button>
     <button class="btn" onclick="closeModal();nyKontrollDialog()">Ny kontroll</button>
     <button class="btn warn" onclick="closeModal();avlysDialog()">Avlys besøket</button>
+    <button class="btn warn" onclick="closeModal();slettOppdragDialog()">Slett oppdraget</button>
     <button class="btn ghost" onclick="closeModal()">Lukk</button></div>`);
 }
 function tidspunktDialog(){
@@ -3092,7 +3122,7 @@ const MI = {
 };
 ICON.dhp = ICON.dhp || MI.dhp;
 
-const APP_VERSJON = '04.12.2026 13.00';
+const APP_VERSJON = '05.12.2026 09.15';
 // Supportadressen står ikke i koden, som er offentlig på GitHub. Den hentes fra avtalen (Del 1, punkt 7),
 // som bare innloggede brukere kan lese. Endres adressen i en ny avtaleversjon, følger appen med.
 function supportEpost(){
@@ -3103,7 +3133,7 @@ function supportEpost(){
 // ---------- Hjelpetekster bak et i-ikon ----------
 // Teksten vises når man trykker på ikonet. «Ikke vis igjen» skjuler ikonet på denne enheten. Innstillinger kan vise dem igjen.
 const HJELP = {
-  tidpadagen: 'Velg når bonden ønsker besøk. «Fleksibelt» betyr at bonden ikke har noe ønske, og legges midt på dagen. «Tidlig» først og «Sent» sist, og Arbeidsdagen sorterer etter det. Velg «Klokkeslett» bare når tiden er avtalt. Har bonden ønsket tidlig eller sent før, er det valgt fra forrige gang. Da kan du spørre: «Tidlig, som sist?»',
+  tidpadagen: 'Velg når bonden ønsker besøk. Er ingen tid valgt, er besøket fleksibelt og legges midt på dagen. «Tidlig» først og «Sent» sist, og Arbeidsdagen sorterer etter det. Velg «Klokkeslett» bare når tiden er avtalt. Har bonden ønsket tidlig eller sent før, er det valgt fra forrige gang. Da kan du spørre: «Tidlig, som sist?»',
   ringfor: 'Noen bønder vil bli ringt en stund før du kommer. Velg hvor lenge før. Trykk på valget igjen for å ta det bort. Har bonden ønsket det før, er valget fra forrige gang markert. Da kan du spørre: «Skal jeg ringe 15 minutter før, som sist?» Appen minner deg på å ringe hvis du trykker Naviger før du har ringt.',
   oremerker: 'Første felt er gårdens del av øremerket, hentet fra kunden. Skriv bare dyrets eget nummer og trykk + eller Enter, så er feltet klart for neste dyr. Du kan også snakke inn flere numre med mikrofonen på tastaturet, for eksempel «417 418 420», så blir det tre dyr. Dyrene ligger klare i journalen når du starter besøket.' };
 const HJELP_NOKKEL = 'vet-skjultHjelp';
@@ -3118,6 +3148,8 @@ function hjelpSkjul(id){ UI.hjelpApen[id]=false; const l=skjulteHjelp(); if(!l.i
   ['ht-','hk-'].forEach(p=>{ const el=document.getElementById(p+id); if(el) el.remove(); }); toast('Skjult. Du kan vise den igjen under Innstillinger.'); }
 function hjelpVisAlle(){ try{ localStorage.removeItem(HJELP_NOKKEL); }catch(e){} render(); toast('Hjelpetekstene vises igjen'); }
 const HVA_NYTT = [
+  ['05.12.2026', 'Oppdrag kan slettes helt før de er fakturert: «Slett oppdraget» under ⋯ i oppdraget, eller nederst i Info når det er fullført. Oppdrag med registrert behandling kan ikke slettes, fordi journalen skal oppbevares.'],
+  ['05.12.2026', '«Fleksibelt» er fjernet fra tid på dagen. Velger du ingen tid, er besøket fleksibelt. Trykk på valgt tid igjen for å ta den bort.'],
   ['04.12.2026', 'Kjøring vakt foreslås bare for oppdrag som legges inn fra kl. 18 på et vaktdøgn og ut natta, også i helgene. Lagt inn på dagtid gir vanlig kjøring.'],
   ['04.12.2026', 'Innstillinger → Funksjoner: forslag til kunder i Ny bestilling, forslag til dyr som er behandlet før, og DVP kan slås av og på. Valget gjelder hele praksisen på alle enheter.'],
   ['04.12.2026', 'Medisinlisten kan åpnes i Kontor under Mer, også av fakturering. Fakturering kan lese listen, men ikke endre den.'],
@@ -3569,7 +3601,7 @@ const hjelpSpm = (vet, sp) => `
     ${vet?sp('Gjenopprettingsnøkkelen kan ha kommet på avveie','Gå til Mer → Innstillinger → Journalpassord og lag en ny gjenopprettingsnøkkel. Den gamle slutter da å virke. Oppbevar den nye trygt, og aldri sammen med sikkerhetskopiene.'):''}
     ${sp('Jeg har fått ny telefon','Flytt autentiseringsappen til den nye telefonen først. Åpne så Vet-oppdrag og logg inn med e-post, passord og koden fra autentiseringsappen.'+(vet?' Til slutt skriver du journalpassordet.':''))}
     ${vet?sp('Hvordan legger jeg inn en ny kunde?','Trykk «+ Ny kunde» under Kunder, eller skriv navnet i Ny bestilling og trykk «+ Ny kunde». Du kan registrere oppdrag med en gang. Har kunden ikke kundenummer fra Duett ennå, står den som «Mangler kundenr.», og oppdragene faktureres ikke før nummeret er lagt inn. Opprett kunden i Duett, og trykk «Legg inn kundenummer» på kunden. Eller importer kundelisten fra Duett under Kunder → «Importer kunder fra fil», så kobles kunden til nummeret av seg selv når navnet eller telefonnummeret er det samme.'):''}
-    ${vet?sp('Hvordan legger jeg opp dagens rute?','Legg inn bestillingene uten klokkeslett når du ikke vet det: velg «Fleksibelt», «Tidlig» eller «Sent», og trykk «Haster» for akutte saker. Arbeidsdagen viser haster først, deretter etter tid på dagen. Trykk «Endre rekkefølge» over «Senere i dag» og flytt dem i den rekkefølgen du kjører. Nye som haster, legger seg øverst. «Kjør dagens rute» følger samme rekkefølge.'):''}
+    ${vet?sp('Hvordan legger jeg opp dagens rute?','Legg inn bestillingene uten klokkeslett når du ikke vet det: la tid stå tom (fleksibelt), eller velg «Tidlig» eller «Sent», og trykk «Haster» for akutte saker. Arbeidsdagen viser haster først, deretter etter tid på dagen. Trykk «Endre rekkefølge» over «Senere i dag» og flytt dem i den rekkefølgen du kjører. Nye som haster, legger seg øverst. «Kjør dagens rute» følger samme rekkefølge.'):''}
     ${vet?sp('Hva gjør «Ring før»?','Velg 15 min, 30 min eller 1 time under «Ring før» i bestillingen når bonden vil ha en telefon før du kommer. Ring-knappen fremheves, og trykker du Naviger før du har ringt, spør appen om du vil ringe først. Neste gang du legger inn en bestilling hos samme kunde, er det samme valgt fra start.'):''}
     ${vet&&dvpPa()?sp('Hvordan legger jeg inn et DVP-besøk?','Velg «DVP-besøk» og dyreslag i Ny bestilling. Under Behandling krysser du av forberedelsen, skriver notater og legger inn avvik med tiltak og frist. Selve rapporten registrerer du i Velferdsportalen som før, og trykker «Merk som registrert» etterpå. Til da står det som gjøremål på Arbeidsdagen. Avvik med frist innen tre dager står også der. Hvilke kunder du har DVP-avtale med, registrerer du på kundesiden, sammen med datoen for forrige besøk hvis det var før appen. Kunder → «DVP-kunder» viser når de skal ha neste besøk, med kortest frist øverst: 16 måneder etter forrige for storfe og 18 for sau.'):''}
     ${vet?sp('Hvordan legger jeg inn inseminasjon for Geno?','Velg «Ins.» (inseminasjon for Geno) øverst i Ny bestilling. Typen kan endres etterpå under Info i oppdraget. I besøket teller du opp inseminasjoner, bomturer, drektighetskontroller og km under Behandling. Seminoppdrag faktureres ikke kunden, men gir et anslag for lønn fra Geno i lønnsberegningen når satsene er lagt inn under Mer → Satser for lønn. Registrer inseminasjonene i Dyrehelseportalen som før.'):''}
@@ -4694,10 +4726,20 @@ async function sync(){
     for(const o of b.f) chk(await sb.from('oppdrag').update({fakturert:!!o.fakturert, fakturert_ts:o.fakturertTs||null}).eq('id',o.id));
     // Midlertidige kunder som har fått kundenummer: slettes når oppdragene er flyttet (krever schema_v10.sql)
     if(vet) for(const n of slettKunder()) if(n<0 && !S.oppdrag.some(o=>o.kundenr===n)){ try{ await sb.from('kunder').delete().eq('praksis_id',P()).eq('nr',n); }catch(e){} }
+    // Slettede oppdrag: journal først, så oppdraget. Bare ufakturerte. Feiler det (mangler schema_v12.sql), prøves det igjen neste gang.
+    if(vet){ const ko=slettOppdragKo(); if(ko.length){ const igjen=[];
+      for(const id of ko){ try{
+          const rj=await sb.from('journal').delete().eq('oppdrag_id',id); if(rj.error) throw rj.error;
+          const ro=await sb.from('oppdrag').delete().eq('id',id).eq('fakturert',false).select('id'); if(ro.error) throw ro.error;
+          const sjekk=await sb.from('oppdrag').select('id').eq('id',id); if(!sjekk.error && sjekk.data && sjekk.data.length) igjen.push(id);
+        }catch(e){ console.error('Sletting', id, e); igjen.push(id); } }
+      settSlettOppdragKo(igjen);
+      if(igjen.length && !SYNC.slettVarslet){ SYNC.slettVarslet=true; toast('Slettede oppdrag ligger fortsatt på serveren. Databasen må oppdateres (schema_v12.sql).'); } } }
     for(const k in sendt) SYNC.base[k]=sendt[k];
     // 2. Hent alt
     const hent = t => hentAlle(t);
     let [rk,ro,rv,rw] = [await hent('kunder'), await hent('oppdrag'), await hent('varer'), await hent('vakter')];
+    { const so=slettOppdragKo(); if(so.length) ro=ro.filter(r=>!so.includes(r.id)); }
     { const sk=slettKunder(); if(sk.length){ const fins=new Set(rk.map(r=>r.nr)); settSlettKunder(sk.filter(n=>fins.has(n))); rk=rk.filter(r=>!sk.includes(r.nr)); } }
     const [rj,rm] = vet ? [await hent('journal'), await hent('maler')] : [[],[]];
     // Medisinlisten er ukryptert og kan leses av fakturering (lesetilgang med schema_v11.sql). Feiler det, beholdes listen på enheten.
@@ -4738,6 +4780,8 @@ async function sync(){
     for(const k in lokal){ const endret = JSON.stringify(lokal[k])!==SYNC.base[k];
       // Medisiner som er slettet på serveren (for eksempel ved ny medisinliste), fjernes også her, så lenge de ikke er endret på denne enheten
       if(!endret && !remote[k] && k.startsWith('l:') && (SYNC.base[k]!==undefined || !vet)){ delete SYNC.base[k]; continue; }
+      // Oppdrag som er slettet på en annen enhet, fjernes også her (bare når de ikke er endret her)
+      if(!endret && !remote[k] && k.startsWith('o:') && SYNC.base[k]!==undefined){ delete SYNC.base[k]; continue; }
       ut[k] = (endret || !remote[k]) ? lokal[k] : remote[k]; }
     for(const k in remote){ if(!(k in ut)) ut[k]=remote[k]; SYNC.base[k]=JSON.stringify(remote[k]); }
     // Oppdrag lagret før spesifikasjonen fantes, sendes på nytt én gang, så den kommer med på fakturaen
