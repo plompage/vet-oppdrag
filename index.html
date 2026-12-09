@@ -1639,7 +1639,8 @@ function oppdaterStykkTjenester(o, m){
 function sjekk(o){
   const ut=[], dyr=o.dyr||[], fl=n=>n===1?'registrering':'registreringer';
   const utenId=dyr.filter(manglerId).length; if(utenId) ut.push({t:`${utenId} dyr mangler øremerke`, fane:'behandling'});
-  const utenDiag=dyr.filter(d=>!(d.diagnose||'').trim()).length; if(utenDiag) ut.push({t:`${utenDiag} ${fl(utenDiag)} mangler diagnose`, fane:'behandling'});
+  // Ins.: når inseminasjon er registrert, trengs ingen diagnose på dyrene (ønske 09.12)
+  const utenDiag=(o.semin && seminAntall(o)>0) ? 0 : dyr.filter(d=>!(d.diagnose||'').trim()).length; if(utenDiag) ut.push({t:`${utenDiag} ${fl(utenDiag)} mangler diagnose`, fane:'behandling'});
   const grUten=dyr.filter(d=>d.gruppe && !(+d.antall>0)).length; if(grUten) ut.push({t:`${grUten===1?'En gruppe':grUten+' grupper'} mangler antall dyr`, fane:'behandling'});
   const tomme=dyr.filter(d=>/__/.test((d.diagnose||'')+(d.behandling||''))).length; if(tomme) ut.push({t:`Tomme felt (__) fra malen i ${tomme} ${fl(tomme)}`, fane:'behandling'});
   const linjer=o.linjer||[];
@@ -1694,11 +1695,14 @@ function dhpVisAlle(){ const urap=S.oppdrag.filter(o=>!apen(o) && !o.dhpTs && ha
 
 // ================= I dag =================
 const tidSort = (a,b) => (a.tid||'99').localeCompare(b.tid||'99');
+// Nøkkelinfo i listene (ønske 09.12): sted og dyrene som er meldt (øremerker eller grupper), på egen linje
+const dyrListe = o => { const l=(o.dyr||[]).map(d=>d.gruppe?gruppeTekst(d):kortId(d.individ)).filter(Boolean); return l.length>4 ? l.slice(0,4).join(', ')+` +${l.length-4}` : l.join(', '); };
+const nokkelLinje = (o,k) => [k.sted||'', dyrListe(o)].filter(Boolean).join(' · ');
 function radOppdrag(o, visDato){
-  const k=kunde(o.kundenr);
+  const k=kunde(o.kundenr), nl=visDato?'':nokkelLinje(o,k);
   const under = visDato ? esc(oNr(o))+(isMia()&&o.henvendelse?' · '+esc(o.henvendelse):'') : (isMia()?esc(o.henvendelse||''):esc(oNr(o)));
   const m=visDato?'':planMerker(o), kol=visDato?fmtKort(o.dato):(o.tid||({tidlig:'Tidlig',sent:'Sent'})[naarAv(o)]||'–');
-  return `<button class="rad${valgtKl(o)}" onclick="apne('${o.id}')"${valgtKl(o)?' aria-current="true"':''}><span class="tid">${esc(kol)}</span><span class="grow"><strong class="blk">${esc(k.navn)}</strong><span class="sub">${under}</span>${m?`<span class="planmerker">${m}</span>`:''}</span>${(pabegynt(o)||o.status!=='bestilt')?pill(o):''}${IK.pil}</button>`;
+  return `<button class="rad${valgtKl(o)}" onclick="apne('${o.id}')"${valgtKl(o)?' aria-current="true"':''}><span class="tid">${esc(kol)}</span><span class="grow"><strong class="blk">${esc(k.navn)}</strong><span class="sub">${under}</span>${nl?`<span class="sub muted">${esc(nl)}</span>`:''}${m?`<span class="planmerker">${m}</span>`:''}</span>${(pabegynt(o)||o.status!=='bestilt')?pill(o):''}${IK.pil}</button>`;
 }
 VIEWS.idag = () => {
   const open=S.oppdrag.filter(apen);
@@ -1716,7 +1720,7 @@ VIEWS.idag = () => {
   if(neste){
     const k=kunde(neste.kundenr), p=pabegynt(neste), tt=tidTekst(neste), m=p?'':planMerker(neste);
     h+=`<section class="card neste${valgtKl(neste)}"><p class="lbl">${p?'Pågår':'Neste'}${tt?' · '+esc(tt):''}</p><h2>${esc(k.navn)}</h2>
-      ${m?`<div class="planmerker" style="margin:0 0 6px">${m}</div>`:''}<div>${esc(neste.henvendelse||'')}</div><div class="small muted" style="margin-top:4px">${esc(adresseTekst(k))}${k.kontakt?' · '+esc(k.kontakt):''}</div>
+      ${m?`<div class="planmerker" style="margin:0 0 6px">${m}</div>`:''}<div>${esc(neste.henvendelse||'')}</div>${dyrListe(neste)?`<div class="small" style="margin-top:4px"><strong>Dyr:</strong> ${esc(dyrListe(neste))}</div>`:''}<div class="small muted" style="margin-top:4px">${esc(adresseTekst(k))}${k.kontakt?' · '+esc(k.kontakt):''}</div>
       <div class="row" style="gap:8px;margin-top:12px">${kontaktKnapper(k, neste)}</div>
       <button class="btn primary stor" style="width:100%;margin-top:8px" onclick="startBesok('${neste.id}')">${p?'Fortsett besøket':'Start besøk'}</button>
       ${valgtKl(neste)?'':`<button class="btn ghost" style="width:100%;margin-top:4px" onclick="apne('${neste.id}')">Se oppdraget</button>`}</section>`;
@@ -3122,7 +3126,7 @@ const MI = {
 };
 ICON.dhp = ICON.dhp || MI.dhp;
 
-const APP_VERSJON = '05.12.2026 09.15';
+const APP_VERSJON = '09.12.2026 15.45';
 // Supportadressen står ikke i koden, som er offentlig på GitHub. Den hentes fra avtalen (Del 1, punkt 7),
 // som bare innloggede brukere kan lese. Endres adressen i en ny avtaleversjon, følger appen med.
 function supportEpost(){
@@ -3148,6 +3152,7 @@ function hjelpSkjul(id){ UI.hjelpApen[id]=false; const l=skjulteHjelp(); if(!l.i
   ['ht-','hk-'].forEach(p=>{ const el=document.getElementById(p+id); if(el) el.remove(); }); toast('Skjult. Du kan vise den igjen under Innstillinger.'); }
 function hjelpVisAlle(){ try{ localStorage.removeItem(HJELP_NOKKEL); }catch(e){} render(); toast('Hjelpetekstene vises igjen'); }
 const HVA_NYTT = [
+  ['09.12.2026', 'Arbeidsdagen viser sted og dyrene som er meldt (øremerker) på hvert oppdrag. Ins.-oppdrag med registrert inseminasjon gir ikke lenger varsel om manglende diagnose ved Fullfør.'],
   ['05.12.2026', 'Oppdrag kan slettes helt før de er fakturert: «Slett oppdraget» under ⋯ i oppdraget, eller nederst i Info når det er fullført. Oppdrag med registrert behandling kan ikke slettes, fordi journalen skal oppbevares.'],
   ['05.12.2026', '«Fleksibelt» er fjernet fra tid på dagen. Velger du ingen tid, er besøket fleksibelt. Trykk på valgt tid igjen for å ta den bort.'],
   ['04.12.2026', 'Kjøring vakt foreslås bare for oppdrag som legges inn fra kl. 18 på et vaktdøgn og ut natta, også i helgene. Lagt inn på dagtid gir vanlig kjøring.'],
