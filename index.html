@@ -517,9 +517,11 @@ a.vaktna{color:var(--link);font-weight:700}
 .seminkort{border-left:4px solid var(--brand)}
 .dyrferdig{width:100%;margin-top:14px}
 /* «Lagre som mal»: tydelig knapp med ikon og stort trykkfelt, men stiplet kant og lenkefarge, så den er mindre framtredende enn «Ferdig med dyret» */
-.btn.malknapp{width:100%;margin-top:14px;background:transparent;border:1.5px dashed var(--field);color:var(--link);font-weight:600}
+.dyrknapper{display:flex;gap:8px;margin-top:14px;align-items:stretch}
+@media (max-width:379px){.btn.malknapp svg{display:none}}
+.dyrknapper .dyrferdig{flex:1 1 auto;margin-top:0;width:auto;white-space:nowrap;padding-left:10px;padding-right:10px}
+.btn.malknapp{flex:0 1 auto;white-space:nowrap;background:transparent;border:1.5px dashed var(--field);color:var(--link);font-weight:600;font-size:14px;padding:8px 10px;gap:5px}
 .btn.malknapp:hover{border-style:solid}
-.btn.malknapp + .dyrferdig{margin-top:8px}
 .seminrad{display:flex;align-items:center;gap:8px;padding:6px 0;border-top:1px solid var(--line)}
 .seminrad label{font-weight:600;min-width:0;hyphens:manual}
 .lonnlinje{padding:12px 14px;border-bottom:1px solid var(--line)}.lonnlinje .belop{white-space:nowrap;font-variant-numeric:tabular-nums}
@@ -2183,8 +2185,7 @@ function dyrRediger(o,d,i){
       ${kanSkrive()&&!med.slice(j+1).some(x=>x.navn===m.navn)?`<button class="linkbtn annenenhet" onclick="leggTilMedEnhet(${i},${j})">+ Også i annen enhet, for eksempel ${esc(nesteMedEnhet(d,m)||'flaske')}</button>`:''}</div>`).join('')}
     <div class="picker" style="margin-top:6px"><input type="search" placeholder="+ Legg til medisin (søk)" oninput="medPick(this.value,${i})" autocomplete="off" aria-label="Legg til medisin"><div id="pick-med-${i}"></div></div>
     <div class="row between" style="margin-top:10px">${!d.gruppe&&!erTomId(d.individ)?`<button class="linkbtn" onclick="dyrHistorikk(${js(d.individ)})">Historikk for dyret</button>`:'<span></span>'}<button class="btn ghost sm warn" onclick="fjernDyr(${i})">Fjern</button></div>
-    ${kanLagreSomMal(d)?`<button class="btn malknapp" onclick="lagreSomMalDialog(${i})">${IK.mal}<span>Lagre som mal</span></button>`:''}
-    <button class="btn dyrferdig" onclick="dyrFerdig('${d.id}')">Ferdig med ${d.gruppe?'gruppen':'dyret'}</button>
+    <div class="dyrknapper"><button class="btn dyrferdig" onclick="dyrFerdig('${d.id}')">Ferdig med ${d.gruppe?'gruppen':'dyret'}</button>${kanLagreSomMal(d)?`<button class="btn malknapp" onclick="lagreSomMalDialog(${i})">${IK.mal}<span>Lagre som mal</span></button>`:''}</div>
   </div>`;
 }
 // Lukker dyret og viser kortet det ble til, så neste steg (flere dyr eller Avslutt) står rett under
@@ -3159,7 +3160,7 @@ const MI = {
 };
 ICON.dhp = ICON.dhp || MI.dhp;
 
-const APP_VERSJON = '10.12.2026 11.50';
+const APP_VERSJON = '10.12.2026 11.55';
 // Supportadressen står ikke i koden, som er offentlig på GitHub. Den hentes fra avtalen (Del 1, punkt 7),
 // som bare innloggede brukere kan lese. Endres adressen i en ny avtaleversjon, følger appen med.
 function supportEpost(){
