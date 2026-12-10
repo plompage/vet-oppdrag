@@ -3217,7 +3217,7 @@ const MI = {
 };
 ICON.dhp = ICON.dhp || MI.dhp;
 
-const APP_VERSJON = '10.12.2026 13.15';
+const APP_VERSJON = '10.12.2026 13.30';
 // Supportadressen står ikke i koden, som er offentlig på GitHub. Den hentes fra avtalen (Del 1, punkt 7),
 // som bare innloggede brukere kan lese. Endres adressen i en ny avtaleversjon, følger appen med.
 function supportEpost(){
@@ -4234,15 +4234,21 @@ function merkDhp(){ const rader=dhpRader().rader.filter(r=>dhpValgt(r) && !r.rap
 // Databasen lagrer hver versjon av journalen (kryptert) i journal_logg (schema_v13.sql). Appen låser opp versjonene
 // på enheten og viser hva som ble endret fra versjonen før. Bare veterinæren kan lese loggen, og ingen kan endre den.
 const JL_FELT = [['art','Dyreart'],['individ','Øremerke'],['diagnose','Diagnose'],['diagKode','Diagnosekode'],['behandling','Behandling'],['notat','Egne notater'],['resultat','Resultat'],['antall','Antall dyr']];
-const jlKort = v => { v=String(v??'').trim(); return v ? (v.length>60 ? '«'+v.slice(0,57)+'…»' : '«'+v+'»') : 'tomt'; };
+const jlKort = v => { v=String(v??'').trim(); return v ? (v.length>300 ? '«'+v.slice(0,297)+'…»' : '«'+v+'»') : 'tomt'; };
 const jlDyrNavn = d => d.gruppe ? `${d.art||'Dyr'} (gruppe${d.antall?' på '+d.antall:''})` : `${d.art||'Dyr'}${erTomId(d.individ)?'':' '+kortId(d.individ)}`;
 const jlMed = m => `${m.navn} ${fmtTall(m.antall)}${m.enhet?' '+m.enhet:''}`;
 function jlDiff(a, b){
   const ut=[]; a=a||{}; b=b||{};
-  if(String(a.henvendelse||'')!==String(b.henvendelse||'') && a.dyr) ut.push(`Henvendelse: ${jlKort(a.henvendelse)} → ${jlKort(b.henvendelse)}`);
+  if(String(a.henvendelse||'')!==String(b.henvendelse||'')) ut.push(String(a.henvendelse||'').trim() ? `Henvendelse: ${jlKort(a.henvendelse)} → ${jlKort(b.henvendelse)}` : `Henvendelse: ${jlKort(b.henvendelse)}`);
   const ad=a.dyr||[], bd=b.dyr||[];
   bd.forEach(d=>{ const f=ad.find(x=>x.id===d.id);
-    if(!f){ ut.push(`${jlDyrNavn(d)} lagt til`+((d.diagnose||'').trim()?`: ${jlKort(d.diagnose)}`:'')+((d.medisiner||[]).length?` · ${d.medisiner.map(jlMed).join(', ')}`:'')); return; }
+    // Nytt dyr: alt som er fylt inn, vises
+    if(!f){ ut.push(`${jlDyrNavn(d)} lagt til`);
+      JL_FELT.forEach(([k,t])=>{ if(k==='art' || (k==='individ' && !d.gruppe) || (k==='antall' && d.gruppe)) return; if(String(d[k]??'').trim()) ut.push(`${jlDyrNavn(d)}: ${t} ${jlKort(d[k])}`); });
+      (d.medisiner||[]).forEach(m=>ut.push(`${jlDyrNavn(d)}: medisin lagt til, ${jlMed(m)}`));
+      if(d.idSenere) ut.push(`${jlDyrNavn(d)}: «Øremerke kommer senere» slått på`);
+      if(d.dhpTs) ut.push(`${jlDyrNavn(d)}: merket som rapportert til Dyrehelseportalen`);
+      return; }
     JL_FELT.forEach(([k,t])=>{ if(String(f[k]??'')!==String(d[k]??'')) ut.push(`${jlDyrNavn(d)}: ${t} ${jlKort(f[k])} → ${jlKort(d[k])}`); });
     (d.medisiner||[]).forEach(m=>{ const g=(f.medisiner||[]).find(x=>x.id===m.id);
       if(!g) ut.push(`${jlDyrNavn(d)}: medisin lagt til, ${jlMed(m)}`);
@@ -4252,7 +4258,10 @@ function jlDiff(a, b){
     if(!!f.idSenere!==!!d.idSenere) ut.push(`${jlDyrNavn(d)}: «Øremerke kommer senere» ${d.idSenere?'slått på':'slått av'}`); });
   ad.forEach(f=>{ if(!bd.some(x=>x.id===f.id)) ut.push(`${jlDyrNavn(f)} fjernet`+((f.medisiner||[]).length?` (med ${f.medisiner.map(jlMed).join(', ')})`:'')); });
   const af=a.flokk||[], bf=b.flokk||[];
-  bf.forEach(m=>{ if(!af.some(x=>x.id===m.id)) ut.push(`Flokkbehandling lagt til: ${jlMed(m)}`); });
+  bf.forEach(m=>{ const g=af.find(x=>x.id===m.id);
+    if(!g) ut.push(`Flokkbehandling lagt til: ${jlMed(m)}${m.art?' · '+m.art:''}${m.antallDyr?' · '+m.antallDyr+' dyr':''}`);
+    else if(+g.antall!==+m.antall || (g.enhet||'')!==(m.enhet||'') || +g.antallDyr!==+m.antallDyr) ut.push(`Flokkbehandling ${m.navn} endret fra ${jlMed(g)} til ${jlMed(m)}`);
+    if(g && !g.dhpTs && m.dhpTs) ut.push(`Flokkbehandling ${m.navn}: merket som rapportert til Dyrehelseportalen`); });
   af.forEach(m=>{ if(!bf.some(x=>x.id===m.id)) ut.push(`Flokkbehandling fjernet: ${jlMed(m)}`); });
   return ut;
 }
@@ -4270,8 +4279,7 @@ async function jlHent(){
     const sist={...forrige}, ut=[];
     for(const x of rader){ let ny=null; try{ ny=await journalKlartekst(x.rad); }catch(e){ ny=null; }
       const ff=sist[x.oppdrag_id];
-      let endr = x.handling==='DELETE' ? ['Journalen ble slettet sammen med oppdraget'] : !ny ? ['Kunne ikke låses opp på denne enheten'] : (!ff && x.handling==='INSERT' ? ['Journal opprettet'].concat(jlDiff({}, ny).filter(t=>!/^Henvendelse/.test(t))) : jlDiff(ff, ny));
-      if(!ff && x.handling==='UPDATE' && ny) endr=['Første versjon i loggen'].concat(jlDiff({}, ny));
+      let endr = x.handling==='DELETE' ? ['Journalen ble slettet sammen med oppdraget'] : !ny ? ['Kunne ikke låses opp på denne enheten'] : (!ff ? [x.handling==='INSERT'?'Journal opprettet':'Første versjon i loggen (innholdet da)'].concat(jlDiff({}, ny)) : jlDiff(ff, ny));
       if(ny) sist[x.oppdrag_id]=ny;
       if(endr.length) ut.push({ts:x.endret_ts, oid:x.oppdrag_id, av:x.endret_av, h:x.handling, endr});
     }
