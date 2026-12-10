@@ -516,6 +516,10 @@ a.vaktna{color:var(--link);font-weight:700}
 /* Semin for Geno og satser */
 .seminkort{border-left:4px solid var(--brand)}
 .dyrferdig{width:100%;margin-top:14px}
+/* «Lagre som mal»: tydelig knapp med ikon og stort trykkfelt, men stiplet kant og lenkefarge, så den er mindre framtredende enn «Ferdig med dyret» */
+.btn.malknapp{width:100%;margin-top:14px;background:transparent;border:1.5px dashed var(--field);color:var(--link);font-weight:600}
+.btn.malknapp:hover{border-style:solid}
+.btn.malknapp + .dyrferdig{margin-top:8px}
 .seminrad{display:flex;align-items:center;gap:8px;padding:6px 0;border-top:1px solid var(--line)}
 .seminrad label{font-weight:600;min-width:0;hyphens:manual}
 .lonnlinje{padding:12px 14px;border-bottom:1px solid var(--line)}.lonnlinje .belop{white-space:nowrap;font-variant-numeric:tabular-nums}
@@ -1235,6 +1239,7 @@ function seedMaler(){
 
 // ================= Ramme og navigasjon =================
 const IK = {
+  mal:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h12v18l-6-4-6 4z"/><path d="M12 7v6M9 10h6"/></svg>',
   tlf:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 4h4l2 5-3 2a11 11 0 0 0 5 5l2-3 5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/></svg>',
   nav:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 11l18-8-8 18-2-8z"/></svg>',
   mer:'<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>',
@@ -2178,7 +2183,7 @@ function dyrRediger(o,d,i){
       ${kanSkrive()&&!med.slice(j+1).some(x=>x.navn===m.navn)?`<button class="linkbtn annenenhet" onclick="leggTilMedEnhet(${i},${j})">+ Også i annen enhet, for eksempel ${esc(nesteMedEnhet(d,m)||'flaske')}</button>`:''}</div>`).join('')}
     <div class="picker" style="margin-top:6px"><input type="search" placeholder="+ Legg til medisin (søk)" oninput="medPick(this.value,${i})" autocomplete="off" aria-label="Legg til medisin"><div id="pick-med-${i}"></div></div>
     <div class="row between" style="margin-top:10px">${!d.gruppe&&!erTomId(d.individ)?`<button class="linkbtn" onclick="dyrHistorikk(${js(d.individ)})">Historikk for dyret</button>`:'<span></span>'}<button class="btn ghost sm warn" onclick="fjernDyr(${i})">Fjern</button></div>
-    ${kanLagreSomMal(d)?`<button class="linkbtn" style="margin:10px 0 0" onclick="lagreSomMalDialog(${i})">Lagre som mal</button>`:''}
+    ${kanLagreSomMal(d)?`<button class="btn malknapp" onclick="lagreSomMalDialog(${i})">${IK.mal}<span>Lagre som mal</span></button>`:''}
     <button class="btn dyrferdig" onclick="dyrFerdig('${d.id}')">Ferdig med ${d.gruppe?'gruppen':'dyret'}</button>
   </div>`;
 }
