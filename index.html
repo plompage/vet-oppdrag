@@ -1347,7 +1347,7 @@ function nesteIdag(){ const l=dagSortert(S.oppdrag.filter(o=>apen(o) && o.dato==
 const valgtKl = o => (toRuter() && UI.view==='detalj' && o.id===UI.current) ? ' valgtrad' : '';
 function render(){
   if(!ME.medlem) return;
-  if(!kanSkrive() && ['maler','mal','dhp','idag'].includes(UI.view)) UI.view='eksport';
+  if(!kanSkrive() && ['maler','mal','dhp','idag','journallogg'].includes(UI.view)) UI.view='eksport';
   if(!isMia() && UI.view==='idag') UI.view='eksport';
   // På bred skjerm vises neste besøk til høyre med en gang
   if(toRuter() && isMia() && UI.view==='idag'){ const n=nesteIdag(); if(n){ UI.view='detalj'; UI.current=n.id; UI.fra='idag'; UI.fane='info'; UI.dyrApen=null; UI.prisApen=null; } }
@@ -3217,7 +3217,7 @@ const MI = {
 };
 ICON.dhp = ICON.dhp || MI.dhp;
 
-const APP_VERSJON = '10.12.2026 12.30';
+const APP_VERSJON = '10.12.2026 13.15';
 // Supportadressen står ikke i koden, som er offentlig på GitHub. Den hentes fra avtalen (Del 1, punkt 7),
 // som bare innloggede brukere kan lese. Endres adressen i en ny avtaleversjon, følger appen med.
 function supportEpost(){
@@ -3243,6 +3243,7 @@ function hjelpSkjul(id){ UI.hjelpApen[id]=false; const l=skjulteHjelp(); if(!l.i
   ['ht-','hk-'].forEach(p=>{ const el=document.getElementById(p+id); if(el) el.remove(); }); toast('Skjult. Du kan vise den igjen under Innstillinger.'); }
 function hjelpVisAlle(){ try{ localStorage.removeItem(HJELP_NOKKEL); }catch(e){} render(); toast('Hjelpetekstene vises igjen'); }
 const HVA_NYTT = [
+  ['10.12.2026', 'Journallogg under Mer → Data og sikkerhet: alle endringer i journalene med tidspunkt, hvem og hva som ble endret. Bare veterinæren ser loggen, og ingen kan endre den.'],
   ['10.12.2026', '«Øremerke kommer senere» under Behandling: dyret faktureres som vanlig, men holdes tilbake fra rapporten til Dyrehelseportalen til øremerket er lagt inn. «+ Påminnelse om 2 uker» legger en hendelse i kalenderen med ferdigskrevet SMS til bonden.'],
   ['10.12.2026', '«Lagre som mal» under dyret i Behandling: diagnose, behandling og medisiner med mengde og enhet lagres som journalmal. Når malen brukes senere, legges medisinene inn automatisk.'],
   ['09.12.2026', 'Arbeidsdagen viser sted og dyrene som er meldt (øremerker) på hvert oppdrag. Ins.-oppdrag med registrert inseminasjon gir ikke lenger varsel om manglende diagnose ved Fullfør.'],
@@ -3340,7 +3341,8 @@ VIEWS.meny = () => {
   const utseende = merGruppe('Innstillinger', [merRad("go('innstillinger','meny')", MI.innst, 'Innstillinger', {sub: kanSkrive() ? 'Visning, gjøremål, besøk og sikkerhet' : 'Visning'})]);
   let h=`<h1>Mer</h1>${profilKort()}`;
   // Det som gjelder appen generelt (sikkerhetskopi, innstillinger, hjelp og om) står i begge modusene
-  const felles = merGruppe('Data og sikkerhet', [kopiRad]) + utseende + hjelp;
+  const loggRad = kanSkrive() && DB.logg!==false ? merRad("UI.jl=null;go('journallogg','meny')", MI.maler, 'Journallogg', {sub:'Alle endringer i journalene'}) : '';
+  const felles = merGruppe('Data og sikkerhet', [kopiRad, loggRad]) + utseende + hjelp;
   const vareRad = merRad("go('varer','meny')", MI.varer, 'Varer og tjenester', {verdi:String(S.varer.length)});
   const medRad = merRad("go('medisiner','meny')", MI.medisin, 'Medisinliste', {verdi:String(S.medisiner.filter(x=>x.aktiv!==false).length)});
   if(isMia()){
@@ -4228,6 +4230,79 @@ function merkDhp(){ const rader=dhpRader().rader.filter(r=>dhpValgt(r) && !r.rap
   const n=ids.size; UI.dhp.valg={}; save(); render(); toast(n+' oppdrag merket som rapportert'); }
 
 // ================= Journalpassord: oppsett, opplåsing og bytte =================
+// ================= Journallogg (ønske 10.12) =================
+// Databasen lagrer hver versjon av journalen (kryptert) i journal_logg (schema_v13.sql). Appen låser opp versjonene
+// på enheten og viser hva som ble endret fra versjonen før. Bare veterinæren kan lese loggen, og ingen kan endre den.
+const JL_FELT = [['art','Dyreart'],['individ','Øremerke'],['diagnose','Diagnose'],['diagKode','Diagnosekode'],['behandling','Behandling'],['notat','Egne notater'],['resultat','Resultat'],['antall','Antall dyr']];
+const jlKort = v => { v=String(v??'').trim(); return v ? (v.length>60 ? '«'+v.slice(0,57)+'…»' : '«'+v+'»') : 'tomt'; };
+const jlDyrNavn = d => d.gruppe ? `${d.art||'Dyr'} (gruppe${d.antall?' på '+d.antall:''})` : `${d.art||'Dyr'}${erTomId(d.individ)?'':' '+kortId(d.individ)}`;
+const jlMed = m => `${m.navn} ${fmtTall(m.antall)}${m.enhet?' '+m.enhet:''}`;
+function jlDiff(a, b){
+  const ut=[]; a=a||{}; b=b||{};
+  if(String(a.henvendelse||'')!==String(b.henvendelse||'') && a.dyr) ut.push(`Henvendelse: ${jlKort(a.henvendelse)} → ${jlKort(b.henvendelse)}`);
+  const ad=a.dyr||[], bd=b.dyr||[];
+  bd.forEach(d=>{ const f=ad.find(x=>x.id===d.id);
+    if(!f){ ut.push(`${jlDyrNavn(d)} lagt til`+((d.diagnose||'').trim()?`: ${jlKort(d.diagnose)}`:'')+((d.medisiner||[]).length?` · ${d.medisiner.map(jlMed).join(', ')}`:'')); return; }
+    JL_FELT.forEach(([k,t])=>{ if(String(f[k]??'')!==String(d[k]??'')) ut.push(`${jlDyrNavn(d)}: ${t} ${jlKort(f[k])} → ${jlKort(d[k])}`); });
+    (d.medisiner||[]).forEach(m=>{ const g=(f.medisiner||[]).find(x=>x.id===m.id);
+      if(!g) ut.push(`${jlDyrNavn(d)}: medisin lagt til, ${jlMed(m)}`);
+      else if(+g.antall!==+m.antall || (g.enhet||'')!==(m.enhet||'') || +g.pris!==+m.pris) ut.push(`${jlDyrNavn(d)}: ${m.navn} endret fra ${fmtTall(g.antall)} ${g.enhet||''} til ${fmtTall(m.antall)} ${m.enhet||''}${+g.pris!==+m.pris?` (pris ${fmtTall(g.pris)} → ${fmtTall(m.pris)} kr)`:''}`.replace(/\s+/g,' ')); });
+    (f.medisiner||[]).forEach(g=>{ if(!(d.medisiner||[]).some(x=>x.id===g.id)) ut.push(`${jlDyrNavn(d)}: medisin fjernet, ${jlMed(g)}`); });
+    if(!f.dhpTs && d.dhpTs) ut.push(`${jlDyrNavn(d)}: merket som rapportert til Dyrehelseportalen`);
+    if(!!f.idSenere!==!!d.idSenere) ut.push(`${jlDyrNavn(d)}: «Øremerke kommer senere» ${d.idSenere?'slått på':'slått av'}`); });
+  ad.forEach(f=>{ if(!bd.some(x=>x.id===f.id)) ut.push(`${jlDyrNavn(f)} fjernet`+((f.medisiner||[]).length?` (med ${f.medisiner.map(jlMed).join(', ')})`:'')); });
+  const af=a.flokk||[], bf=b.flokk||[];
+  bf.forEach(m=>{ if(!af.some(x=>x.id===m.id)) ut.push(`Flokkbehandling lagt til: ${jlMed(m)}`); });
+  af.forEach(m=>{ if(!bf.some(x=>x.id===m.id)) ut.push(`Flokkbehandling fjernet: ${jlMed(m)}`); });
+  return ut;
+}
+async function jlHent(){
+  const f=UI.jl; f.laster=true; f.feil=null; render();
+  try{
+    const fraTs=new Date(f.fra+'T00:00').toISOString(), tilTs=new Date(addDays(1,f.til)+'T00:00').toISOString();
+    let rader=[], fra=0;
+    for(;;){ const {data,error}=await sb.from('journal_logg').select('id,oppdrag_id,endret_av,endret_ts,handling,rad').eq('praksis_id',P()).gte('endret_ts',fraTs).lt('endret_ts',tilTs).order('endret_ts',{ascending:true}).range(fra,fra+499);
+      if(error) throw error; rader=rader.concat(data||[]); if(!data || data.length<500 || rader.length>=3000) break; fra+=500; }
+    // Versjonen rett før perioden, så den første endringen i perioden kan sammenlignes
+    const ids=[...new Set(rader.map(x=>x.oppdrag_id))].slice(0,300), forrige={};
+    for(const id of ids){ const {data}=await sb.from('journal_logg').select('rad').eq('oppdrag_id',id).lt('endret_ts',fraTs).order('endret_ts',{ascending:false}).limit(1);
+      if(data && data[0]) forrige[id]=await journalKlartekst(data[0].rad).catch(()=>null); }
+    const sist={...forrige}, ut=[];
+    for(const x of rader){ let ny=null; try{ ny=await journalKlartekst(x.rad); }catch(e){ ny=null; }
+      const ff=sist[x.oppdrag_id];
+      let endr = x.handling==='DELETE' ? ['Journalen ble slettet sammen med oppdraget'] : !ny ? ['Kunne ikke låses opp på denne enheten'] : (!ff && x.handling==='INSERT' ? ['Journal opprettet'].concat(jlDiff({}, ny).filter(t=>!/^Henvendelse/.test(t))) : jlDiff(ff, ny));
+      if(!ff && x.handling==='UPDATE' && ny) endr=['Første versjon i loggen'].concat(jlDiff({}, ny));
+      if(ny) sist[x.oppdrag_id]=ny;
+      if(endr.length) ut.push({ts:x.endret_ts, oid:x.oppdrag_id, av:x.endret_av, h:x.handling, endr});
+    }
+    f.rader=ut.reverse(); f.antall=rader.length;
+  }catch(e){ console.error('Journallogg', e); f.feil = /journal_logg|relation|schema cache|does not exist/i.test(e.message||'') ? 'mangler' : (e.message||'Ukjent feil'); }
+  f.laster=false; render();
+}
+VIEWS.journallogg = () => {
+  if(!UI.jl) UI.jl={fra:addDays(-30), til:TODAY, kunde:'', rader:null};
+  const f=UI.jl;
+  let h=`${tilbakeKnapp('meny')}<h1 style="margin-top:2px">Journallogg</h1>
+  <p class="small muted" style="margin-top:-4px">Alle endringer i journalene: hva som ble endret, når og av hvem. Loggen lagres av databasen og kan ikke endres av noen. Den låses opp på denne enheten.</p>
+  <div class="card"><div class="grid2"><div><label class="f" style="margin-top:0" for="jl-fra">Fra dato</label><input type="date" id="jl-fra" value="${f.fra}" onchange="UI.jl.fra=this.value;UI.jl.rader=null;render()"></div>
+  <div><label class="f" style="margin-top:0" for="jl-til">Til dato</label><input type="date" id="jl-til" value="${f.til}" onchange="UI.jl.til=this.value;UI.jl.rader=null;render()"></div></div>
+  <label class="f" for="jl-k">Kunde</label><select id="jl-k" onchange="UI.jl.kunde=this.value;render()"><option value="">Alle kunder</option>${[...S.kunder].sort((a,b)=>String(a.navn).localeCompare(String(b.navn),'nb')).map(k=>`<option value="${k.nr}" ${String(f.kunde)===String(k.nr)?'selected':''}>${esc(k.navn)}</option>`).join('')}</select></div>`;
+  if(!JN) return h+`<div class="empty">Lås opp journalen for å se loggen.</div>`;
+  if(f.rader===null && !f.laster && !f.feil){ setTimeout(jlHent,0); }
+  if(f.laster || f.rader===null && !f.feil) return h+`<div class="empty">Henter loggen …</div>`;
+  if(f.feil==='mangler') return h+`<div class="banner">Loggen er ikke slått på i databasen ennå. Den må oppdateres med schema_v13.sql.</div>`;
+  if(f.feil) return h+`<div class="banner">Loggen kunne ikke hentes: ${esc(f.feil)}. Sjekk nettet og prøv igjen.</div><button class="btn" onclick="UI.jl.rader=null;UI.jl.feil=null;render()">Prøv igjen</button>`;
+  const l=f.rader.filter(x=>{ const o=S.oppdrag.find(y=>y.id===x.oid); return !f.kunde || (o && String(o.kundenr)===String(f.kunde)); });
+  if(!l.length) return h+`<div class="empty">Ingen endringer i perioden.</div>`;
+  let dag='';
+  h+=`<p class="ts" style="margin:0 2px 8px">${l.length} ${l.length===1?'endring':'endringer'}, nyeste først.</p>`;
+  l.forEach(x=>{ const o=S.oppdrag.find(y=>y.id===x.oid), k=o?kunde(o.kundenr):null, d=iso(new Date(x.ts));
+    if(d!==dag){ if(dag) h+='</div>'; dag=d; h+=`<h3>${esc(stor(fmtDag(d)))}</h3><div class="card list0">`; }
+    const hvem = x.av===ME.user?.id ? (ME.medlem?.navn||'Deg') : 'Annen bruker';
+    h+=`<button class="rad jlrad" ${o?`onclick="apne('${o.id}','behandling')"`:'disabled'}><span class="tid">${esc(fmtKl(x.ts))}</span><span class="grow"><strong class="blk">${esc(k?k.navn:'Slettet oppdrag')}${o?` · ${esc(oNr(o))}`:''}</strong>
+      <span class="sub">${x.endr.map(esc).join('<br>')}</span><span class="ts blk">${esc(hvem)}</span></span>${o?IK.pil:''}</button>`; });
+  return h+'</div><div style="height:40px"></div>';
+};
 let JN = null;            // opplåst journalnøkkel (CryptoKey)
 let NOKLER = null;        // raden fra tabellen nokler (de låste kopiene av nøkkelen)
 const nokkelId = () => 'jn-'+ME.user.id+'-'+ME.medlem.praksis_id;
