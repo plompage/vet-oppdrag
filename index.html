@@ -2178,6 +2178,7 @@ function dyrRediger(o,d,i){
       ${kanSkrive()&&!med.slice(j+1).some(x=>x.navn===m.navn)?`<button class="linkbtn annenenhet" onclick="leggTilMedEnhet(${i},${j})">+ Også i annen enhet, for eksempel ${esc(nesteMedEnhet(d,m)||'flaske')}</button>`:''}</div>`).join('')}
     <div class="picker" style="margin-top:6px"><input type="search" placeholder="+ Legg til medisin (søk)" oninput="medPick(this.value,${i})" autocomplete="off" aria-label="Legg til medisin"><div id="pick-med-${i}"></div></div>
     <div class="row between" style="margin-top:10px">${!d.gruppe&&!erTomId(d.individ)?`<button class="linkbtn" onclick="dyrHistorikk(${js(d.individ)})">Historikk for dyret</button>`:'<span></span>'}<button class="btn ghost sm warn" onclick="fjernDyr(${i})">Fjern</button></div>
+    ${kanLagreSomMal(d)?`<button class="linkbtn" style="margin:10px 0 0" onclick="lagreSomMalDialog(${i})">Lagre som mal</button>`:''}
     <button class="btn dyrferdig" onclick="dyrFerdig('${d.id}')">Ferdig med ${d.gruppe?'gruppen':'dyret'}</button>
   </div>`;
 }
@@ -2676,7 +2677,7 @@ function malVelger(o,i){
 function brukMal(i,id){
   const o=cur(), d=o.dyr[i], m=malById(id); if(!m) return;
   const join=(a,b)=> !b ? a : (a && a.trim() ? (a.includes(b.trim()) ? a : a.trim()+'\n'+b) : b);
-  d.diagnose = d.diagnose && d.diagnose.trim() ? d.diagnose : m.diagnose;
+  if(!(d.diagnose && d.diagnose.trim())){ d.diagnose=m.diagnose; if(m.diagKode) d.diagKode=m.diagKode; }
   d.behandling = join(d.behandling, m.behandling); d.notat = join(d.notat, m.notat);
   d.medisiner=d.medisiner||[]; let n=0;
   (m.medisiner||[]).forEach(x=>{ const med=S.medisiner.find(y=>y.navn===x.navn && y.aktiv!==false); if(!med) return;
@@ -2691,6 +2692,33 @@ VIEWS.maler = () => `${tilbakeKnapp('meny')}<h1 style="margin-top:2px">Journalma
   <p class="small muted" style="margin-top:-4px">En mal fyller ut diagnose og behandling på et dyr og foreslår medisiner. Koble malen til tjenester, så foreslås den når tjenesten legges på oppdraget.</p>
   <button class="btn primary" onclick="nyMal()" style="margin-bottom:12px">+ Ny mal</button>
   ${aktiveMaler().length?`<div class="card list0">${aktiveMaler().map(m=>`<button class="rad" onclick="redigerMal('${m.id}')"><span class="grow"><strong class="blk">${esc(m.navn)}</strong><span class="sub">${m.tjenester.length} tjenester · ${m.medisiner.length} medisiner${malResultat(m)?' · resultat: '+esc(malResultat(m).join(' / ').toLowerCase()):''}</span></span>${IK.pil}</button>`).join('')}</div>`:'<div class="empty">Ingen maler ennå.</div>'}`;
+// Lagre det som er registrert på dyret som journalmal (ønske 10.12): diagnose med kode, behandling og medisiner med mengde og enhet.
+// Øremerke, notat og resultat gjelder bare dette dyret og tas ikke med.
+const kanLagreSomMal = d => !!((d.diagnose||'').trim() || (d.behandling||'').trim() || (d.medisiner||[]).length);
+function lagreSomMalDialog(i){
+  const d=cur().dyr[i]; if(!d) return;
+  const forslag=(d.diagnose||'').trim() || (d.medisiner||[])[0]?.navn || '';
+  const med=(d.medisiner||[]).map(m=>`${m.navn} ${fmtTall(m.antall)}${m.enhet?' '+m.enhet:''}`);
+  modal(`<h2>Lagre som mal</h2>
+    <label class="lbl" for="sm-n">Navn på malen</label><input id="sm-n" value="${esc(forslag)}" autocomplete="off" oninput="lagreSomMalSjekk()">
+    <p class="small" id="sm-fins" style="margin:6px 0 0"></p>
+    <div class="small muted" style="margin-top:10px">${(d.diagnose||'').trim()?`<div><strong>Diagnose:</strong> ${esc(d.diagnose)}${d.diagKode?' (DHP '+esc(d.diagKode)+')':''}</div>`:''}${(d.behandling||'').trim()?`<div><strong>Behandling:</strong> ${esc(d.behandling)}</div>`:''}${med.length?`<div><strong>Medisiner:</strong> ${esc(med.join(', '))}</div>`:''}</div>
+    <div class="row" style="justify-content:flex-end;gap:8px;margin-top:14px"><button class="btn" onclick="closeModal()">Avbryt</button><button class="btn primary" id="sm-ok" onclick="lagreSomMal(${i})">Lagre mal</button></div>`);
+  lagreSomMalSjekk(); const el=document.getElementById('sm-n'); if(el){ el.focus(); el.select(); }
+}
+const malMedNavn = n => aktiveMaler().find(m=>m.navn.trim().toLowerCase()===String(n||'').trim().toLowerCase());
+function lagreSomMalSjekk(){ const n=document.getElementById('sm-n')?.value, f=malMedNavn(n), el=document.getElementById('sm-fins'), b=document.getElementById('sm-ok');
+  if(el) el.textContent = f ? `Malen «${f.navn}» finnes. Den oppdateres med dette dyret, og koblingen til tjenester beholdes.` : '';
+  if(b) b.textContent = f ? 'Oppdater malen' : 'Lagre mal'; }
+function lagreSomMal(i){
+  const d=cur().dyr[i], n=(document.getElementById('sm-n')?.value||'').trim();
+  if(!n){ toast('Skriv et navn på malen'); document.getElementById('sm-n')?.focus(); return; }
+  const innhold={ diagnose:(d.diagnose||'').trim(), diagKode:d.diagKode||null, behandling:(d.behandling||'').trim(),
+    medisiner:(d.medisiner||[]).map(m=>({navn:m.navn, antall:+m.antall||1, enhet:m.enhet||''})) };
+  let m=malMedNavn(n);
+  if(m) Object.assign(m, innhold); else { m={id:uid(), navn:n, tjenester:[], notat:'', deleted:false, ...innhold}; S.maler.push(m); }
+  m.endret=nowTs(); d.mal=m.id; touchJournal(); save(); closeModal(); render(); toast(`Mal «${m.navn}» lagret`);
+}
 function nyMal(){ const m={id:uid(),navn:'Ny mal',tjenester:[],diagnose:'',behandling:'',notat:'',medisiner:[],deleted:false}; S.maler.push(m); save(); redigerMal(m.id); }
 function redigerMal(id){ UI.mal=id; UI.view='mal'; render(); window.scrollTo(0,0); }
 const curMal = () => malById(UI.mal);
@@ -3126,7 +3154,7 @@ const MI = {
 };
 ICON.dhp = ICON.dhp || MI.dhp;
 
-const APP_VERSJON = '09.12.2026 15.45';
+const APP_VERSJON = '10.12.2026 11.50';
 // Supportadressen står ikke i koden, som er offentlig på GitHub. Den hentes fra avtalen (Del 1, punkt 7),
 // som bare innloggede brukere kan lese. Endres adressen i en ny avtaleversjon, følger appen med.
 function supportEpost(){
@@ -3152,6 +3180,7 @@ function hjelpSkjul(id){ UI.hjelpApen[id]=false; const l=skjulteHjelp(); if(!l.i
   ['ht-','hk-'].forEach(p=>{ const el=document.getElementById(p+id); if(el) el.remove(); }); toast('Skjult. Du kan vise den igjen under Innstillinger.'); }
 function hjelpVisAlle(){ try{ localStorage.removeItem(HJELP_NOKKEL); }catch(e){} render(); toast('Hjelpetekstene vises igjen'); }
 const HVA_NYTT = [
+  ['10.12.2026', '«Lagre som mal» under dyret i Behandling: diagnose, behandling og medisiner med mengde og enhet lagres som journalmal. Når malen brukes senere, legges medisinene inn automatisk.'],
   ['09.12.2026', 'Arbeidsdagen viser sted og dyrene som er meldt (øremerker) på hvert oppdrag. Ins.-oppdrag med registrert inseminasjon gir ikke lenger varsel om manglende diagnose ved Fullfør.'],
   ['05.12.2026', 'Oppdrag kan slettes helt før de er fakturert: «Slett oppdraget» under ⋯ i oppdraget, eller nederst i Info når det er fullført. Oppdrag med registrert behandling kan ikke slettes, fordi journalen skal oppbevares.'],
   ['05.12.2026', '«Fleksibelt» er fjernet fra tid på dagen. Velger du ingen tid, er besøket fleksibelt. Trykk på valgt tid igjen for å ta den bort.'],
