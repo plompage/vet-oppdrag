@@ -517,6 +517,9 @@ a.vaktna{color:var(--link);font-weight:700}
 .seminkort{border-left:4px solid var(--brand)}
 .dyrferdig{width:100%;margin-top:14px}
 /* «Lagre som mal»: tydelig knapp med ikon og stort trykkfelt, men stiplet kant og lenkefarge, så den er mindre framtredende enn «Ferdig med dyret» */
+.idsenere{gap:6px 12px;align-items:center;margin-top:8px}
+.idsenere .check{margin:0}
+.idinn{margin-top:10px;padding-top:10px;border-top:1px dashed var(--line)}
 .dyrknapper{display:flex;gap:8px;margin-top:14px;align-items:stretch}
 @media (max-width:379px){.btn.malknapp svg{display:none}}
 .dyrknapper .dyrferdig{flex:1 1 auto;margin-top:0;width:auto;white-space:nowrap;padding-left:10px;padding-right:10px}
@@ -998,7 +1001,13 @@ const statusKey = o => o.fakturert ? 'fakturert' : o.status;
 const flyttRetning = o => { if(!o.opprinnelig) return ''; const ny=o.dato+' '+(o.tid||'12:00'), gml=o.opprinnelig.length<=10?o.opprinnelig+' 12:00':o.opprinnelig; return ny>gml?'Utsatt':ny<gml?'Fremskyndet':''; };
 const pill = o => { if(pabegynt(o)) return '<span class="pill s-pabegynt">Påbegynt</span>'; const k=statusKey(o); let t=STATUS[k]; if(o.status==='flyttet') t=flyttRetning(o)||'Flyttet'; if(o.status==='avlyst' && !o.fakturert && o.fakturer) t+=' · faktureres'; return `<span class="pill s-${k==='flyttet'?'utsatt':k}">${t}</span>`; };
 const harMed = o => alleMedLinjer(o).length>0;
-const dhpPill = o => (isMia() && !apen(o) && harMed(o)) ? (o.dhpTs ? `<span class="merke ok" title="Rapportert til Dyrehelseportalen ${fmtTs(o.dhpTs)}">Rapportert</span>` : `<span class="merke varsel">Ikke rapportert</span>`) : '';
+// Øremerke kommer senere (ønske 10.12): dyret faktureres som vanlig, men holdes tilbake fra rapporten til Dyrehelseportalen
+// til øremerket er lagt inn. «Rapportert» lagres per dyr (d.dhpTs) og per flokklinje; o.dhpTs settes når alt er rapportert.
+const venterId = d => !d.gruppe && !!d.idSenere && erTomId(d.individ);
+const dhpUrap = o => o.dhpTs ? [] : (o.dyr||[]).filter(d=>!venterId(d) && !d.dhpTs).flatMap(d=>d.medisiner||[]).concat((o.flokk||[]).filter(m=>!m.dhpTs));
+const dhpGjenstar = o => !apen(o) && dhpUrap(o).length>0;
+const dhpVenter = o => !apen(o) && !o.dhpTs && (o.dyr||[]).some(d=>venterId(d) && (d.medisiner||[]).length);
+const dhpPill = o => (isMia() && !apen(o) && harMed(o)) ? (dhpGjenstar(o) ? `<span class="merke varsel">Ikke rapportert</span>` : dhpVenter(o) ? `<span class="merke ring">Venter på øremerke</span>` : `<span class="merke ok" title="Rapportert til Dyrehelseportalen${o.dhpTs?' '+fmtTs(o.dhpTs):''}">Rapportert</span>`) : '';
 // Semin for Geno faktureres ikke kunden. Et seminoppdrag uten tjenester og medisiner går derfor ikke til fakturering.
 const SEMIN_FELT = [['ins','Inseminasjoner'],['bom','Bomturer'],['dk','Drektighets\u00ADkontroller'],['km','Kjøring, km']];
 const seminAntall = o => o && o.semin ? (+o.semin.ins||0)+(+o.semin.bom||0)+(+o.semin.dk||0) : 0;
@@ -1645,7 +1654,7 @@ function oppdaterStykkTjenester(o, m){
 }
 function sjekk(o){
   const ut=[], dyr=o.dyr||[], fl=n=>n===1?'registrering':'registreringer';
-  const utenId=dyr.filter(manglerId).length; if(utenId) ut.push({t:`${utenId} dyr mangler øremerke`, fane:'behandling'});
+  const utenId=dyr.filter(d=>manglerId(d) && !venterId(d)).length; if(utenId) ut.push({t:`${utenId} dyr mangler øremerke`, fane:'behandling'});
   // Ins.: når inseminasjon er registrert, trengs ingen diagnose på dyrene (ønske 09.12)
   const utenDiag=(o.semin && seminAntall(o)>0) ? 0 : dyr.filter(d=>!(d.diagnose||'').trim()).length; if(utenDiag) ut.push({t:`${utenDiag} ${fl(utenDiag)} mangler diagnose`, fane:'behandling'});
   const grUten=dyr.filter(d=>d.gruppe && !(+d.antall>0)).length; if(grUten) ut.push({t:`${grUten===1?'En gruppe':grUten+' grupper'} mangler antall dyr`, fane:'behandling'});
@@ -1662,17 +1671,22 @@ function sjekk(o){
 function vaktNa(){ const t=Date.now(); return aktiveVakter().find(v=>new Date(v.fra).getTime()<=t && t<new Date(v.til).getTime()); }
 function gjoremal(){
   const ut=[];
-  const urap=S.oppdrag.filter(o=>!apen(o) && !o.dhpTs && harMed(o));
+  const urap=S.oppdrag.filter(dhpGjenstar);
   if(urap.length){
-    const meds=urap.flatMap(alleMedLinjer), n=meds.length;
+    const meds=urap.flatMap(dhpUrap), n=meds.length;
     const eldste=meds.map(m=>m.tid?iso(new Date(m.tid)):'').filter(Boolean).sort()[0] || urap.map(o=>o.dato).sort()[0];
     const frist=addDays(7,eldste);
     ut.push({k:'dhp', tittel:`Rapporter ${n} ${n===1?'legemiddel':'legemidler'} til Dyrehelseportalen`, under: frist<TODAY ? `Fristen gikk ut ${fmtDag(frist)}` : `Frist ${fmtDag(frist)}`, varsel: frist<=addDays(2), gjor:`apneDhp('${eldste}')`});
   }
   S.oppdrag.filter(o=>pabegynt(o) && o.dato<TODAY).sort((a,b)=>a.dato.localeCompare(b.dato)).forEach(o=>ut.push({k:'pab:'+o.id, tittel:`Påbegynt besøk: ${kunde(o.kundenr).navn}`, under:`${stor(fmtDag(o.dato))} · trykk for å fortsette`, gjor:`apne('${o.id}','behandling')`}));
-  const mangler=S.oppdrag.filter(o=>!apen(o) && o.status!=='avlyst' && !o.fakturert && !o.dhpTs && (o.dyr||[]).some(manglerId));
+  const manglerUtenVent = d => manglerId(d) && !venterId(d);
+  const mangler=S.oppdrag.filter(o=>!apen(o) && o.status!=='avlyst' && !o.fakturert && !o.dhpTs && (o.dyr||[]).some(manglerUtenVent));
+  // Dyr der øremerket kommer senere: påminnelsen står til nummeret er lagt inn, også etter fakturering
+  const venter=S.oppdrag.filter(o=>!apen(o) && o.status!=='avlyst' && (o.dyr||[]).some(venterId)).sort((a,b)=>a.dato.localeCompare(b.dato));
+  if(venter.length){ const n=venter.reduce((s,o)=>s+o.dyr.filter(venterId).length,0), f=venter[0];
+    ut.push({k:'idvent', tittel:`${n} dyr venter på øremerke`, under:`${kunde(f.kundenr).navn}, ${fmtDag(f.dato)}${venter.length>1?` og ${venter.length-1} oppdrag til`:''} · trykk for å legge inn`, varsel:f.dato<=addDays(-14), gjor:`apne('${f.id}','behandling')`}); }
   if(mangler.length){
-    const n=mangler.reduce((s,o)=>s+o.dyr.filter(manglerId).length,0), f=mangler[0];
+    const n=mangler.reduce((s,o)=>s+o.dyr.filter(manglerUtenVent).length,0), f=mangler[0];
     ut.push({k:'id', tittel:`${n} dyr mangler øremerke`, under:`${kunde(f.kundenr).navn}, ${fmtDag(f.dato)}${mangler.length>1?` og ${mangler.length-1} oppdrag til`:''}`, gjor:`apne('${f.id}','behandling')`});
   }
   // DVP: registrering i Velferdsportalen, avvik med frist og kunder med frist for neste besøk (ikke når DVP er slått av)
@@ -1698,7 +1712,7 @@ function apneDhpFor(id){
 }
 function tilbakeFraDhp(){ const t=UI.dhp.tilbake; UI.dhp.tilbake=null; UI.dhp.kun=null;
   if(t){ UI.current=t.id; UI.fane=t.fane||'info'; UI.fra=t.fra; UI.view='detalj'; UI.dyrApen=null; OVERGANG='inn-bak'; render(); window.scrollTo(0,0); } else go('meny'); }
-function dhpVisAlle(){ const urap=S.oppdrag.filter(o=>!apen(o) && !o.dhpTs && harMed(o)).map(o=>o.dato).sort(); UI.dhp.kun=null; UI.dhp.valg={}; if(urap[0] && urap[0]<UI.dhp.fra) UI.dhp.fra=urap[0]; render(); }
+function dhpVisAlle(){ const urap=S.oppdrag.filter(dhpGjenstar).map(o=>o.dato).sort(); UI.dhp.kun=null; UI.dhp.valg={}; if(urap[0] && urap[0]<UI.dhp.fra) UI.dhp.fra=urap[0]; render(); }
 
 // ================= I dag =================
 const tidSort = (a,b) => (a.tid||'99').localeCompare(b.tid||'99');
@@ -2045,7 +2059,7 @@ VIEWS.detalj = () => {
     <div class="row between" style="gap:8px;margin-top:2px;align-items:flex-start"><h1 style="margin:0" class="grow">${esc(k.navn)}</h1><span style="padding-top:6px">${pill(o)}</span></div>
     <div class="small muted">${esc(oNr(o))} · ${fmtDateKort(o.dato)}${esc(tidVis(o))} · ${paVakt(o)?'på vakt':'ikke på vakt'}</div>
     ${planMerker(o)?`<div class="planmerker">${planMerker(o)}</div>`:''}
-    ${!apen(o) && harMed(o) && !o.dhpTs ? `<button class="dhplenke noprint" onclick="apneDhpFor('${o.id}')"><span class="merke varsel">Ikke rapportert</span><span>til Dyrehelseportalen</span>${IK.pil}</button>` : ''}
+    ${dhpGjenstar(o) ? `<button class="dhplenke noprint" onclick="apneDhpFor('${o.id}')"><span class="merke varsel">Ikke rapportert</span><span>til Dyrehelseportalen</span>${IK.pil}</button>` : ''}
     <div class="row noprint" style="gap:8px;margin:10px 0 12px">${kontaktKnapper(k, o)}${ed?`<button class="btn ikon" aria-label="Flere valg: flytt, ny kontroll, avlys" onclick="besokMeny()">${IK.mer}</button>`:''}</div>
     <div class="seg noprint" role="tablist">${[['info','Info'],['behandling','Behandling'+(n?' · '+n:'')],['avslutt','Fullfør']].map(([f,t])=>`<button role="tab" aria-selected="${fane===f}" class="${fane===f?'on':''}" onclick="byttFane('${f}')">${t}</button>`).join('')}</div>`;
   h += fane==='info' ? faneInfo(o,k,ed) : fane==='behandling' ? faneBehandling(o,k,ed) : faneAvslutt(o,k,ed);
@@ -2140,7 +2154,7 @@ function faneBehandling(o,k,ed){
   else if(!dyr.length) h+=`<div class="empty" style="padding:18px">Ingen dyr er registrert ennå.</div>`;
   const tomme=dyr.filter(tomtDyr).length;
   if(ed && tomme) h+=`<div class="banner info" style="margin-top:0">${tomme} ${tomme===1?'øremerke':'øremerker'} fra bestillingen. Trykk «+ Flere dyr» for å gi ${tomme===1?'dyret':'alle'} samme behandling, eller trykk på ett dyr.</div>`;
-  dyr.forEach((d,i)=>{ h += !ed ? dyrVis(d) : (UI.dyrApen===d.id ? dyrRediger(o,d,i) : dyrKort(o,d,i)); });
+  dyr.forEach((d,i)=>{ h += !ed ? dyrVis(d,o,i) : (UI.dyrApen===d.id ? dyrRediger(o,d,i) : dyrKort(o,d,i)); });
   if(ed) h+=`<div class="row" style="gap:8px;margin-top:10px"><button class="btn grow" onclick="nyttDyr()">+ Ett dyr</button><button class="btn grow" onclick="flereDyr()">+ Flere dyr</button></div>
     <p class="ts" style="margin-top:8px">«Flere dyr» passer når mange dyr får samme behandling, med eller uten øremerker. En øremerkeleser i tastaturmodus skriver nummeret rett inn i feltet.</p>`;
   if(o.journalTs) h+=`<div class="ts" style="margin-top:6px">Sist journalført ${fmtTs(o.journalTs)}</div>`;
@@ -2158,12 +2172,52 @@ function dyrKort(o,d,i){
     ${tidl?`<span class="small tidl blk">${esc(tidl)}</span>`:''}
   </button>`;
 }
-function dyrVis(d){
+function dyrVis(d,o,i){
   const tittel = d.gruppe ? `${esc(d.art)} · ${d.antall?d.antall+' dyr':'antall ikke oppgitt'} (gruppe)` : `${esc(d.art)}${d.individ?' '+merke(d.individ):''}`;
   return `<div class="dyr"><div class="row between"><span class="dyrtittel">${artIkon(d.art)}<strong>${tittel}</strong></span>${!d.gruppe&&!erTomId(d.individ)?`<button class="linkbtn" onclick="dyrHistorikk(${js(d.individ)})">Historikk</button>`:''}</div>
     <div class="kv" style="margin-top:6px"><div>Diagnose</div><div>${d.diagKode?`<span class="kodebrikke">${esc(d.diagKode)}</span> `:''}${esc(d.diagnose)||'–'}</div>${d.resultat?`<div>Resultat</div><div>${esc(d.resultat)}</div>`:''}<div>Behandling</div><div style="white-space:pre-wrap">${esc(d.behandling)||'–'}</div>${d.notat?`<div>Notater</div><div>${esc(d.notat)}</div>`:''}
-    <div>Medisiner</div><div>${(d.medisiner||[]).map(m=>`${esc(m.navn)} × ${esc(medMengde(m))} <span class="ts">${fmtTs(m.tid)}</span>`).join('<br>')||'–'}</div></div></div>`;
+    <div>Medisiner</div><div>${(d.medisiner||[]).map(m=>`${esc(m.navn)} × ${esc(medMengde(m))} <span class="ts">${fmtTs(m.tid)}</span>`).join('<br>')||'–'}</div></div>
+    ${o && venterId(d) && kanSkrive() && isMia() ? `<div class="idinn"><label class="f" for="oi-${d.id}">Øremerke kommer senere: legg inn når du får det</label><div class="row" style="gap:8px"><input type="text" id="oi-${d.id}" class="grow" placeholder="NO 12345 0001" autocapitalize="characters" autocomplete="off" spellcheck="false" onkeydown="if(event.key==='Enter') lagreOremerke('${o.id}','${d.id}')"><button class="btn primary" onclick="lagreOremerke('${o.id}','${d.id}')">Lagre</button></div></div>` : ''}</div>`;
 }
+// ---- Øremerke kommer senere (ønske 10.12) ----
+const PAM_DAGER = 14;
+const idPamDyr = vid => S.oppdrag.flatMap(o=>(o.dyr||[]).filter(d=>d.idPaminnelse===vid && venterId(d)).map(d=>({o,d})));
+function idSenereRad(o,d,i){
+  if(d.gruppe || !idArter().includes(d.art) || !erTomId(d.individ)) return '';
+  const v=d.idPaminnelse ? S.vakter.find(x=>x.id===d.idPaminnelse && !x.deleted) : null;
+  return `<div class="row wrapf idsenere"><label class="check"><input type="checkbox" ${d.idSenere?'checked':''} onchange="idSenereSett(${i},this.checked)"> Øremerke kommer senere</label>
+    ${d.idSenere ? (v ? `<span class="ts">Påminnelse ${esc(fmtKort(iso(new Date(v.fra))))}</span>` : `<button class="linkbtn" onclick="nyIdPaminnelse(${i})">+ Påminnelse om 2 uker</button>`) : ''}</div>`;
+}
+function idSenereSett(i,pa){ const o=cur(), d=o.dyr[i]; if(!d) return; d.idSenere=!!pa; if(!pa) ryddIdPaminnelse(o, d); touchJournal(); save(); render(); }
+function nyIdPaminnelse(i){
+  const o=cur(), d=o.dyr[i]; if(!d) return;
+  // Én påminnelse per oppdrag: andre dyr på oppdraget som venter, deler den
+  let vid=(o.dyr||[]).map(x=>x.idPaminnelse).find(id=>id && S.vakter.some(v=>v.id===id && !v.deleted));
+  if(!vid){ const dag=addDays(PAM_DAGER); vid=uid();
+    S.vakter.push({id:vid, fra:new Date(dag+'T00:00').toISOString(), til:new Date(addDays(1,dag)+'T00:00').toISOString(), serie:null, deleted:false, type:'hendelse', emne:`Øremerke: kontakt ${kunde(o.kundenr).navn}`}); }
+  (o.dyr||[]).filter(venterId).forEach(x=>{ x.idPaminnelse=vid; });
+  touchJournal(); save(); render(); toast(`Påminnelse lagt i kalenderen ${fmtDag(addDays(PAM_DAGER))}`);
+}
+// Når ingen dyr lenger venter på påminnelsen, slettes den fra kalenderen
+function ryddIdPaminnelse(o, d){
+  const vid=d.idPaminnelse; if(!vid) return; if(!venterId(d)) delete d.idPaminnelse;
+  if(!S.oppdrag.some(x=>(x.dyr||[]).some(y=>y.idPaminnelse===vid && venterId(y)))){ const v=S.vakter.find(x=>x.id===vid); if(v && !v.deleted) v.deleted=true; }
+}
+function lagreOremerke(oid, did){
+  const o=S.oppdrag.find(x=>x.id===oid), d=o && (o.dyr||[]).find(x=>x.id===did), el=document.getElementById('oi-'+did);
+  const v=String(el?.value||'').trim().toUpperCase().replace(/\s+/g,' ');
+  if(!d) return; if(erTomId(v)){ toast('Skriv hele øremerket, for eksempel NO 12345 0001'); el?.focus(); return; }
+  d.individ=v; o.journalTs=nowTs(); ryddIdPaminnelse(o, d); save(); render();
+  toast('Øremerket er lagt inn. Dyret kommer med i neste rapport til Dyrehelseportalen.');
+}
+// SMS-mal til bonden, skrevet ferdig. Sendes fra Mias egen telefon.
+function idSmsTekst(l){
+  const o=l[0].o, fn=String(ME.medlem?.navn||'').trim().split(/\s+/)[0];
+  const dyr=l.map(({d})=>{ const m=[...new Set((d.medisiner||[]).map(x=>x.navn))].join(', ');
+    return `${String(d.art||'dyr').toLowerCase()}${(d.diagnose||'').trim()?' med '+d.diagnose.trim().toLowerCase():''}${m?' ('+m+')':''}`; });
+  return `Hei! Jeg mangler øremerkenummer på ${l.length>1?'dyrene':'dyret'} jeg behandlet hos deg ${fmtNo(o.dato)}: ${dyr.join('; ')}. Kan du sende ${l.length>1?'numrene':'nummeret'} til meg på SMS?${fn?' Hilsen '+fn:''}`;
+}
+const smsLenke = (tlf, tekst) => 'sms:'+String(tlf||'').replace(/[^\d+]/g,'')+'?&body='+encodeURIComponent(tekst);
 function dyrRediger(o,d,i){
   const med=d.medisiner||[], opts=d.gruppe?null:malResultat(malById(d.mal));
   const kj=(!d.gruppe && erTomId(d.individ) && dyrforslagPa()) ? kjenteDyr(o.kundenr,o.id).filter(x=>!(o.dyr||[]).some(y=>y.individ===x.individ)).slice(0,4) : [];
@@ -2173,6 +2227,7 @@ function dyrRediger(o,d,i){
     <div class="grid2"><div><label class="f" for="art-${d.id}">Dyreart</label><select id="art-${d.id}" onchange="dyrSet(${i},'art',this.value);render()">${ARTER.map(a=>`<option ${d.art===a?'selected':''}>${a}</option>`).join('')}</select></div>
     <div>${d.gruppe ? `<label class="f" for="ant-${d.id}">Antall dyr</label><input type="number" id="ant-${d.id}" inputmode="numeric" min="0" value="${d.antall??''}" oninput="dyrAntall(${i},this.value)">`
       : `<label class="f" for="ind-${d.id}">${idArter().includes(d.art)?'Øremerke':'ID (valgfritt)'}</label><input type="text" id="ind-${d.id}" value="${esc(d.individ)}" oninput="dyrSetLive(${i},'individ',this.value,this)" placeholder="${idArter().includes(d.art)?'NO 12345 0001':'Navn eller chipnummer'}" autocapitalize="characters" autocomplete="off" spellcheck="false">`}</div></div>
+    ${idSenereRad(o,d,i)}
     ${kj.length?`<div class="row wrapf" style="gap:6px;margin-top:8px"><span class="ts" style="width:100%">Behandlet her før:</span>${kj.map(x=>`<button class="chip" style="gap:8px" onclick="velgKjent(${i},${js(x.individ)},${js(x.art)})">${merke(kortId(x.individ))} ${esc(kortTekst(x.diagnose,18).toLowerCase())} ${esc(fmtKort(x.dato))}</button>`).join('')}</div>`:''}
     ${opts?`<label class="f">Resultat</label><div class="sg">${opts.map(v=>`<button class="${d.resultat===v?'on':''}" onclick="settResultat(${i},${js(v)})">${esc(v)}</button>`).join('')}</div>`:''}
     <div class="diaglbl"><label class="f" for="dia-${d.id}">Diagnose</label>${diagKodeBrikke(d.diagKode,i,d.diagnose)}</div><div class="picker"><input type="text" id="dia-${d.id}" value="${esc(d.diagnose)}" oninput="dyrSetLive(${i},'diagnose',this.value);diagPick(${i},this.value)" onblur="diagBlur(event,${i})" autocomplete="off" placeholder="Søk eller skriv"><div id="pick-diag-${i}"></div></div>
@@ -2189,7 +2244,7 @@ function dyrRediger(o,d,i){
   </div>`;
 }
 // Lukker dyret og viser kortet det ble til, så neste steg (flere dyr eller Avslutt) står rett under
-function dyrFerdig(id){ lagreNa(); UI.dyrApen=null; render(); const el=document.querySelector(`[data-dyr="${id}"]`); if(el){ el.scrollIntoView({block:'nearest'}); el.focus({preventScroll:true}); } }
+function dyrFerdig(id){ const o=cur(), d=o && (o.dyr||[]).find(x=>x.id===id); if(d && d.idPaminnelse) ryddIdPaminnelse(o,d); lagreNa(); UI.dyrApen=null; render(); const el=document.querySelector(`[data-dyr="${id}"]`); if(el){ el.scrollIntoView({block:'nearest'}); el.focus({preventScroll:true}); } }
 function touchJournal(){ cur().journalTs=nowTs(); }
 function dyrSet(i,f,v){ const d=cur().dyr[i]; if(!d) return; d[f]=v; touchJournal(); save(); }
 function dyrSetLive(i,f,v,el){ const d=cur().dyr[i]; if(!d) return; if(f==='diagnose' && !String(v).trim()) delete d.diagKode; if(f==='individ'){ const n=normId(v); if(n!==v){ v=n; if(el) el.value=n; } } d[f]=v; touchJournal(); lagreSnart(); }
@@ -2790,8 +2845,10 @@ VIEWS.kalender = () => {
   }
   const dag=UI.kal.dag, os=dagSortert(perDag[dag]||[]);
   const vs=dagVakter(dag,'vakt'), js_=dagVakter(dag,'jobber'), hs=dagHendelser(dag), red=isMia()&&kanSkrive();
+  const idKnapper = v => { if(!isMia()) return ''; const l=idPamDyr(v.id); if(!l.length) return ''; const k=kunde(l[0].o.kundenr);
+    return `<div class="row wrapf" style="gap:8px;margin-top:10px">${k.tlf?`<a class="btn" href="${smsLenke(k.tlf, idSmsTekst(l))}">${IK.sms}<span>SMS til ${esc(k.navn)}</span></a>`:'<span class="ts">Kunden mangler telefonnummer</span>'}<button class="btn" onclick="apne('${l[0].o.id}','behandling')">Legg inn øremerke</button></div>`; };
   const hendKort = v => `<div class="card vaktkort hendkort"><div class="row" style="gap:10px;align-items:center"><span class="khend stor" aria-hidden="true"></span><span class="grow"><strong class="blk">${esc(v.emne||'Hendelse')}</strong>${hendTid(v)?`<span class="sub">${esc(hendTid(v))}</span>`:''}${v.serie?'<span class="ts blk">Del av en gjentakende serie</span>':''}</span>
-      ${red?`<button class="btn ghost sm" onclick="hendelseDialog('${dag}','${v.id}')">Endre</button><button class="btn ghost sm warn" onclick="slettHendelseDialog('${v.id}')">Slett</button>`:''}</div></div>`;
+      ${red?`<button class="btn ghost sm" onclick="hendelseDialog('${dag}','${v.id}')">Endre</button><button class="btn ghost sm warn" onclick="slettHendelseDialog('${v.id}')">Slett</button>`:''}</div>${idKnapper(v)}</div>`;
   const vaktKort = v => { const p=vaktPerson(v), k=v.kollegaId?kollega(v.kollegaId):null;
     return `<div class="card vaktkort"><div class="row" style="gap:10px;align-items:center">${lag?personPrikk(p):''}<span class="grow">${lag?`<strong class="blk">${esc(p.navn)}${p.meg?' (deg)':''}</strong>`:''}${vaktTid(v)?`<span${lag?' class="sub"':''}>${esc(vaktTid(v))}</span>`:''}${v.serie?'<span class="ts blk">Del av en gjentakende serie</span>':''}</span>
       ${k&&k.tlf&&!k.deleted?`<a class="btn ikon" href="${telLenke(k.tlf)}" aria-label="Ring ${esc(k.navn)}">${IK.tlf}</a>`:''}
@@ -2983,7 +3040,7 @@ VIEWS.sok = () => {
     if(f.fra && o.dato<f.fra) return false; if(f.til && o.dato>f.til) return false;
     if(f.status && statusKey(o)!==f.status) return false;
     if(f.vare && !((o.linjer||[]).some(l=>fq(l.navn).includes(fq(f.vare))) || (isMia() && alleMedLinjer(o).some(m=>fq(m.navn).includes(fq(f.vare)))))) return false;
-    if(isMia() && f.dhp && !(harMed(o) && !apen(o) && !o.dhpTs)) return false;
+    if(isMia() && f.dhp && !dhpGjenstar(o)) return false;
     if(isMia() && f.individ && !(o.dyr||[]).some(d=>fq((d.individ||'')+' '+(d.diagnose||'')+' '+(d.behandling||'')+' '+(d.notat||'')+' '+(d.resultat||'')).includes(fq(f.individ)))) return false;
     return true;
   }).sort((a,b)=>b.dato.localeCompare(a.dato));
@@ -3160,7 +3217,7 @@ const MI = {
 };
 ICON.dhp = ICON.dhp || MI.dhp;
 
-const APP_VERSJON = '10.12.2026 11.55';
+const APP_VERSJON = '10.12.2026 12.30';
 // Supportadressen står ikke i koden, som er offentlig på GitHub. Den hentes fra avtalen (Del 1, punkt 7),
 // som bare innloggede brukere kan lese. Endres adressen i en ny avtaleversjon, følger appen med.
 function supportEpost(){
@@ -3186,6 +3243,7 @@ function hjelpSkjul(id){ UI.hjelpApen[id]=false; const l=skjulteHjelp(); if(!l.i
   ['ht-','hk-'].forEach(p=>{ const el=document.getElementById(p+id); if(el) el.remove(); }); toast('Skjult. Du kan vise den igjen under Innstillinger.'); }
 function hjelpVisAlle(){ try{ localStorage.removeItem(HJELP_NOKKEL); }catch(e){} render(); toast('Hjelpetekstene vises igjen'); }
 const HVA_NYTT = [
+  ['10.12.2026', '«Øremerke kommer senere» under Behandling: dyret faktureres som vanlig, men holdes tilbake fra rapporten til Dyrehelseportalen til øremerket er lagt inn. «+ Påminnelse om 2 uker» legger en hendelse i kalenderen med ferdigskrevet SMS til bonden.'],
   ['10.12.2026', '«Lagre som mal» under dyret i Behandling: diagnose, behandling og medisiner med mengde og enhet lagres som journalmal. Når malen brukes senere, legges medisinene inn automatisk.'],
   ['09.12.2026', 'Arbeidsdagen viser sted og dyrene som er meldt (øremerker) på hvert oppdrag. Ins.-oppdrag med registrert inseminasjon gir ikke lenger varsel om manglende diagnose ved Fullfør.'],
   ['05.12.2026', 'Oppdrag kan slettes helt før de er fakturert: «Slett oppdraget» under ⋯ i oppdraget, eller nederst i Info når det er fullført. Oppdrag med registrert behandling kan ikke slettes, fordi journalen skal oppbevares.'],
@@ -3270,7 +3328,7 @@ function profilKort(){
 </div>`;
 }
 VIEWS.meny = () => {
-  const urap=S.oppdrag.filter(o=>!apen(o) && !o.dhpTs && harMed(o)).length;
+  const urap=S.oppdrag.filter(dhpGjenstar).length;
   const k=kopiStatus();
   const kopiRad = merRad("go('kopi','meny')", MI.kopi, 'Sikkerhetskopi', {verdi:k.tekst, varsel:k.varsle, sub:k.sub});
   const avtaleRad = AVTALE&&AVTALE.siste ? merRad("go('avtale','meny')", MI.avtale, 'Avtale og personvern',
@@ -4110,14 +4168,15 @@ function lonnKostMva(v){
 // ================= Rapport til Dyrehelseportalen =================
 function dhpRader(){
   const f=UI.dhp; const rader=[], oppd=new Set();
-  S.oppdrag.filter(o=>f.kun ? o.id===f.kun : (!apen(o) && o.dato>=f.fra && o.dato<=f.til && (f.vis || !o.dhpTs))).sort((a,b)=>(a.dato+a.tid).localeCompare(b.dato+b.tid)).forEach(o=>{
-    const k=kunde(o.kundenr);
-    (o.dyr||[]).forEach(d=>(d.medisiner||[]).forEach(m=>{ oppd.add(o.id);
+  S.oppdrag.filter(o=>f.kun ? o.id===f.kun : (!apen(o) && o.dato>=f.fra && o.dato<=f.til && (f.vis || dhpGjenstar(o)))).sort((a,b)=>(a.dato+a.tid).localeCompare(b.dato+b.tid)).forEach(o=>{
+    const k=kunde(o.kundenr), vis=f.vis||f.kun;
+    // Dyr som venter på øremerke, holdes tilbake. Dyr som er rapportert, vises bare med «Vis også rapporterte».
+    (o.dyr||[]).forEach(d=>{ if(venterId(d) || (!vis && (o.dhpTs||d.dhpTs))) return; (d.medisiner||[]).forEach(m=>{ oppd.add(o.id);
       rader.push({tid:m.tid, dato:iso(new Date(m.tid||oppdragTid(o))), kl:fmtKl(m.tid), kundenr:k.nr, kunde:k.navn, prod:k.produsentnr||'', art:d.art,
         individ: d.gruppe ? (d.antall ? d.antall+' dyr (flokk)' : 'Flokk') : (d.individ||''), utenId:manglerId(d), gruppeUtenAntall:!!d.gruppe && !(+d.antall>0),
-        diagKode:d.diagKode||'', diagnose:d.diagnose||'', legemiddel:m.navn, mengde:m.antall, enhet:m.enhet||enhetFor(m.navn), vakt:paVakt(o)?'Ja':'Nei', nr:o.nr||'', rapportert:!!o.dhpTs, oid:o.id}); }));
-    (o.flokk||[]).forEach(m=>{ oppd.add(o.id);
-      rader.push({tid:m.tid, dato:iso(new Date(m.tid||oppdragTid(o))), kl:fmtKl(m.tid), kundenr:k.nr, kunde:k.navn, prod:k.produsentnr||'', art:m.art||'', individ:m.antallDyr?m.antallDyr+' dyr (flokk)':'Flokk', legemiddel:m.navn, mengde:m.antall, vakt:paVakt(o)?'Ja':'Nei', nr:o.nr||'', rapportert:!!o.dhpTs, oid:o.id}); });
+        diagKode:d.diagKode||'', diagnose:d.diagnose||'', legemiddel:m.navn, mengde:m.antall, enhet:m.enhet||enhetFor(m.navn), vakt:paVakt(o)?'Ja':'Nei', nr:o.nr||'', rapportert:!!(o.dhpTs||d.dhpTs), oid:o.id, did:d.id}); }); });
+    (o.flokk||[]).forEach(m=>{ if(!vis && (o.dhpTs||m.dhpTs)) return; oppd.add(o.id);
+      rader.push({tid:m.tid, dato:iso(new Date(m.tid||oppdragTid(o))), kl:fmtKl(m.tid), kundenr:k.nr, kunde:k.navn, prod:k.produsentnr||'', art:m.art||'', individ:m.antallDyr?m.antallDyr+' dyr (flokk)':'Flokk', legemiddel:m.navn, mengde:m.antall, vakt:paVakt(o)?'Ja':'Nei', nr:o.nr||'', rapportert:!!(o.dhpTs||m.dhpTs), oid:o.id, fid:m.id}); });
   });
   return {rader, oppd:[...oppd]};
 }
@@ -4129,7 +4188,8 @@ function dhpVelgAlle(pa){ const {oppd}=dhpRader(); UI.dhp.valg=UI.dhp.valg||{}; 
 const mengdeTekst = r => String(r.mengde).replace('.',',')+(r.enhet?' '+r.enhet:'');
 VIEWS.dhp = () => {
   const f=UI.dhp, {rader,oppd}=dhpRader();
-  const valgte=rader.filter(dhpValgt), vOppd=[...new Set(valgte.map(r=>r.oid))], aMerke=vOppd.filter(id=>!(S.oppdrag.find(o=>o.id===id)||{}).dhpTs).length;
+  const valgte=rader.filter(dhpValgt), vOppd=[...new Set(valgte.map(r=>r.oid))], aMerke=new Set(valgte.filter(r=>!r.rapportert).map(r=>r.oid)).size;
+  const nVent=S.oppdrag.filter(o=>!apen(o) && o.dato>=f.fra && o.dato<=f.til).reduce((t,o)=>t+(o.dyr||[]).filter(d=>venterId(d)&&(d.medisiner||[]).length).length,0);
   const alleValgt = oppd.length && oppd.every(id=>rader.filter(r=>r.oid===id).every(dhpValgt));
   const mangler=rader.filter(r=>!r.prod).length, uIndivid=rader.filter(r=>r.utenId).length, uAntall=rader.filter(r=>r.gruppeUtenAntall).length, uArt=rader.filter(r=>!r.art).length;
   const ko=f.kun ? S.oppdrag.find(o=>o.id===f.kun) : null;
@@ -4141,11 +4201,12 @@ VIEWS.dhp = () => {
   <label class="check" style="margin-top:10px"><input type="checkbox" ${f.vis?'checked':''} onchange="UI.dhp.vis=this.checked;render()"> Vis også oppdrag som er rapportert</label></div>`;
   if(!rader.length) return h+`<div class="empty">Ingen legemidler å rapportere${ko?' på dette oppdraget':' i perioden'}.</div>`;
   if(mangler) h+=`<div class="banner">${mangler} rader mangler produsentnummer. Legg det inn på kundekortet.</div>`;
+  if(nVent && !ko) h+=`<div class="banner info">${nVent} ${nVent===1?'dyr venter':'dyr venter'} på øremerke og er holdt tilbake. ${nVent===1?'Det':'De'} kommer med når øremerket er lagt inn.</div>`;
   if(uIndivid) h+=`<div class="banner">${uIndivid} rader mangler øremerke på dyret. Trykk på raden for å fylle det inn.</div>`;
   if(uAntall) h+=`<div class="banner">${uAntall} rader gjelder en gruppe uten antall dyr.</div>`;
   if(uArt) h+=`<div class="banner">${uArt} rader mangler dyreart.</div>`;
   // Knappene står over radene, så de alltid er synlige uten å rulle
-  h+=`<div class="dhphandling"><button class="btn primary" onclick="kopierDhp()" ${valgte.length?'':'disabled'}>Kopier rapport (${valgte.length} ${valgte.length===1?'rad':'rader'})</button><button class="btn" onclick="merkDhp()" ${aMerke?'':'disabled'}>Merk ${aMerke} ${aMerke===1?'oppdrag':'oppdrag'} som rapportert</button></div>
+  h+=`<div class="dhphandling"><button class="btn primary" onclick="kopierDhp()" ${valgte.length?'':'disabled'}>Kopier rapport (${valgte.length} ${valgte.length===1?'rad':'rader'})</button><button class="btn" onclick="merkDhp()" ${aMerke?'':'disabled'}>Merk ${aMerke} oppdrag som rapportert</button></div>
   <div class="ts" style="margin:-4px 2px 12px">Kryss av for oppdragene du vil kopiere og merke. Alle som ikke er rapportert, er valgt fra start. «Kopier rapport» kopierer radene med tabulator mellom kolonnene, så de kan limes inn i Dyrehelseportalen eller i Excel.</div>`;
   const boks = r => `<input type="checkbox" class="dhpboks" ${dhpValgt(r)?'checked':''} onclick="event.stopPropagation()" onchange="dhpVelg('${r.oid}',this.checked)" aria-label="Velg ${esc(r.nr||'oppdraget')}: ${esc(r.legemiddel)}">`;
   const alle = `<label class="check dhpalle"><input type="checkbox" ${alleValgt?'checked':''} onchange="dhpVelgAlle(this.checked)"> Velg alle (${oppd.length} ${oppd.length===1?'oppdrag':'oppdrag'})</label>`;
@@ -4159,8 +4220,12 @@ VIEWS.dhp = () => {
   return h;
 };
 function kopierDhp(){ const rader=dhpRader().rader.filter(dhpValgt); if(!rader.length){ toast('Ingen rader er valgt'); return; } kopierTekst([DHP_KOL.map(c=>c[1]).join('\t'),...rader.map(r=>DHP_KOL.map(c=>c[2](r)).join('\t'))].join('\n')); }
-function merkDhp(){ const ids=[...new Set(dhpRader().rader.filter(dhpValgt).map(r=>r.oid))]; const t=nowTs(); let n=0;
-  ids.forEach(id=>{ const o=S.oppdrag.find(x=>x.id===id); if(o && !o.dhpTs){ o.dhpTs=t; n++; } }); UI.dhp.valg={}; save(); render(); toast(n+' '+(n===1?'oppdrag':'oppdrag')+' merket som rapportert'); }
+function merkDhp(){ const rader=dhpRader().rader.filter(r=>dhpValgt(r) && !r.rapportert); const t=nowTs(), ids=new Set();
+  rader.forEach(r=>{ const o=S.oppdrag.find(x=>x.id===r.oid); if(!o) return; ids.add(o.id);
+    if(r.did){ const d=(o.dyr||[]).find(x=>x.id===r.did); if(d){ d.dhpTs=t; o.journalTs=t; } } else if(r.fid){ const m=(o.flokk||[]).find(x=>x.id===r.fid); if(m){ m.dhpTs=t; o.journalTs=t; } } });
+  // Oppdraget er rapportert når alt er rapportert og ingen dyr venter på øremerke
+  ids.forEach(id=>{ const o=S.oppdrag.find(x=>x.id===id); if(o && !o.dhpTs && !dhpUrap(o).length && !dhpVenter(o)) o.dhpTs=t; });
+  const n=ids.size; UI.dhp.valg={}; save(); render(); toast(n+' oppdrag merket som rapportert'); }
 
 // ================= Journalpassord: oppsett, opplåsing og bytte =================
 let JN = null;            // opplåst journalnøkkel (CryptoKey)
@@ -4666,7 +4731,7 @@ const utenMedSpek = x => { const y=Object.assign({},x); delete y.med_spek; retur
 const tilJournal = async o => ({oppdrag_id:o.id, praksis_id:P(), henvendelse:null, dyr:[], medisiner:[], journal_ts:o.journalTs||null,
   kryptert: await KRYPTO.krypter(JN, {henvendelse:o.henvendelse||'', dyr:o.dyr||[], flokk:o.flokk||[], plan:planAv(o)})});
 async function journalKlartekst(j){ if(!j) return null; if(j.kryptert){ const d=await KRYPTO.dekrypter(JN, j.kryptert); return Object.assign({journal_ts:j.journal_ts}, d); } return {journal_ts:j.journal_ts, henvendelse:j.henvendelse, dyr:j.dyr, medisiner:j.medisiner}; }
-const tilMal = m => ({id:m.id, praksis_id:P(), deleted:!!m.deleted, data:{navn:m.navn, tjenester:m.tjenester, diagnose:m.diagnose, behandling:m.behandling, notat:m.notat, medisiner:m.medisiner, resultat:m.resultat}});
+const tilMal = m => ({id:m.id, praksis_id:P(), deleted:!!m.deleted, data:{navn:m.navn, tjenester:m.tjenester, diagnose:m.diagnose, diagKode:m.diagKode||null, behandling:m.behandling, notat:m.notat, medisiner:m.medisiner, resultat:m.resultat}});
 const tilVare = v => ({praksis_id:P(), nr:v.nr, navn:v.navn, pris:v.pris, enhet:v.enhet||null, konto:v.konto||3020, type:v.type||'Normal', aktiv:v.aktiv!==false});
 // Flere enheter per medisin lagres i kolonnen «enheter» (schema_v5.sql). Før den finnes, sendes den ikke med.
 const DB = {enheter:null};
