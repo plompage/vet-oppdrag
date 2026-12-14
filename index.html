@@ -2626,6 +2626,7 @@ function angreFerdig(){ const o=cur(); closeModal(); if(!o) return; o.status=UI.
 function gjenapne(){ const o=cur(); o.status='bestilt'; o.ferdigTs=null; o.fakturer=false; save(); render(); toast('Oppdraget er åpnet igjen'); }
 function besokMeny(){
   modal(`<h2>${esc(kunde(cur().kundenr).navn)}</h2><div style="display:flex;flex-direction:column;gap:8px">
+    <button class="btn" onclick="closeModal();typeDialog()">Endre type (nå: ${esc(TYPER.find(t=>t[0]===typeAv(cur()))?.[1]||'Besøk')})</button>
     <button class="btn" onclick="closeModal();tidspunktDialog()">Endre tidspunkt, haster eller ring før</button>
     <button class="btn" onclick="closeModal();nyKontrollDialog()">Ny kontroll</button>
     <button class="btn warn" onclick="closeModal();avlysDialog()">Avlys besøket</button>
@@ -3265,7 +3266,7 @@ const MI = {
 };
 ICON.dhp = ICON.dhp || MI.dhp;
 
-const APP_VERSJON = '13.12.2026 23.40';
+const APP_VERSJON = '14.12.2026 18.20';
 // Supportadressen står ikke i koden, som er offentlig på GitHub. Den hentes fra avtalen (Del 1, punkt 7),
 // som bare innloggede brukere kan lese. Endres adressen i en ny avtaleversjon, følger appen med.
 function supportEpost(){
@@ -3291,6 +3292,7 @@ function hjelpSkjul(id){ UI.hjelpApen[id]=false; const l=skjulteHjelp(); if(!l.i
   ['ht-','hk-'].forEach(p=>{ const el=document.getElementById(p+id); if(el) el.remove(); }); toast('Skjult. Du kan vise den igjen under Innstillinger.'); }
 function hjelpVisAlle(){ try{ localStorage.removeItem(HJELP_NOKKEL); }catch(e){} render(); toast('Hjelpetekstene vises igjen'); }
 const HVA_NYTT = [
+  ['14.12.2026', 'Typen på oppdraget (Besøk, Ins. eller DVP) kan endres fra ⋯-menyen i oppdraget: «Endre type». Det kan fortsatt også gjøres under Info.'],
   ['13.12.2026', 'Flere diagnoser på samme dyr: «+ Diagnose» ved diagnosefeltet under Behandling. Har dyret mer enn én diagnose, velger du ved hver medisin hvilken diagnose den er gitt mot (standard er hoveddiagnosen). Rapporten til Dyrehelseportalen bruker diagnosen medisinen er knyttet til.'],
   ['10.12.2026', 'Diagnose 746 «Forebyggende – Smittsomme luftveisinfeksjoner hos storfe - BRSV og PIV-3» er lagt til i diagnoselisten.'],
   ['10.12.2026', 'Journallogg under Mer → Data og sikkerhet: alle endringer i journalene med tidspunkt, hvem og hva som ble endret. Bare veterinæren ser loggen, og ingen kan endre den.'],
