@@ -1452,6 +1452,7 @@ const innP = (k, std) => (INN.p[k]===undefined ? std : INN.p[k]);
 const dvpPa = () => innP('dvp', true)!==false;
 const kundeforslagPa = () => innP('kundeforslag', true)!==false;
 const dyrforslagPa = () => innP('dyrforslag', true)!==false;
+const tidligerePa = () => innP('tidligere', true)!==false;
 function settSats(obj, felt, v){ const n=tallFra(v); settPraksis(p=>{ const o=Object.assign({}, p[obj]||{}); if(n==null) delete o[felt]; else o[felt]=Math.max(0,n); p[obj]=o; }); toast('Lagret for hele praksisen'); }
 function settPraksisVerdi(k, v){ settPraksis(p=>{ p[k]=v; }); render(); toast('Lagret for hele praksisen'); }
 // Skjermen holdes på under besøk: valget gjelder denne enheten
@@ -2135,7 +2136,7 @@ function faneInfo(o,k,ed){
       <div>Produsentnr.</div><div>${esc(k.produsentnr||'–')}</div>
     </div></div>
     ${!o.dvp && isMia() && dvpPa() ? dvpInfoLinje(k) : ''}
-    ${tidl.length?`<h3>Tidligere på gården</h3><div class="card list0">${tidl.map(x=>`<button class="rad" onclick="apne('${x.id}')"><span class="tid">${esc(fmtKort(x.dato))}</span><span class="grow sub" style="color:var(--ink);font-size:14px;margin:0">${esc(oppsummer(x))}</span>${IK.pil}</button>`).join('')}</div>`:''}
+    ${tidl.length&&tidligerePa()?`<h3>Tidligere på gården</h3><div class="card list0">${tidl.map(x=>`<button class="rad" onclick="apne('${x.id}')"><span class="tid">${esc(fmtKort(x.dato))}</span><span class="grow sub" style="color:var(--ink);font-size:14px;margin:0">${esc(oppsummer(x))}</span>${IK.pil}</button>`).join('')}</div>`:''}
     ${kanSkrive() && !o.fakturert && !apen(o) ? `<div class="noprint" style="margin-top:18px"><button class="linkbtn" style="color:var(--warn)" onclick="slettOppdragDialog()">Slett oppdraget</button></div>` : ''}`;
 }
 function seminKort(o, ed){
@@ -3266,7 +3267,7 @@ const MI = {
 };
 ICON.dhp = ICON.dhp || MI.dhp;
 
-const APP_VERSJON = '14.12.2026 18.20';
+const APP_VERSJON = '15.12.2026 11.10';
 // Supportadressen står ikke i koden, som er offentlig på GitHub. Den hentes fra avtalen (Del 1, punkt 7),
 // som bare innloggede brukere kan lese. Endres adressen i en ny avtaleversjon, følger appen med.
 function supportEpost(){
@@ -3292,6 +3293,7 @@ function hjelpSkjul(id){ UI.hjelpApen[id]=false; const l=skjulteHjelp(); if(!l.i
   ['ht-','hk-'].forEach(p=>{ const el=document.getElementById(p+id); if(el) el.remove(); }); toast('Skjult. Du kan vise den igjen under Innstillinger.'); }
 function hjelpVisAlle(){ try{ localStorage.removeItem(HJELP_NOKKEL); }catch(e){} render(); toast('Hjelpetekstene vises igjen'); }
 const HVA_NYTT = [
+  ['15.12.2026', 'Innstillinger → Funksjoner: «Tidligere besøk på gården» kan slås av og på. Av skjuler listen «Tidligere på gården» under Info i oppdraget.'],
   ['14.12.2026', 'Typen på oppdraget (Besøk, Ins. eller DVP) kan endres fra ⋯-menyen i oppdraget: «Endre type». Det kan fortsatt også gjøres under Info.'],
   ['13.12.2026', 'Flere diagnoser på samme dyr: «+ Diagnose» ved diagnosefeltet under Behandling. Har dyret mer enn én diagnose, velger du ved hver medisin hvilken diagnose den er gitt mot (standard er hoveddiagnosen). Rapporten til Dyrehelseportalen bruker diagnosen medisinen er knyttet til.'],
   ['10.12.2026', 'Diagnose 746 «Forebyggende – Smittsomme luftveisinfeksjoner hos storfe - BRSV og PIV-3» er lagt til i diagnoselisten.'],
@@ -3477,6 +3479,7 @@ VIEWS.innstillinger = () => {
     h+=innGruppe('Funksjoner',
       innRad('inn-kf', 'Forslag til kunder i Ny bestilling', 'Knapper med de siste kundene over søkefeltet. Forslagene mens du skriver, kommer uansett.', bryter('inn-kf', kundeforslagPa(), "settPraksisVerdi('kundeforslag',this.checked)"))
       + innRad('inn-df', 'Forslag til dyr som er behandlet før', 'Knapper med dyr fra tidligere besøk hos kunden under Behandling.', bryter('inn-df', dyrforslagPa(), "settPraksisVerdi('dyrforslag',this.checked)"))
+      + innRad('inn-tb', 'Tidligere besøk på gården', 'Listen «Tidligere på gården» under Info i oppdraget.', bryter('inn-tb', tidligerePa(), "settPraksisVerdi('tidligere',this.checked)"))
       + innRad('inn-dvp', 'DVP-besøk', 'Av: DVP skjules i Ny bestilling, på kundene, i Mer og i gjøremålene. Ingenting slettes.', bryter('inn-dvp', dvpPa(), "settPraksisVerdi('dvp',this.checked)")),
       'Gjelder hele praksisen, på alle enheter.');
   }
