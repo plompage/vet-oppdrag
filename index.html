@@ -523,6 +523,12 @@ a.vaktna{color:var(--link);font-weight:700}
 .idsenere{gap:6px 12px;align-items:center;margin-top:8px}
 .idsenere .check{margin:0}
 .idinn{margin-top:10px;padding-top:10px;border-top:1px dashed var(--line)}
+/* «Flere dyr»: medisinnavnet får hele bredden, mengde og enhet står under på smal skjerm (rettet 15.12) */
+.fdmed{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px}
+.fdmed .fdnavn{flex:1 1 140px;min-width:0;overflow-wrap:anywhere}
+.fdmed .fdfelt{display:flex;align-items:center;gap:8px;flex:0 1 auto;margin-left:auto}
+.fdmed .fdfelt input{width:84px}
+.fdmed .fdfelt select{max-width:150px}
 .dyrknapper{display:flex;gap:8px;margin-top:14px;align-items:stretch}
 @media (max-width:379px){.btn.malknapp svg{display:none}}
 .dyrknapper .dyrferdig{flex:1 1 auto;margin-top:0;width:auto;white-space:nowrap;padding-left:10px;padding-right:10px}
@@ -734,6 +740,7 @@ body.middels .wrap{max-width:960px}
 /* ---- Overganger: korte, og bare når telefonen ikke er satt til redusert bevegelse ---- */
 @media (prefers-reduced-motion:no-preference){
   .inn-fram{animation:innFram .18s ease-out}
+  html,body{overflow-x:clip}  /* hindrer kort sidelengs rulling mens oppdraget glir inn */
   .inn-bak{animation:innBak .18s ease-out}
   .inn-fade{animation:innFade .14s ease-out}
   @keyframes innFram{from{opacity:.25;transform:translateX(18px)}to{opacity:1;transform:none}}
@@ -2449,6 +2456,26 @@ function medPrisFerdig(i,j){
     <div class="row wrapf" style="justify-content:flex-end;gap:8px;margin-top:14px"><button class="btn" onclick="closeModal()">Bare dette oppdraget</button><button class="btn primary" onclick="oppdaterMedisinliste(${js(m.navn)},${js(m.enhet||'')},${+m.pris})">Oppdater medisinlisten også</button></div>`);
 }
 // Endrer prisen for enheten i medisinlisten, gir en medisin uten enhet enheten, eller legger til en ny enhet
+// Legger en enhet med pris inn i medisinlisten (eller oppdaterer prisen). Gir true når enheten er ny, null når det ikke gikk.
+function medlisteEnhet(navn, enhet, pris){
+  const med=medFraNavn(navn); if(!med) return null;
+  pris=Math.round((+pris||0)*100)/100; enhet=String(enhet||'');
+  const l=medEnheter(med).map(u=>({enhet:u.enhet||'', pris:+u.pris||0})), e=enhet.toLowerCase();
+  let k=l.findIndex(u=>u.enhet.toLowerCase()===e), ny=false;
+  if(k<0 && l.length===1 && !l[0].enhet){ k=0; l[0].enhet=enhet; }
+  if(k<0 && !enhet && l.length===1) k=0;
+  if(k>=0) l[k].pris=pris; else { if(DB.enheter===false) return null; l.push({enhet,pris}); ny=true; }
+  med.pris=l[0].pris; med.enhet=l[0].enhet;
+  if(l.length>1) med.enheter=l; else if(Array.isArray(med.enheter)) med.enheter=[];
+  med.endret=nowTs(); return ny;
+}
+// Enhet og pris når en medisin legges inn fra en mal: enheten i malen brukes også om den ikke står i medisinlisten
+function malMedEnhet(med, enh){
+  const l=medEnheter(med), u=enh && listeEnhet(med, enh); if(u) return {enhet:u.enhet, pris:+u.pris};
+  if(enh && l.length===1 && !l[0].enhet) return {enhet:enh, pris:+l[0].pris};
+  if(enh) return {enhet:enh, pris:0};
+  const f=forvalgtEnhet(med); return {enhet:f.enhet, pris:+f.pris};
+}
 function oppdaterMedisinliste(navn, enhet, pris){
   const med=medFraNavn(navn); if(!med) return closeModal();
   pris=Math.round((+pris||0)*100)/100; enhet=String(enhet||'');
@@ -2461,8 +2488,34 @@ function oppdaterMedisinliste(navn, enhet, pris){
   if(l.length>1) med.enheter=l; else if(Array.isArray(med.enheter)) med.enheter=[];
   UI.prisApen=null; save(); closeModal(); render(); toast(ny ? `${enhet} er lagt til for ${navn} i medisinlisten` : 'Medisinlisten er oppdatert');
 }
-function fdEnhet(j,enh){ const x=UI.fd.meds[j], med=medFraNavn(x.navn), u=med && medEnheter(med).find(e=>e.enhet===enh); if(u){ x.enhet=u.enhet; x.pris=u.pris; } visFlereDyr(); }
-const enhetVelger = (navn, valgt, onchange) => { const med=medFraNavn(navn), l=med?medEnheter(med):[]; return l.length>1 ? `<select class="sel-liten" onchange="${onchange}" aria-label="Enhet for ${esc(navn)}">${l.map(u=>`<option ${u.enhet===valgt?'selected':''}>${esc(u.enhet)}</option>`).join('')}</select>` : ''; };
+function fdEnhet(j,enh){
+  const x=UI.fd.meds[j]; if(!x) return; const med=medFraNavn(x.navn), l=med?medEnheter(med):[];
+  if(enh==='__annen'){ fdEnhetDialog(j,''); return; }
+  const u=med && listeEnhet(med,enh);
+  if(u){ x.enhet=u.enhet; x.pris=+u.pris; visFlereDyr(); return; }
+  if(med && l.length===1 && !l[0].enhet){ x.enhet=enh; x.pris=+l[0].pris; if(kanSkrive()) medlisteEnhet(x.navn, enh, l[0].pris); save(); visFlereDyr(); return; }
+  fdEnhetDialog(j, enh);
+}
+// Ny enhet for medisinen i «Flere dyr»: skriv enheten (ved «Annen enhet») og prisen. Kan lagres i medisinlisten.
+function fdEnhetDialog(j, enh){
+  const x=UI.fd.meds[j];
+  modal(`<h2>${esc(x.navn)}</h2>${enh?`<p class="small">Enhet: <strong>${esc(enh)}</strong></p><input type="hidden" id="fe-e" value="${esc(enh)}">`:`<label class="f" for="fe-e" style="margin-top:0">Enhet</label><input type="text" id="fe-e" maxlength="20" placeholder="for eksempel boks eller pose">`}
+    <label class="f" for="fe-p">Pris per ${enh?esc(enh):'enhet'} uten mva</label><input type="number" id="fe-p" inputmode="decimal" min="0" step="any">
+    <label class="check" style="margin-top:10px"><input type="checkbox" id="fe-l" checked> Legg til i medisinlisten</label>
+    <div class="row" style="justify-content:flex-end;gap:8px;margin-top:14px"><button class="btn" onclick="visFlereDyr()">Avbryt</button><button class="btn primary" onclick="fdEnhetLagre(${j})">Bruk</button></div>`);
+  setTimeout(()=>document.getElementById(enh?'fe-p':'fe-e')?.focus(),40);
+}
+function fdEnhetLagre(j){
+  const x=UI.fd.meds[j], e=(document.getElementById('fe-e')?.value||'').trim(), pr=tallFra(document.getElementById('fe-p')?.value);
+  if(!e){ toast('Skriv inn enheten'); return; }
+  x.enhet=e; x.pris=pr>0?Math.round(pr*100)/100:0;
+  if(document.getElementById('fe-l')?.checked && kanSkrive() && pr>0) medlisteEnhet(x.navn, e, x.pris);
+  save(); visFlereDyr();
+}
+// Enhetsvalg i «Flere dyr» og i Journalmaler: enhetene i medisinlisten først, så vanlige enheter og «Annen enhet …» (rettet 15.12)
+const enhetVelger = (navn, valgt, onchange) => { const med=medFraNavn(navn); if(!med) return valgt?`<span class="enhettekst">${esc(valgt)}</span>`:'';
+  const l=[...new Set([...medEnheter(med).map(u=>u.enhet).filter(Boolean), ...enhetsliste(), ...(valgt?[valgt]:[])])];
+  return `<select class="sel-liten" onchange="${onchange}" aria-label="Enhet for ${esc(navn)}">${valgt?'':'<option value="" selected>Velg enhet</option>'}${l.map(e=>`<option value="${esc(e)}" ${e===valgt?'selected':''}>${esc(e)}</option>`).join('')}<option value="__annen">Annen enhet …</option></select>`; };
 
 function dyrHistorikk(ind){
   lagreNa();
@@ -2734,7 +2787,7 @@ function visFlereDyr(){
     <div class="diaglbl"><label class="f" for="fd-dia">Diagnose</label>${diagKodeBrikke(f.diagKode,'fd',f.diagnose)}</div><div class="picker"><input type="text" id="fd-dia" value="${esc(f.diagnose)}" oninput="UI.fd.diagnose=this.value;if(!this.value.trim())delete UI.fd.diagKode;diagPick('fd',this.value)" onblur="diagBlur(event,'fd')" autocomplete="off" placeholder="Søk eller skriv"><div id="pick-diag-fd"></div></div>
     <label class="f" for="fd-beh">Behandling</label><textarea id="fd-beh" oninput="UI.fd.behandling=this.value" style="min-height:64px">${esc(f.behandling)}</textarea>
     <label class="f">${f.modus==='id'?'Medisin, mengde per dyr':'Medisin, mengde totalt for gruppen'}</label>
-    ${f.meds.map((x,j)=>`<div class="medrad row between" style="gap:8px"><strong class="small grow">${esc(x.navn)}</strong>${enhetVelger(x.navn, x.enhet, `fdEnhet(${j},this.value)`)}<input type="number" min="0" step="any" inputmode="decimal" value="${x.antall}" oninput="UI.fd.meds[${j}].antall=+String(this.value).replace(',','.')||0" style="width:90px" aria-label="Mengde ${esc(x.navn)}"><button class="x" onclick="UI.fd.meds.splice(${j},1);visFlereDyr()" aria-label="Fjern ${esc(x.navn)}">×</button></div>`).join('')}
+    ${f.meds.map((x,j)=>`<div class="medrad fdmed"><strong class="small fdnavn">${esc(x.navn)}</strong><span class="fdfelt"><input type="number" min="0" step="any" inputmode="decimal" value="${x.antall}" oninput="UI.fd.meds[${j}].antall=+String(this.value).replace(',','.')||0" aria-label="Mengde ${esc(x.navn)}">${enhetVelger(x.navn, x.enhet, `fdEnhet(${j},this.value)`)}<button class="x" onclick="UI.fd.meds.splice(${j},1);visFlereDyr()" aria-label="Fjern ${esc(x.navn)}">×</button></span></div>`).join('')}
     <div class="picker"><input type="search" placeholder="+ Legg til medisin (søk)" oninput="medPick(this.value,'fd')" autocomplete="off" aria-label="Legg til medisin"><div id="pick-med-fd"></div></div>
     ${f.modus==='id'?`<label class="f" for="fd-ider">Øremerker, ett per linje</label>
       <div class="row" style="gap:8px;align-items:center"><input type="text" value="${esc(f.prefiks)}" oninput="UI.fd.prefiks=this.value;fdOppdater()" placeholder="NO 12345" style="max-width:150px" aria-label="Felles start på øremerkene" autocapitalize="characters" spellcheck="false"><span class="ts">+ de siste sifrene på hver linje</span></div>
@@ -2747,7 +2800,7 @@ function visFlereDyr(){
 }
 function fdMal(id){
   const f=UI.fd, m=malById(id); f.malId=id;
-  if(m){ f.diagnose=m.diagnose||''; f.behandling=m.behandling||''; f.meds=(m.medisiner||[]).map(x=>{ const med=S.medisiner.find(y=>y.navn===x.navn && y.aktiv!==false); if(!med) return null; const u=(x.enhet && medEnheter(med).find(e=>e.enhet===x.enhet)) || forvalgtEnhet(med); return {navn:med.navn, antall:x.antall||1, pris:u.pris, enhet:u.enhet}; }).filter(Boolean); }
+  if(m){ f.diagnose=m.diagnose||''; f.behandling=m.behandling||''; f.meds=(m.medisiner||[]).map(x=>{ const med=S.medisiner.find(y=>y.navn===x.navn && y.aktiv!==false); if(!med) return null; const u=malMedEnhet(med, x.enhet); return {navn:med.navn, antall:x.antall||1, pris:u.pris, enhet:u.enhet}; }).filter(Boolean); }
   visFlereDyr();
 }
 function fdSteg(d){ const f=UI.fd; f.antall=String(Math.max(0,(+f.antall||0)+d)); const el=document.getElementById('fd-antall'); if(el) el.value=f.antall; fdOppdater(); }
@@ -2812,7 +2865,7 @@ function brukMal(i,id){
   d.behandling = join(d.behandling, m.behandling); d.notat = join(d.notat, m.notat);
   d.medisiner=d.medisiner||[]; let n=0;
   (m.medisiner||[]).forEach(x=>{ const med=S.medisiner.find(y=>y.navn===x.navn && y.aktiv!==false); if(!med) return;
-    if(!d.medisiner.find(y=>y.navn===x.navn)){ const u=(x.enhet && medEnheter(med).find(e=>e.enhet===x.enhet)) || forvalgtEnhet(med); d.medisiner.push({id:uid(),navn:med.navn,antall:x.antall||1,pris:u.pris,enhet:u.enhet,tid:nowTs()}); n++; } });
+    if(!d.medisiner.find(y=>y.navn===x.navn)){ const u=malMedEnhet(med, x.enhet); d.medisiner.push({id:uid(),navn:med.navn,antall:x.antall||1,pris:u.pris,enhet:u.enhet,tid:nowTs()}); n++; } });
   // Husk malen på dyret: gir resultatknapper og riktig antall av tjenester som «første 5 stk» + «stk»
   const gml=d.mal; d.mal=m.id; if(!malResultat(m)) d.resultat=null;
   if(gml && gml!==m.id){ const gm=malById(gml); if(gm) oppdaterStykkTjenester(o,gm); }
@@ -2887,10 +2940,15 @@ VIEWS.mal = () => {
     <div class="chips">${m.tjenester.map(nr=>{const v=vare(nr);return `<span class="chip x">${esc(v?v.navn:nr)} <button class="x" style="font-size:15px;padding:0 0 0 4px" onclick="malFjernTj(${nr})">×</button></span>`}).join('')||'<span class="small muted">Ingen tjenester koblet til.</span>'}</div>
     <div class="picker"><input type="search" placeholder="+ Legg til tjeneste (søk)" oninput="malPick(this.value,'tj')" autocomplete="off"><div id="mpick-tj"></div></div></div>
   <h3>Standard medisiner</h3><p class="ts" style="margin:-6px 2px 8px">Legges på dyret med mengde og enhet når malen brukes.</p><div class="card">
-    ${m.medisiner.length?`<table class="lines"><tr><th>Medisin</th><th class="right">Antall</th><th></th></tr>${m.medisiner.map((x,i)=>`<tr><td>${esc(x.navn)}${(()=>{ const v=enhetVelger(x.navn, x.enhet||'', `curMal().medisiner[${i}].enhet=this.value;save()`); return v?' '+v:''; })()}</td><td class="right"><input type="number" min="0" step="any" value="${x.antall}" onchange="curMal().medisiner[${i}].antall=+this.value||1;save()"></td><td><button class="x" onclick="curMal().medisiner.splice(${i},1);save();render()">×</button></td></tr>`).join('')}</table>`:'<div class="small muted">Ingen foreslåtte medisiner.</div>'}
+    ${m.medisiner.length?`<table class="lines"><tr><th>Medisin</th><th class="right">Antall</th><th></th></tr>${m.medisiner.map((x,i)=>`<tr><td>${esc(x.navn)}${(()=>{ const v=enhetVelger(x.navn, x.enhet||'', `malEnhet(${i},this.value)`); return v?' '+v:''; })()}</td><td class="right"><input type="number" min="0" step="any" value="${x.antall}" onchange="curMal().medisiner[${i}].antall=+this.value||1;save()"></td><td><button class="x" onclick="curMal().medisiner.splice(${i},1);save();render()">×</button></td></tr>`).join('')}</table>`:'<div class="small muted">Ingen foreslåtte medisiner.</div>'}
     <div class="picker" style="margin-top:10px"><input type="search" placeholder="+ Legg til medisin (søk)" oninput="malPick(this.value,'med')" autocomplete="off"><div id="mpick-med"></div></div></div>
   <div class="row between" style="margin-top:14px"><button class="btn warn" onclick="slettMal()">Slett mal</button><button class="btn primary" onclick="go('maler');toast('Malen er lagret')">Ferdig</button></div>`;
 };
+function malEnhet(i,v){ const m=curMal(); if(!m||!m.medisiner[i]) return;
+  if(v==='__annen'){ modal(`<h2>Annen enhet</h2><label class="f" for="me-e">Enhet for ${esc(m.medisiner[i].navn)}</label><input type="text" id="me-e" maxlength="20" placeholder="for eksempel boks eller pose">
+    <div class="row" style="justify-content:flex-end;gap:8px;margin-top:14px"><button class="btn" onclick="closeModal();render()">Avbryt</button><button class="btn primary" onclick="const e=document.getElementById('me-e').value.trim(); if(!e){toast('Skriv inn enheten');return;} curMal().medisiner[${i}].enhet=e; save(); closeModal(); render()">Bruk</button></div>`);
+    setTimeout(()=>document.getElementById('me-e')?.focus(),40); return; }
+  m.medisiner[i].enhet=v; save(); render(); }
 function malPick(q,type){
   q=q.trim().toLowerCase(); const el=document.getElementById('mpick-'+type); if(!q){el.innerHTML='';return;}
   const src = type==='tj' ? aktiveVarer() : aktiveMedisiner();
@@ -3303,7 +3361,7 @@ const MI = {
 };
 ICON.dhp = ICON.dhp || MI.dhp;
 
-const APP_VERSJON = '15.12.2026 11.55';
+const APP_VERSJON = '15.12.2026 12.30';
 // Supportadressen står ikke i koden, som er offentlig på GitHub. Den hentes fra avtalen (Del 1, punkt 7),
 // som bare innloggede brukere kan lese. Endres adressen i en ny avtaleversjon, følger appen med.
 function supportEpost(){
@@ -3329,6 +3387,7 @@ function hjelpSkjul(id){ UI.hjelpApen[id]=false; const l=skjulteHjelp(); if(!l.i
   ['ht-','hk-'].forEach(p=>{ const el=document.getElementById(p+id); if(el) el.remove(); }); toast('Skjult. Du kan vise den igjen under Innstillinger.'); }
 function hjelpVisAlle(){ try{ localStorage.removeItem(HJELP_NOKKEL); }catch(e){} render(); toast('Hjelpetekstene vises igjen'); }
 const HVA_NYTT = [
+  ['15.12.2026', 'Rettet: i «Flere dyr» og i Journalmaler kan enheten velges for alle medisiner, også de som bare har én eller ingen enhet i medisinlisten, med «Annen enhet …» for nye enheter.'],
   ['15.12.2026', '«Lagre som mal»: søk etter tjenester fra varelisten med «+ Legg til tjeneste», også de som ikke ligger på oppdraget.'],
   ['15.12.2026', '«Lagre som mal» kan også ta med tjenester fra oppdraget. De legges klar under Fullfør når malen brukes. I Journalmaler heter feltene nå «Standard tjenester» og «Standard medisiner».'],
   ['15.12.2026', '«Tidligere besøk og dyr i oppdraget» under Innstillinger → Funksjoner er nå ett valg for alt som viser tidligere behandlede dyr i et oppdrag: «Tidligere på gården», «Behandlet her før» og historikken for dyret.'],
