@@ -1458,8 +1458,9 @@ const innP = (k, std) => (INN.p[k]===undefined ? std : INN.p[k]);
 // Funksjoner praksisen kan slå av (Innstillinger → Funksjoner). Står de ikke, er de på, som for nye kunder av appen.
 const dvpPa = () => innP('dvp', true)!==false;
 const kundeforslagPa = () => innP('kundeforslag', true)!==false;
-const dyrforslagPa = () => innP('dyrforslag', true)!==false;
+// Ett valg for alt som viser tidligere besøk og dyr i et oppdrag (ønske 15.12): «Tidligere på gården», «Behandlet her før» og historikk-lenkene på dyrene
 const tidligerePa = () => innP('tidligere', true)!==false;
+const dyrforslagPa = () => tidligerePa();
 function settSats(obj, felt, v){ const n=tallFra(v); settPraksis(p=>{ const o=Object.assign({}, p[obj]||{}); if(n==null) delete o[felt]; else o[felt]=Math.max(0,n); p[obj]=o; }); toast('Lagret for hele praksisen'); }
 function settPraksisVerdi(k, v){ settPraksis(p=>{ p[k]=v; }); render(); toast('Lagret for hele praksisen'); }
 // Skjermen holdes på under besøk: valget gjelder denne enheten
@@ -2238,7 +2239,7 @@ function dyrKort(o,d,i){
 }
 function dyrVis(d,o,i){
   const tittel = d.gruppe ? `${esc(d.art)} · ${d.antall?d.antall+' dyr':'antall ikke oppgitt'} (gruppe)` : `${esc(d.art)}${d.individ?' '+merke(d.individ):''}`;
-  return `<div class="dyr"><div class="row between"><span class="dyrtittel">${artIkon(d.art)}<strong>${tittel}</strong></span>${!d.gruppe&&!erTomId(d.individ)?`<button class="linkbtn" onclick="dyrHistorikk(${js(d.individ)})">Historikk</button>`:''}</div>
+  return `<div class="dyr"><div class="row between"><span class="dyrtittel">${artIkon(d.art)}<strong>${tittel}</strong></span>${!d.gruppe&&!erTomId(d.individ)&&tidligerePa()?`<button class="linkbtn" onclick="dyrHistorikk(${js(d.individ)})">Historikk</button>`:''}</div>
     <div class="kv" style="margin-top:6px"><div>${diagEkstra(d).length?'Diagnoser':'Diagnose'}</div><div>${diagVis(d)||'–'}</div>${d.resultat?`<div>Resultat</div><div>${esc(d.resultat)}</div>`:''}<div>Behandling</div><div style="white-space:pre-wrap">${esc(d.behandling)||'–'}</div>${d.notat?`<div>Notater</div><div>${esc(d.notat)}</div>`:''}
     <div>Medisiner</div><div>${(d.medisiner||[]).map(m=>`${esc(m.navn)} × ${esc(medMengde(m))}${diagEkstra(d).length?` <span class="ts">mot ${esc(medDiag(d,m).diagnose||'hoveddiagnosen')}</span>`:''} <span class="ts">${fmtTs(m.tid)}</span>`).join('<br>')||'–'}</div>${d.ins?'<div>Inseminasjon</div><div>Ja</div>':''}</div>
     ${o && venterId(d) && kanSkrive() && isMia() ? `<div class="idinn"><label class="f" for="oi-${d.id}">Øremerke kommer senere: legg inn når du får det</label><div class="row" style="gap:8px"><input type="text" id="oi-${d.id}" class="grow" placeholder="NO 12345 0001" autocapitalize="characters" autocomplete="off" spellcheck="false" onkeydown="if(event.key==='Enter') lagreOremerke('${o.id}','${d.id}')"><button class="btn primary" onclick="lagreOremerke('${o.id}','${d.id}')">Lagre</button></div></div>` : ''}</div>`;
@@ -2306,7 +2307,7 @@ function dyrRediger(o,d,i){
       <label class="ts">Gitt<input type="datetime-local" value="${localInput(m.tid||nowTs())}" onchange="medSet(${i},${j},'tid',this.value)"></label>${(d.diagEkstra||[]).length?medDiagValg(d,m,i,j):''}</div>
       ${kanSkrive()&&!med.slice(j+1).some(x=>x.navn===m.navn)?`<button class="linkbtn annenenhet" onclick="leggTilMedEnhet(${i},${j})">+ Også i annen enhet, for eksempel ${esc(nesteMedEnhet(d,m)||'flaske')}</button>`:''}</div>`).join('')}
     <div class="picker" style="margin-top:6px"><input type="search" placeholder="+ Legg til medisin (søk)" oninput="medPick(this.value,${i})" autocomplete="off" aria-label="Legg til medisin"><div id="pick-med-${i}"></div></div>
-    <div class="row between" style="margin-top:10px">${!d.gruppe&&!erTomId(d.individ)?`<button class="linkbtn" onclick="dyrHistorikk(${js(d.individ)})">Historikk for dyret</button>`:'<span></span>'}<button class="btn ghost sm warn" onclick="fjernDyr(${i})">Fjern</button></div>
+    <div class="row between" style="margin-top:10px">${!d.gruppe&&!erTomId(d.individ)&&tidligerePa()?`<button class="linkbtn" onclick="dyrHistorikk(${js(d.individ)})">Historikk for dyret</button>`:'<span></span>'}<button class="btn ghost sm warn" onclick="fjernDyr(${i})">Fjern</button></div>
     <div class="dyrknapper"><button class="btn dyrferdig" onclick="dyrFerdig('${d.id}')">Ferdig med ${d.gruppe?'gruppen':'dyret'}</button>${kanLagreSomMal(d)?`<button class="btn malknapp" onclick="lagreSomMalDialog(${i})">${IK.mal}<span>Lagre som mal</span></button>`:''}</div>
   </div>`;
 }
@@ -3286,7 +3287,7 @@ const MI = {
 };
 ICON.dhp = ICON.dhp || MI.dhp;
 
-const APP_VERSJON = '15.12.2026 11.40';
+const APP_VERSJON = '15.12.2026 11.35';
 // Supportadressen står ikke i koden, som er offentlig på GitHub. Den hentes fra avtalen (Del 1, punkt 7),
 // som bare innloggede brukere kan lese. Endres adressen i en ny avtaleversjon, følger appen med.
 function supportEpost(){
@@ -3312,6 +3313,7 @@ function hjelpSkjul(id){ UI.hjelpApen[id]=false; const l=skjulteHjelp(); if(!l.i
   ['ht-','hk-'].forEach(p=>{ const el=document.getElementById(p+id); if(el) el.remove(); }); toast('Skjult. Du kan vise den igjen under Innstillinger.'); }
 function hjelpVisAlle(){ try{ localStorage.removeItem(HJELP_NOKKEL); }catch(e){} render(); toast('Hjelpetekstene vises igjen'); }
 const HVA_NYTT = [
+  ['15.12.2026', '«Tidligere besøk og dyr i oppdraget» under Innstillinger → Funksjoner er nå ett valg for alt som viser tidligere behandlede dyr i et oppdrag: «Tidligere på gården», «Behandlet her før» og historikken for dyret.'],
   ['15.12.2026', 'Ins.-oppdrag fungerer som vanlige besøk: dyrene fra bestillingen ligger klare under Behandling med «Inseminasjon» valgt, og du kan legge til diagnose og medisiner som vanlig. Bomtur og drektighetskontroll legges til som tjenester under Fullfør.'],
   ['15.12.2026', 'Innstillinger → Funksjoner: «Tidligere besøk på gården» kan slås av og på. Av skjuler listen «Tidligere på gården» under Info i oppdraget.'],
   ['14.12.2026', 'Typen på oppdraget (Besøk, Ins. eller DVP) kan endres fra ⋯-menyen i oppdraget: «Endre type». Det kan fortsatt også gjøres under Info.'],
@@ -3498,8 +3500,7 @@ VIEWS.innstillinger = () => {
   if(vet){
     h+=innGruppe('Funksjoner',
       innRad('inn-kf', 'Forslag til kunder i Ny bestilling', 'Knapper med de siste kundene over søkefeltet. Forslagene mens du skriver, kommer uansett.', bryter('inn-kf', kundeforslagPa(), "settPraksisVerdi('kundeforslag',this.checked)"))
-      + innRad('inn-df', 'Forslag til dyr som er behandlet før', 'Knapper med dyr fra tidligere besøk hos kunden under Behandling.', bryter('inn-df', dyrforslagPa(), "settPraksisVerdi('dyrforslag',this.checked)"))
-      + innRad('inn-tb', 'Tidligere besøk på gården', 'Listen «Tidligere på gården» under Info i oppdraget.', bryter('inn-tb', tidligerePa(), "settPraksisVerdi('tidligere',this.checked)"))
+      + innRad('inn-tb', 'Tidligere besøk og dyr i oppdraget', '«Tidligere på gården» under Info, «Behandlet her før» og historikken for dyret under Behandling.', bryter('inn-tb', tidligerePa(), "settPraksisVerdi('tidligere',this.checked)"))
       + innRad('inn-dvp', 'DVP-besøk', 'Av: DVP skjules i Ny bestilling, på kundene, i Mer og i gjøremålene. Ingenting slettes.', bryter('inn-dvp', dvpPa(), "settPraksisVerdi('dvp',this.checked)")),
       'Gjelder hele praksisen, på alle enheter.');
   }
