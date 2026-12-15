@@ -80,12 +80,14 @@ async def main():
         ny="async()=>{ S.oppdrag.push(("+OPP+")(1)); await sync(); }"
         # 1. Ekte biblioteker lastes fra lib/, ingenting fra andre nettsteder
         for side in ['index.html','admin.html']:
-            c=await b.new_context(); p=await c.new_page(); ute=[]; feil=[]
+            c=await b.new_context(timezone_id='Europe/Oslo'); p=await c.new_page(); ute=[]; feil=[]
             p.on('request',lambda r:ute.append(r.url) if '127.0.0.1' not in r.url and '.supabase.co' not in r.url and not r.url.startswith(('data:','blob:')) else None); p.on('pageerror',lambda e:feil.append(str(e)))
             await c.route('**/*',lambda r: r.continue_() if '127.0.0.1' in r.request.url else r.abort())
             await p.goto('http://127.0.0.1:8123/'+side); await p.wait_for_timeout(800)
             sjekk(side+': starter med egne biblioteker', not feil and not ute and await p.evaluate("typeof window.supabase.createClient==='function' && typeof XLSX.read==='function'"), (feil,ute))
-            if side=='admin.html': sjekk('admin.html: zip virker', await p.evaluate("async()=>{const z=new JSZip();z.file('a.txt','a');return (await z.generateAsync({type:'blob'})).size>0}"))
+            if side=='admin.html':
+                sjekk('admin.html: dato etter midnatt norsk tid', await p.evaluate("fmtD('2026-12-15T23:40:00+00:00')+' '+fmtD('2026-12-15')+' '+fmtD(null)")=='16.12.2026 15.12.2026 ')
+                sjekk('admin.html: zip virker', await p.evaluate("async()=>{const z=new JSZip();z.file('a.txt','a');return (await z.generateAsync({type:'blob'})).size>0}"))
             else: sjekk('Excel-fil kan lages og leses', await p.evaluate("()=>{const w=XLSX.utils.book_new();XLSX.utils.book_append_sheet(w,XLSX.utils.aoa_to_sheet([['Kundenr','Navn'],[1,'Ærlig Østgård']]),'A');const d=XLSX.write(w,{bookType:'xlsx',type:'array'});const r=XLSX.read(d);return XLSX.utils.sheet_to_json(r.Sheets.A,{header:1})[1][1]==='Ærlig Østgård'}"))
             await c.close()
         # Miljø: bare den ekte adressen når den ekte databasen
