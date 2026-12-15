@@ -941,7 +941,7 @@ let UI = {role:'mia', view:'idag', listTab:'apne', current:null, kunde:null, mal
   sok:{q:'',fra:'',til:'',individ:'',status:'',vare:'',dhp:false},
   periode:{fra:addDays(-30), til:TODAY}, dhp:{fra:TODAY.slice(0,8)+'01', til:TODAY, vis:false, valg:{}},
   kal:{ym:TODAY.slice(0,7), dag:TODAY}, vq:'', mq:''};
-const save = () => { cacheSave(); scheduleSync(); };
+const save = () => { try{ seminSynk(); }catch(e){} cacheSave(); scheduleSync(); };
 const isMia = () => UI.role==='mia';               // visning
 const kanSkrive = () => ME.medlem && ME.medlem.rolle==='veterinaer'; // reell rolle
 const kunde = nr => S.kunder.find(k=>k.nr===nr) || {nr,navn:'Ukjent kunde'};
@@ -1014,6 +1014,13 @@ const dhpPill = o => (isMia() && !apen(o) && harMed(o)) ? (dhpGjenstar(o) ? `<sp
 // Semin for Geno faktureres ikke kunden. Et seminoppdrag uten tjenester og medisiner går derfor ikke til fakturering.
 const SEMIN_FELT = [['ins','Inseminasjoner'],['bom','Bomturer'],['dk','Drektighets\u00ADkontroller'],['km','Kjøring, km']];
 const seminAntall = o => o && o.semin ? (+o.semin.ins||0)+(+o.semin.bom||0)+(+o.semin.dk||0) : 0;
+// Ins. som vanlig besøk (ønske 15.12): inseminasjon velges per dyr (d.ins). o.semin.dyr=true betyr at antallet regnes fra dyrene,
+// og o.semin.ins holdes oppdatert ved lagring, så fakturering og lønn kan bruke tallet uten journalen.
+// Bomtur og drektighetskontroll legges til som tjenester under Fullfør og telles derfra i anslaget for Geno.
+const seminDyr = o => !!(o && o.semin && o.semin.dyr);
+const seminInsDyr = o => (o.dyr||[]).filter(d=>!d.gruppe && d.ins).length;
+const seminLinjer = (o, re) => (o.linjer||[]).filter(l=>re.test(l.navn||'')).reduce((t,l)=>t+(+l.antall||0),0);
+const seminSynk = () => S.oppdrag.forEach(o=>{ if(seminDyr(o) && (o.dyr||[]).length){ const n=seminInsDyr(o); if(+o.semin.ins!==n) o.semin.ins=n; } });
 const kunGeno = o => !!o.semin && !(o.linjer||[]).length && !(medSum(o)>0);
 const fakturerbar = o => !o.fakturert && !kunGeno(o) && (o.status==='fullfort' || (o.status==='avlyst' && o.fakturer));
 const apen = o => o.status==='bestilt' || o.status==='utsatt' || o.status==='flyttet';
@@ -1704,12 +1711,13 @@ function sjekk(o){
   const ut=[], dyr=o.dyr||[], fl=n=>n===1?'registrering':'registreringer';
   const utenId=dyr.filter(d=>manglerId(d) && !venterId(d)).length; if(utenId) ut.push({t:`${utenId} dyr mangler øremerke`, fane:'behandling'});
   // Ins.: når inseminasjon er registrert, trengs ingen diagnose på dyrene (ønske 09.12)
-  const utenDiag=(o.semin && seminAntall(o)>0) ? 0 : dyr.filter(d=>!(d.diagnose||'').trim()).length; if(utenDiag) ut.push({t:`${utenDiag} ${fl(utenDiag)} mangler diagnose`, fane:'behandling'});
+  const utenDiag=(o.semin && !seminDyr(o) && seminAntall(o)>0) ? 0 : dyr.filter(d=>!(d.diagnose||'').trim() && !(seminDyr(o) && d.ins)).length; if(utenDiag) ut.push({t:`${utenDiag} ${fl(utenDiag)} mangler diagnose`, fane:'behandling'});
   const grUten=dyr.filter(d=>d.gruppe && !(+d.antall>0)).length; if(grUten) ut.push({t:`${grUten===1?'En gruppe':grUten+' grupper'} mangler antall dyr`, fane:'behandling'});
   const tomme=dyr.filter(d=>/__/.test((d.diagnose||'')+(d.behandling||''))).length; if(tomme) ut.push({t:`Tomme felt (__) fra malen i ${tomme} ${fl(tomme)}`, fane:'behandling'});
   const linjer=o.linjer||[];
   if(o.dvp){ const uf=(o.dvp.avvik||[]).filter(a=>!a.lukketTs && (!(a.hva||'').trim() || !a.frist)).length; if(uf) ut.push({t:`${uf===1?'Et avvik':uf+' avvik'} mangler beskrivelse eller frist`, fane:'behandling'}); }
-  if(o.semin){ if(!seminAntall(o)) ut.push({t:'Ingen inseminasjoner, bomturer eller drektighetskontroller er registrert', fane:'behandling'}); }
+  if(o.semin && seminDyr(o)){ if(!seminInsDyr(o) && !seminBom(o) && !seminDk(o)) ut.push({t:'Ingen dyr er merket med inseminasjon', fane:'behandling'}); }
+  else if(o.semin){ if(!seminAntall(o)) ut.push({t:'Ingen inseminasjoner, bomturer eller drektighetskontroller er registrert', fane:'behandling'}); }
   else if(!linjer.length) ut.push({t:'Ingen tjenester eller varer er lagt inn', fane:'avslutt'});
   linjer.filter(l=>!(+l.antall>0)).forEach(l=>ut.push({t:`${l.navn}: antall mangler`, fane:'avslutt'}));
   linjer.filter(l=>+l.antall>0 && !(+l.pris>0)).forEach(l=>ut.push({t:`${l.navn} har ingen pris`, fane:'avslutt'}));
@@ -1916,7 +1924,7 @@ function typeDialog(){
 }
 function visTypeDialog(){
   const o=cur(), v=UI._type, tap=[];
-  if(o.semin && v.t!=='semin' && (seminAntall(o)>0 || +o.semin.km)) tap.push('tallene for inseminasjon (inseminasjoner, bomturer, drektighetskontroller og km)');
+  if(o.semin && v.t!=='semin' && (seminAntall(o)>0 || +o.semin.km)) tap.push(seminDyr(o) ? 'merkingen av inseminasjon på dyrene og km for Geno' : 'tallene for inseminasjon (inseminasjoner, bomturer, drektighetskontroller og km)');
   if(o.dvp && v.t!=='dvp' && dvpInnhold(o)) tap.push('DVP-forberedelsen, notatene og avvikene');
   modal(`<h2>Type oppdrag</h2>
     <div class="seg typeseg" role="radiogroup" aria-label="Type oppdrag">${typerFor(typeAv(o)).map(([k,t,l])=>`<button type="button" role="radio" aria-checked="${v.t===k}" aria-label="${l}" class="${v.t===k?'on':''} t-${k}" onclick="UI._type.t='${k}';visTypeDialog()">${t}</button>`).join('')}</div>
@@ -1928,9 +1936,10 @@ function visTypeDialog(){
 function lagreType(){
   const o=cur(), v=UI._type; if(!o||!v) return;
   if(o.fakturert){ toast('Oppdraget er fakturert og kan ikke endres'); return; }
-  if(v.t==='semin'){ if(!o.semin) o.semin={ins:0, bom:0, dk:0, km:0}; delete o.dvp; }
+  if(v.t==='semin'){ if(!o.semin){ o.semin={ins:0, bom:0, dk:0, km:0, dyr:true}; (o.dyr||[]).forEach(d=>{ if(!d.gruppe) d.ins=true; }); touchJournal(); } delete o.dvp; }
   else if(v.t==='dvp'){ delete o.semin; if(!o.dvp) o.dvp=nyDvp(v.art); else o.dvp.art=DVP_ART[v.art]?v.art:o.dvp.art; }
   else { delete o.semin; delete o.dvp; }
+  if(v.t!=='semin' && (o.dyr||[]).some(d=>d.ins)){ (o.dyr||[]).forEach(d=>{ delete d.ins; }); touchJournal(); }
   UI._type=null; save(); closeModal(); render(); toast('Typen er endret til '+typeTekst(o).replace(/ \(.*\)/,''));
 }
 function nbType(t){ UI.nb.semin=t==='semin'; UI.nb.dvp=t==='dvp'; visNyBestilling(); }
@@ -2085,11 +2094,11 @@ function lagreBestilling(){
   const tekst=(s.tekst||'').trim()||(s.dvp?'DVP-besøk':'(ingen beskrivelse)'), o=nyttOppdrag(s.kundenr, s.dato||TODAY, tid, tekst), ider=s.dyr||[];
   if(s.naar==='tidlig' || s.naar==='sent') o.naar=s.naar;
   if(s.haster) o.haster=true; if(s.ringFor) o.ringFor=s.ringFor;
-  if(s.semin) o.semin={ins:0, bom:0, dk:0, km:0};
+  if(s.semin) o.semin={ins:0, bom:0, dk:0, km:0, dyr:true};
   if(s.dvp){ o.dvp=nyDvp(s.dvpArt||dvpArtFor(s.kundenr)); o.journalTs=nowTs(); }
   if(ider.length && s.semin){
     const art='Storfe';
-    o.dyr=ider.map(id=>({id:uid(), art, individ:id, diagnose:'', behandling:'', notat:'', medisiner:[], fraBestilling:true}));
+    o.dyr=ider.map(id=>({id:uid(), art, individ:id, diagnose:'', behandling:'', notat:'', medisiner:[], fraBestilling:true, ins:true}));
     o.journalTs=nowTs();
   }
   UI.nb=null; save(); closeModal(); UI.listTab='apne';
@@ -2141,6 +2150,13 @@ function faneInfo(o,k,ed){
 }
 function seminKort(o, ed){
   const s=o.semin, g=genoSatser(), est=genoKr([o]);
+  if(seminDyr(o)){ const n=seminInsDyr(o), b=seminBom(o), dk=seminDk(o);
+    const tekst=[`${n} ${n===1?'inseminasjon':'inseminasjoner'}`, b&&`${b} ${b===1?'bomtur':'bomturer'}`, dk&&`${dk} ${dk===1?'drektighetskontroll':'drektighetskontroller'}`].filter(Boolean).join(' · ');
+    return `<section class="card seminkort"><div class="row between" style="gap:8px"><h2 style="margin:0;font-size:18px">Inseminasjon for Geno</h2>${g.ins?`<span class="small muted" id="sm-anslag">Anslag ${krHel(est)} kr</span>`:''}</div>
+      <p style="margin:4px 0 8px"><strong>${esc(tekst)}</strong></p>
+      <div class="seminrad"><label class="grow" for="sm-km">Kjøring, km</label>${ed?`<button class="btn ikon" id="sm-km-minus" onclick="seminSteg('km',-1)" aria-label="Færre km" ${(+s.km||0)>0?'':'disabled'}>−</button>`:''}
+        <input type="number" id="sm-km" inputmode="decimal" min="0" step="any" value="${+s.km||0}" ${ed?`oninput="seminSett('km',this.value)"`:'disabled'} aria-label="Kjøring, km">
+        ${ed?`<button class="btn ikon" onclick="seminSteg('km',1)" aria-label="Flere km">+</button>`:''}</div></section>`; }
   return `<section class="card seminkort"><div class="row between" style="gap:8px"><h2 style="margin:0;font-size:18px">Inseminasjon for Geno</h2>${g.ins?`<span class="small muted" id="sm-anslag">Anslag ${krHel(est)} kr</span>`:''}</div>
     <p class="ts" style="margin:2px 0 8px">Betales av Geno og faktureres ikke kunden. Registrer inseminasjonene i Dyrehelseportalen som før.</p>
     ${SEMIN_FELT.map(([f,t])=>`<div class="seminrad"><label class="grow" for="sm-${f}">${t}</label>${ed?`<button class="btn ikon" id="sm-${f}-minus" onclick="seminSteg('${f}',-1)" aria-label="Færre: ${t}" ${(+s[f]||0)>0?'':'disabled'}>−</button>`:''}
@@ -2215,7 +2231,7 @@ function dyrKort(o,d,i){
   const tidl = (!d.gruppe && !erTomId(d.individ)) ? tidligereFor(o, d.individ) : '';
   return `<button class="card dyrkort" data-dyr="${d.id}" onclick="UI.dyrApen='${d.id}';render()">
     <span class="row between" style="gap:8px"><span class="dyrtittel grow">${artIkon(d.art)}<strong>${tittel}</strong></span>${d.gruppe?'<span class="merke">Gruppe</span>':''}<span class="endre">Endre</span></span>
-    <span class="blk">${diagVis(d)||'<span class="muted">Ingen diagnose ennå</span>'}${d.resultat?` · <strong>${esc(d.resultat)}</strong>`:''}</span>
+    <span class="blk">${d.ins?'<strong>Inseminasjon</strong>'+(diagVis(d)?' · ':''):''}${diagVis(d)||(d.ins?'':'<span class="muted">Ingen diagnose ennå</span>')}${d.resultat?` · <strong>${esc(d.resultat)}</strong>`:''}</span>
     ${meds?`<span class="small muted blk">${meds}</span>`:''}
     ${tidl?`<span class="small tidl blk">${esc(tidl)}</span>`:''}
   </button>`;
@@ -2224,7 +2240,7 @@ function dyrVis(d,o,i){
   const tittel = d.gruppe ? `${esc(d.art)} · ${d.antall?d.antall+' dyr':'antall ikke oppgitt'} (gruppe)` : `${esc(d.art)}${d.individ?' '+merke(d.individ):''}`;
   return `<div class="dyr"><div class="row between"><span class="dyrtittel">${artIkon(d.art)}<strong>${tittel}</strong></span>${!d.gruppe&&!erTomId(d.individ)?`<button class="linkbtn" onclick="dyrHistorikk(${js(d.individ)})">Historikk</button>`:''}</div>
     <div class="kv" style="margin-top:6px"><div>${diagEkstra(d).length?'Diagnoser':'Diagnose'}</div><div>${diagVis(d)||'–'}</div>${d.resultat?`<div>Resultat</div><div>${esc(d.resultat)}</div>`:''}<div>Behandling</div><div style="white-space:pre-wrap">${esc(d.behandling)||'–'}</div>${d.notat?`<div>Notater</div><div>${esc(d.notat)}</div>`:''}
-    <div>Medisiner</div><div>${(d.medisiner||[]).map(m=>`${esc(m.navn)} × ${esc(medMengde(m))}${diagEkstra(d).length?` <span class="ts">mot ${esc(medDiag(d,m).diagnose||'hoveddiagnosen')}</span>`:''} <span class="ts">${fmtTs(m.tid)}</span>`).join('<br>')||'–'}</div></div>
+    <div>Medisiner</div><div>${(d.medisiner||[]).map(m=>`${esc(m.navn)} × ${esc(medMengde(m))}${diagEkstra(d).length?` <span class="ts">mot ${esc(medDiag(d,m).diagnose||'hoveddiagnosen')}</span>`:''} <span class="ts">${fmtTs(m.tid)}</span>`).join('<br>')||'–'}</div>${d.ins?'<div>Inseminasjon</div><div>Ja</div>':''}</div>
     ${o && venterId(d) && kanSkrive() && isMia() ? `<div class="idinn"><label class="f" for="oi-${d.id}">Øremerke kommer senere: legg inn når du får det</label><div class="row" style="gap:8px"><input type="text" id="oi-${d.id}" class="grow" placeholder="NO 12345 0001" autocapitalize="characters" autocomplete="off" spellcheck="false" onkeydown="if(event.key==='Enter') lagreOremerke('${o.id}','${d.id}')"><button class="btn primary" onclick="lagreOremerke('${o.id}','${d.id}')">Lagre</button></div></div>` : ''}</div>`;
 }
 // ---- Øremerke kommer senere (ønske 10.12) ----
@@ -2236,6 +2252,7 @@ function idSenereRad(o,d,i){
   return `<div class="row wrapf idsenere"><label class="check"><input type="checkbox" ${d.idSenere?'checked':''} onchange="idSenereSett(${i},this.checked)"> Øremerke kommer senere</label>
     ${d.idSenere ? (v ? `<span class="ts">Påminnelse ${esc(fmtKort(iso(new Date(v.fra))))}</span>` : `<button class="linkbtn" onclick="nyIdPaminnelse(${i})">+ Påminnelse om 2 uker</button>`) : ''}</div>`;
 }
+function dyrIns(i){ const o=cur(), d=o&&o.dyr[i]; if(!d) return; d.ins=!d.ins; touchJournal(); save(); render(); }
 function idSenereSett(i,pa){ const o=cur(), d=o.dyr[i]; if(!d) return; d.idSenere=!!pa; if(!pa) ryddIdPaminnelse(o, d); touchJournal(); save(); render(); }
 function nyIdPaminnelse(i){
   const o=cur(), d=o.dyr[i]; if(!d) return;
@@ -2275,6 +2292,7 @@ function dyrRediger(o,d,i){
     <div class="grid2"><div><label class="f" for="art-${d.id}">Dyreart</label><select id="art-${d.id}" onchange="dyrSet(${i},'art',this.value);render()">${ARTER.map(a=>`<option ${d.art===a?'selected':''}>${a}</option>`).join('')}</select></div>
     <div>${d.gruppe ? `<label class="f" for="ant-${d.id}">Antall dyr</label><input type="number" id="ant-${d.id}" inputmode="numeric" min="0" value="${d.antall??''}" oninput="dyrAntall(${i},this.value)">`
       : `<label class="f" for="ind-${d.id}">${idArter().includes(d.art)?'Øremerke':'ID (valgfritt)'}</label><input type="text" id="ind-${d.id}" value="${esc(d.individ)}" oninput="dyrSetLive(${i},'individ',this.value,this)" placeholder="${idArter().includes(d.art)?'NO 12345 0001':'Navn eller chipnummer'}" autocapitalize="characters" autocomplete="off" spellcheck="false">`}</div></div>
+    ${seminDyr(o) && !d.gruppe ? `<div class="row wrapf" style="gap:8px;margin-top:10px"><button type="button" class="chip${d.ins?' on':''}" aria-pressed="${!!d.ins}" onclick="dyrIns(${i})">Inseminasjon</button></div>` : ''}
     ${idSenereRad(o,d,i)}
     ${kj.length?`<div class="row wrapf" style="gap:6px;margin-top:8px"><span class="ts" style="width:100%">Behandlet her før:</span>${kj.map(x=>`<button class="chip" style="gap:8px" onclick="velgKjent(${i},${js(x.individ)},${js(x.art)})">${merke(kortId(x.individ))} ${esc(kortTekst(x.diagnose,18).toLowerCase())} ${esc(fmtKort(x.dato))}</button>`).join('')}</div>`:''}
     ${opts?`<label class="f">Resultat</label><div class="sg">${opts.map(v=>`<button class="${d.resultat===v?'on':''}" onclick="settResultat(${i},${js(v)})">${esc(v)}</button>`).join('')}</div>`:''}
@@ -2304,6 +2322,7 @@ function nyttDyr(){
   lagreNa();
   const o=cur(), art=sistArt(o), p=idArter().includes(art)?gardPrefiks(o.kundenr):'';
   const d={id:uid(),art,individ:p?p+' ':'',diagnose:'',behandling:'',notat:'',medisiner:[]};
+  if(seminDyr(o)) d.ins=true;
   o.dyr.push(d); UI.dyrApen=d.id; touchJournal(); save(); render();
   setTimeout(()=>{ const el=document.getElementById('ind-'+d.id); if(el){ el.scrollIntoView({block:'center'}); el.focus(); const L=el.value.length; try{ el.setSelectionRange(L,L); }catch(e){} } },60);
 }
@@ -3267,7 +3286,7 @@ const MI = {
 };
 ICON.dhp = ICON.dhp || MI.dhp;
 
-const APP_VERSJON = '15.12.2026 11.10';
+const APP_VERSJON = '15.12.2026 11.40';
 // Supportadressen står ikke i koden, som er offentlig på GitHub. Den hentes fra avtalen (Del 1, punkt 7),
 // som bare innloggede brukere kan lese. Endres adressen i en ny avtaleversjon, følger appen med.
 function supportEpost(){
@@ -3293,6 +3312,7 @@ function hjelpSkjul(id){ UI.hjelpApen[id]=false; const l=skjulteHjelp(); if(!l.i
   ['ht-','hk-'].forEach(p=>{ const el=document.getElementById(p+id); if(el) el.remove(); }); toast('Skjult. Du kan vise den igjen under Innstillinger.'); }
 function hjelpVisAlle(){ try{ localStorage.removeItem(HJELP_NOKKEL); }catch(e){} render(); toast('Hjelpetekstene vises igjen'); }
 const HVA_NYTT = [
+  ['15.12.2026', 'Ins.-oppdrag fungerer som vanlige besøk: dyrene fra bestillingen ligger klare under Behandling med «Inseminasjon» valgt, og du kan legge til diagnose og medisiner som vanlig. Bomtur og drektighetskontroll legges til som tjenester under Fullfør.'],
   ['15.12.2026', 'Innstillinger → Funksjoner: «Tidligere besøk på gården» kan slås av og på. Av skjuler listen «Tidligere på gården» under Info i oppdraget.'],
   ['14.12.2026', 'Typen på oppdraget (Besøk, Ins. eller DVP) kan endres fra ⋯-menyen i oppdraget: «Endre type». Det kan fortsatt også gjøres under Info.'],
   ['13.12.2026', 'Flere diagnoser på samme dyr: «+ Diagnose» ved diagnosefeltet under Behandling. Har dyret mer enn én diagnose, velger du ved hver medisin hvilken diagnose den er gitt mot (standard er hoveddiagnosen). Rapporten til Dyrehelseportalen bruker diagnosen medisinen er knyttet til.'],
@@ -3759,7 +3779,7 @@ const hjelpSpm = (vet, sp) => `
     ${vet?sp('Hvordan legger jeg opp dagens rute?','Legg inn bestillingene uten klokkeslett når du ikke vet det: la tid stå tom (fleksibelt), eller velg «Tidlig» eller «Sent», og trykk «Haster» for akutte saker. Arbeidsdagen viser haster først, deretter etter tid på dagen. Trykk «Endre rekkefølge» over «Senere i dag» og flytt dem i den rekkefølgen du kjører. Nye som haster, legger seg øverst. «Kjør dagens rute» følger samme rekkefølge.'):''}
     ${vet?sp('Hva gjør «Ring før»?','Velg 15 min, 30 min eller 1 time under «Ring før» i bestillingen når bonden vil ha en telefon før du kommer. Ring-knappen fremheves, og trykker du Naviger før du har ringt, spør appen om du vil ringe først. Neste gang du legger inn en bestilling hos samme kunde, er det samme valgt fra start.'):''}
     ${vet&&dvpPa()?sp('Hvordan legger jeg inn et DVP-besøk?','Velg «DVP-besøk» og dyreslag i Ny bestilling. Under Behandling krysser du av forberedelsen, skriver notater og legger inn avvik med tiltak og frist. Selve rapporten registrerer du i Velferdsportalen som før, og trykker «Merk som registrert» etterpå. Til da står det som gjøremål på Arbeidsdagen. Avvik med frist innen tre dager står også der. Hvilke kunder du har DVP-avtale med, registrerer du på kundesiden, sammen med datoen for forrige besøk hvis det var før appen. Kunder → «DVP-kunder» viser når de skal ha neste besøk, med kortest frist øverst: 16 måneder etter forrige for storfe og 18 for sau.'):''}
-    ${vet?sp('Hvordan legger jeg inn inseminasjon for Geno?','Velg «Ins.» (inseminasjon for Geno) øverst i Ny bestilling. Typen kan endres etterpå under Info i oppdraget. I besøket teller du opp inseminasjoner, bomturer, drektighetskontroller og km under Behandling. Seminoppdrag faktureres ikke kunden, men gir et anslag for lønn fra Geno i lønnsberegningen når satsene er lagt inn under Mer → Satser for lønn. Registrer inseminasjonene i Dyrehelseportalen som før.'):''}
+    ${vet?sp('Hvordan legger jeg inn inseminasjon for Geno?','Velg «Ins.» (inseminasjon for Geno) øverst i Ny bestilling. Typen kan endres etterpå fra ⋯-menyen i oppdraget. Øremerkene du legger inn, ligger klare under Behandling med «Inseminasjon» valgt, og du kan legge til diagnose og medisiner som vanlig. Bomtur og drektighetskontroll legges til som tjenester under Fullfør, og km står på kortet «Inseminasjon for Geno». Inseminasjonen faktureres ikke kunden, men gir et anslag for lønn fra Geno i lønnsberegningen når satsene er lagt inn under Mer → Satser for lønn. Registrer inseminasjonene i Dyrehelseportalen som før.'):''}
     ${vet&&DB.v6!==false?sp('Hvordan legger jeg inn vaktlaget?','Legg inn kollegene under Mer → Vaktlag. I kalenderen trykker du «Legg inn i vaktplanen» og velger hvem, og om det er vakt eller jobb. Velg «Vaktlaget» øverst i kalenderen for å se alle, eller «Meg» for bare dine egne vakter. Bare dine egne vakter gjør at oppdrag merkes «på vakt».'):''}
     ${vet?sp('Hvordan slumrer jeg et gjøremål?','Trykk «I morgen» til høyre for gjøremålet. Det kommer tilbake i morgen, på alle enhetene dine. Under Mer → Innstillinger kan du vise gjøremålene bare noen timer om dagen, eller slå dem av.'):''}
     ${vet?sp('Kan jeg skrive inn øremerkene når bonden ringer?','Ja. I Ny bestilling står gårdsprefikset ferdig. Skriv nummeret på dyret og trykk Enter for neste. Leser du inn tallene med mikrofonen, blir hvert tall ett dyr. I besøket bruker «+ Flere dyr» de samme øremerkene.'):''}
@@ -4092,12 +4112,14 @@ function dagType(t){ const ds=iso(t), h=helligdager(t.getFullYear());
   if(h.dager.has(ds) || (h.aftener.has(ds) && t.getHours()>=12)) return 'helligdag';
   const w=t.getDay(); return (w===0||w===6) ? 'helg' : 'hverdag'; }
 const helgEllerHelligdag = ds => dagType(new Date(ds+'T12:00'))!=='hverdag';
-const genoKr = os => { const g=genoSatser(); return os.reduce((sum,o)=>{ const s=o.semin||{}, ins=+s.ins||0, bom=+s.bom||0;
-  return sum + (ins+bom)*g.ins + (helgEllerHelligdag(o.dato)?ins*g.helg:0) + (+s.dk||0)*g.dk + (+s.km||0)*g.km; }, 0); };
+const seminBom = o => (+(o.semin||{}).bom||0) + (o.semin ? seminLinjer(o, /bomtur/i) : 0);
+const seminDk = o => (+(o.semin||{}).dk||0) + (o.semin ? seminLinjer(o, /drektighet/i) : 0);
+const genoKr = os => { const g=genoSatser(); return os.reduce((sum,o)=>{ const s=o.semin||{}, ins=+s.ins||0, bom=seminBom(o);
+  return sum + (ins+bom)*g.ins + (helgEllerHelligdag(o.dato)?ins*g.helg:0) + seminDk(o)*g.dk + (+s.km||0)*g.km; }, 0); };
 function genoBeregn(fra, til){
   const i = o => o.semin && (!fra||o.dato>=fra) && (!til||o.dato<=til), os=S.oppdrag.filter(o=>i(o) && o.status==='fullfort');
   const sumF = f => os.reduce((a,o)=>a+(+o.semin[f]||0),0);
-  return {os, ins:sumF('ins'), bom:sumF('bom'), dk:sumF('dk'), km:sumF('km'), kr:genoKr(os), apne:S.oppdrag.filter(o=>i(o) && apen(o)).length, satser:genoSatser().ins>0};
+  return {os, ins:sumF('ins'), bom:os.reduce((a,o)=>a+seminBom(o),0), dk:os.reduce((a,o)=>a+seminDk(o),0), km:sumF('km'), kr:genoKr(os), apne:S.oppdrag.filter(o=>i(o) && apen(o)).length, satser:genoSatser().ins>0};
 }
 // Vaktgodtgjørelsen: egne vakter i perioden, timene delt på hverdag, helg og helligdag
 function vaktBeregn(fra, til){
