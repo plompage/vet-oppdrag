@@ -2817,7 +2817,10 @@ function brukMal(i,id){
   const gml=d.mal; d.mal=m.id; if(!malResultat(m)) d.resultat=null;
   if(gml && gml!==m.id){ const gm=malById(gml); if(gm) oppdaterStykkTjenester(o,gm); }
   oppdaterStykkTjenester(o,m);
-  touchJournal(); save(); render(); toast(`Mal «${m.navn}» brukt`+(n?` · ${n} medisin${n>1?'er':''} lagt til`:''));
+  // Standard tjenester fra malen legges klar under Fullfør (ønske 15.12). Tjenester per dyr («første 5 stk» + «stk») styres over.
+  const rg=stykkRegel(m), stykk=rg?[rg.forste.nr, rg.stk.nr]:[]; o.linjer=o.linjer||[]; let nt=0;
+  (m.tjenester||[]).forEach(nr=>{ if(stykk.includes(nr) || o.linjer.some(l=>l.varenr===nr)) return; const v=aktiveVarer().find(x=>x.nr===nr); if(!v) return; o.linjer.push({varenr:v.nr,navn:v.navn,antall:1,pris:v.pris||0}); nt++; });
+  touchJournal(); save(); render(); toast(`Mal «${m.navn}» brukt`+(nt?` · ${nt} tjeneste${nt>1?'r':''} lagt klar under Fullfør`:'')+(n?` · ${n} medisin${n>1?'er':''} lagt til`:''));
 }
 VIEWS.maler = () => `${tilbakeKnapp('meny')}<h1 style="margin-top:2px">Journalmaler</h1>
   <p class="small muted" style="margin-top:-4px">En mal fyller ut diagnose og behandling på et dyr og foreslår medisiner. Koble malen til tjenester, så foreslås den når tjenesten legges på oppdraget.</p>
@@ -2833,21 +2836,26 @@ function lagreSomMalDialog(i){
   modal(`<h2>Lagre som mal</h2>
     <label class="lbl" for="sm-n">Navn på malen</label><input id="sm-n" value="${esc(forslag)}" autocomplete="off" oninput="lagreSomMalSjekk()">
     <p class="small" id="sm-fins" style="margin:6px 0 0"></p>
+    ${(()=>{ const o=cur(), vs=[...new Map((o.linjer||[]).filter(l=>l.varenr && S.varer.some(v=>v.nr===l.varenr)).map(l=>[l.varenr,l])).values()];
+      if(!vs.length) return ''; const fra=malMedNavn(forslag);
+      return `<label class="f">Standard tjenester (legges klar under Fullfør)</label><div class="chips" id="sm-tj">${vs.map(l=>{ const p=fra?(fra.tjenester||[]).includes(l.varenr):false; return `<button type="button" class="chip${p?' on':''}" aria-pressed="${p}" data-nr="${l.varenr}" onclick="this.classList.toggle('on');this.setAttribute('aria-pressed',this.classList.contains('on'))">${esc(l.navn)}</button>`; }).join('')}</div>`; })()}
     <div class="small muted" style="margin-top:10px">${(d.diagnose||'').trim()?`<div><strong>Diagnose:</strong> ${esc(d.diagnose)}${d.diagKode?' (DHP '+esc(d.diagKode)+')':''}</div>`:''}${(d.behandling||'').trim()?`<div><strong>Behandling:</strong> ${esc(d.behandling)}</div>`:''}${med.length?`<div><strong>Medisiner:</strong> ${esc(med.join(', '))}</div>`:''}</div>
     <div class="row" style="justify-content:flex-end;gap:8px;margin-top:14px"><button class="btn" onclick="closeModal()">Avbryt</button><button class="btn primary" id="sm-ok" onclick="lagreSomMal(${i})">Lagre mal</button></div>`);
   lagreSomMalSjekk(); const el=document.getElementById('sm-n'); if(el){ el.focus(); el.select(); }
 }
 const malMedNavn = n => aktiveMaler().find(m=>m.navn.trim().toLowerCase()===String(n||'').trim().toLowerCase());
 function lagreSomMalSjekk(){ const n=document.getElementById('sm-n')?.value, f=malMedNavn(n), el=document.getElementById('sm-fins'), b=document.getElementById('sm-ok');
-  if(el) el.textContent = f ? `Malen «${f.navn}» finnes. Den oppdateres med dette dyret, og koblingen til tjenester beholdes.` : '';
+  if(el) el.textContent = f ? `Malen «${f.navn}» finnes og oppdateres med dette dyret.` : '';
   if(b) b.textContent = f ? 'Oppdater malen' : 'Lagre mal'; }
 function lagreSomMal(i){
   const d=cur().dyr[i], n=(document.getElementById('sm-n')?.value||'').trim();
   if(!n){ toast('Skriv et navn på malen'); document.getElementById('sm-n')?.focus(); return; }
   const innhold={ diagnose:(d.diagnose||'').trim(), diagKode:d.diagKode||null, behandling:(d.behandling||'').trim(),
     medisiner:(d.medisiner||[]).map(m=>({navn:m.navn, antall:+m.antall||1, enhet:m.enhet||''})) };
+  const tjValgt=[...document.querySelectorAll('#sm-tj .chip.on')].map(b=>+b.dataset.nr).filter(Boolean);
   let m=malMedNavn(n);
-  if(m) Object.assign(m, innhold); else { m={id:uid(), navn:n, tjenester:[], notat:'', deleted:false, ...innhold}; S.maler.push(m); }
+  if(m){ Object.assign(m, innhold); if(document.getElementById('sm-tj')) m.tjenester=[...new Set(((m.tjenester||[]).filter(nr=>!(cur().linjer||[]).some(l=>l.varenr===nr))).concat(tjValgt))]; }
+  else { m={id:uid(), navn:n, tjenester:tjValgt, notat:'', deleted:false, ...innhold}; S.maler.push(m); }
   m.endret=nowTs(); d.mal=m.id; touchJournal(); save(); closeModal(); render(); toast(`Mal «${m.navn}» lagret`);
 }
 function nyMal(){ const m={id:uid(),navn:'Ny mal',tjenester:[],diagnose:'',behandling:'',notat:'',medisiner:[],deleted:false}; S.maler.push(m); save(); redigerMal(m.id); }
@@ -2867,10 +2875,10 @@ VIEWS.mal = () => {
     <div class="ts" style="margin-top:6px">Tips: Bruk __ der du skal fylle inn noe på stedet. Sjekklisten før avslutning minner om felt som ikke er fylt ut.</div>
     <label class="f">Resultat per dyr (valgfritt)</label><input type="text" value="${esc(res?res.join(', '):'')}" placeholder="F.eks. Drektig, Ikke drektig" onchange="malSet('resultat', this.value.split(',').map(x=>x.trim()).filter(Boolean))">
     <div class="ts" style="margin-top:4px">Skill valgene med komma. Da får hvert dyr knapper for resultatet, også når mange dyr legges inn samtidig.</div></div>
-  <h3>Koblet til tjenester</h3><div class="card">
+  <h3>Standard tjenester</h3><p class="ts" style="margin:-6px 2px 8px">Legges klar under Fullfør når malen brukes.</p><div class="card">
     <div class="chips">${m.tjenester.map(nr=>{const v=vare(nr);return `<span class="chip x">${esc(v?v.navn:nr)} <button class="x" style="font-size:15px;padding:0 0 0 4px" onclick="malFjernTj(${nr})">×</button></span>`}).join('')||'<span class="small muted">Ingen tjenester koblet til.</span>'}</div>
-    <div class="picker"><input type="search" placeholder="+ Koble til tjeneste (søk)" oninput="malPick(this.value,'tj')" autocomplete="off"><div id="mpick-tj"></div></div></div>
-  <h3>Foreslåtte medisiner</h3><div class="card">
+    <div class="picker"><input type="search" placeholder="+ Legg til tjeneste (søk)" oninput="malPick(this.value,'tj')" autocomplete="off"><div id="mpick-tj"></div></div></div>
+  <h3>Standard medisiner</h3><p class="ts" style="margin:-6px 2px 8px">Legges på dyret med mengde og enhet når malen brukes.</p><div class="card">
     ${m.medisiner.length?`<table class="lines"><tr><th>Medisin</th><th class="right">Antall</th><th></th></tr>${m.medisiner.map((x,i)=>`<tr><td>${esc(x.navn)}${(()=>{ const v=enhetVelger(x.navn, x.enhet||'', `curMal().medisiner[${i}].enhet=this.value;save()`); return v?' '+v:''; })()}</td><td class="right"><input type="number" min="0" step="any" value="${x.antall}" onchange="curMal().medisiner[${i}].antall=+this.value||1;save()"></td><td><button class="x" onclick="curMal().medisiner.splice(${i},1);save();render()">×</button></td></tr>`).join('')}</table>`:'<div class="small muted">Ingen foreslåtte medisiner.</div>'}
     <div class="picker" style="margin-top:10px"><input type="search" placeholder="+ Legg til medisin (søk)" oninput="malPick(this.value,'med')" autocomplete="off"><div id="mpick-med"></div></div></div>
   <div class="row between" style="margin-top:14px"><button class="btn warn" onclick="slettMal()">Slett mal</button><button class="btn primary" onclick="go('maler');toast('Malen er lagret')">Ferdig</button></div>`;
@@ -3287,7 +3295,7 @@ const MI = {
 };
 ICON.dhp = ICON.dhp || MI.dhp;
 
-const APP_VERSJON = '15.12.2026 11.35';
+const APP_VERSJON = '15.12.2026 11.50';
 // Supportadressen står ikke i koden, som er offentlig på GitHub. Den hentes fra avtalen (Del 1, punkt 7),
 // som bare innloggede brukere kan lese. Endres adressen i en ny avtaleversjon, følger appen med.
 function supportEpost(){
@@ -3313,6 +3321,7 @@ function hjelpSkjul(id){ UI.hjelpApen[id]=false; const l=skjulteHjelp(); if(!l.i
   ['ht-','hk-'].forEach(p=>{ const el=document.getElementById(p+id); if(el) el.remove(); }); toast('Skjult. Du kan vise den igjen under Innstillinger.'); }
 function hjelpVisAlle(){ try{ localStorage.removeItem(HJELP_NOKKEL); }catch(e){} render(); toast('Hjelpetekstene vises igjen'); }
 const HVA_NYTT = [
+  ['15.12.2026', '«Lagre som mal» kan også ta med tjenester fra oppdraget. De legges klar under Fullfør når malen brukes. I Journalmaler heter feltene nå «Standard tjenester» og «Standard medisiner».'],
   ['15.12.2026', '«Tidligere besøk og dyr i oppdraget» under Innstillinger → Funksjoner er nå ett valg for alt som viser tidligere behandlede dyr i et oppdrag: «Tidligere på gården», «Behandlet her før» og historikken for dyret.'],
   ['15.12.2026', 'Ins.-oppdrag fungerer som vanlige besøk: dyrene fra bestillingen ligger klare under Behandling med «Inseminasjon» valgt, og du kan legge til diagnose og medisiner som vanlig. Bomtur og drektighetskontroll legges til som tjenester under Fullfør.'],
   ['15.12.2026', 'Innstillinger → Funksjoner: «Tidligere besøk på gården» kan slås av og på. Av skjuler listen «Tidligere på gården» under Info i oppdraget.'],
