@@ -14,8 +14,8 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Vet-oppdrag">
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<script src="lib/supabase-js-2.120.0.js"></script>
+<script src="lib/xlsx-0.18.5.full.min.js"></script>
 <style>
 :root{
   --bg:#f4f1ea; --card:#fffdf8; --ink:#1f2a26; --muted:#6b736f; --line:#e2ddd2;
@@ -988,15 +988,18 @@ function forvalgtEnhet(med){ const l=medEnheter(med), s=sistEnhet(med.navn); ret
 const enhetsliste = () => [...new Set([...STD_ENHETER, ...S.medisiner.flatMap(m=>medEnheter(m).map(u=>u.enhet)).filter(Boolean)])];
 const prisTekst = med => medEnheter(med).map(u=>`${kr(u.pris)} kr${u.enhet?' / '+esc(u.enhet):''}`).join(' · ');
 const medMengde = m => `${fmtTall(m.antall)}${(m.enhet||enhetFor(m.navn))?' '+(m.enhet||enhetFor(m.navn)):''}`;
+// Journalen finnes på serveren, men kunne ikke dekrypteres på denne enheten. Da kjenner vi ikke innholdet:
+// den skal aldri skrives over, og medisinene på fakturaen hentes fra det som er lagret på oppdraget.
+const ULEST_TEKST = '⚠ Journalen kunne ikke dekrypteres';
 const alleMedLinjer = o => (o.dyr||[]).flatMap(d=>d.medisiner||[]).concat(o.flokk||[]);
-const medSum = o => isMia() || kanSkrive() ? alleMedLinjer(o).reduce((s,m)=>s+(+m.antall||0)*(+m.pris||0),0) : (+o.medSum||0);
+const medSum = o => !o.ulest && (isMia() || kanSkrive()) ? alleMedLinjer(o).reduce((s,m)=>s+(+m.antall||0)*(+m.pris||0),0) : (+o.medSum||0);
 // Medisinspesifikasjon til fakturaen: medisin, enhet og mengde summert, uten pris, dyr eller journal.
 // Lagres ukryptert på oppdraget (med_spek), så faktureringsrollen kan sette den på fakturaen.
 function medSpekAv(o){ const g=new Map();
   alleMedLinjer(o).forEach(m=>{ const a=+m.antall||0; if(!a || !m.navn) return; const e=m.enhet||enhetFor(m.navn)||'', k=m.navn+'|'+e.toLowerCase();
     const x=g.get(k)||{navn:m.navn, enhet:e, antall:0}; x.antall=Math.round((x.antall+a)*1000)/1000; g.set(k,x); });
   return [...g.values()].sort((a,b)=>a.navn.localeCompare(b.navn,'nb')||a.enhet.localeCompare(b.enhet,'nb')); }
-const medSpek = o => isMia() || kanSkrive() ? medSpekAv(o) : (Array.isArray(o.medSpek) ? o.medSpek : []);
+const medSpek = o => !o.ulest && (isMia() || kanSkrive()) ? medSpekAv(o) : (Array.isArray(o.medSpek) ? o.medSpek : []);
 // Alle medisiner til en kunde i perioden, lagt sammen på tvers av oppdragene
 function samletMedSpek(os){ const g=new Map();
   os.forEach(o=>medSpek(o).forEach(m=>{ const k=m.navn+'|'+String(m.enhet||'').toLowerCase(), x=g.get(k)||{navn:m.navn, enhet:m.enhet||'', antall:0}; x.antall=Math.round((x.antall+(+m.antall||0))*1000)/1000; g.set(k,x); }));
@@ -1372,7 +1375,7 @@ function render(){
   const main=document.getElementById('main');
   const gml=document.getElementById('handling'); if(gml) gml.remove();
   const o = UI.view==='detalj' ? cur() : null;
-  const besok = !!(o && isMia() && kanSkrive() && apen(o) && !o.fakturert);
+  const besok = !!(o && !o.ulest && isMia() && kanSkrive() && apen(o) && !o.fakturert);
   const to = !!(o && toRuter() && LISTE_VISNINGER.includes(UI.fra||'idag'));
   const gL=document.getElementById('rute-liste'), gD=document.getElementById('rute-detalj');
   const lTopp=gL?gL.scrollTop:0, dTopp=gD?gD.scrollTop:0;
@@ -1867,6 +1870,7 @@ function visDagensRute(){
 }
 function startBesok(id){
   const o=S.oppdrag.find(x=>x.id===id); if(!o) return;
+  if(o.ulest) return apne(id);
   if(kanSkrive() && apen(o) && !o.fakturert && !o.startTs){ o.startTs=nowTs(); save(); }   // faktisk tid, før kjøring velges
   if(kanSkrive() && apen(o) && !o.fakturert && !o.semin && !(o.linjer||[]).length && innP('autoTjenester', true)){ standardTjenester(o); save(); }
   apne(id,'behandling');
@@ -2119,6 +2123,7 @@ const cur = () => S.oppdrag.find(o=>o.id===UI.current);
 VIEWS.detalj = () => {
   const o=cur(); if(!o) return '<div class="empty">Fant ikke oppdraget.</div>';
   if(!isMia()) return detaljFakturering(o);
+  if(o.ulest) return detaljUlest(o);
   const k=kunde(o.kundenr), ed=kanSkrive() && !o.fakturert && apen(o), fane=UI.fane||'info', n=(o.dyr||[]).length;
   let h=`<div class="noprint tilbake lukk"><button class="linkbtn" onclick="tilbake()">← ${fraNavn(UI.fra||'idag')}</button></div>
     <div class="row between" style="gap:8px;margin-top:2px;align-items:flex-start"><h1 style="margin:0" class="grow">${esc(k.navn)}</h1><span style="padding-top:6px">${pill(o)}</span></div>
@@ -2130,6 +2135,16 @@ VIEWS.detalj = () => {
   h += fane==='info' ? faneInfo(o,k,ed) : fane==='behandling' ? faneBehandling(o,k,ed) : faneAvslutt(o,k,ed);
   return h+'<div style="height:60px"></div>';
 };
+function detaljUlest(o){
+  const k=kunde(o.kundenr);
+  return `<div class="noprint tilbake lukk"><button class="linkbtn" onclick="tilbake()">← ${fraNavn(UI.fra||'idag')}</button></div>
+    <div class="row between" style="gap:8px;margin-top:2px;align-items:flex-start"><h1 style="margin:0" class="grow">${esc(k.navn)}</h1><span style="padding-top:6px">${pill(o)}</span></div>
+    <div class="small muted">${esc(oNr(o))} · ${fmtDateKort(o.dato)}${esc(tidVis(o))}</div>
+    <div class="row noprint" style="gap:8px;margin:10px 0 12px">${kontaktKnapper(k, o)}</div>
+    <div class="banner" role="alert"><strong>Journalen kan ikke åpnes på denne enheten</strong><br>Den ligger fortsatt på serveren. Oppdraget er låst, så journalen ikke blir skrevet over.</div>
+    <p class="small">Logg ut, logg inn igjen og lås opp med journalpassordet. Hjelper ikke det, send oss en melding med oppdragsnummeret.</p>
+    <div class="row noprint" style="gap:8px"><button class="btn" onclick="sync()">Prøv igjen</button><button class="btn" onclick="go('hjelp','meny')">Hjelp og kontakt</button></div>`;
+}
 function byttFane(f){ lagreNa(); UI.fane=f; UI.dyrApen=null; UI.prisApen=null; OVERGANG='inn-fade'; render(); window.scrollTo(0,0); const d=document.getElementById('rute-detalj'); if(d) d.scrollTop=0; }
 function handlingslinje(o){
   const f=UI.fane||'info';
@@ -2658,7 +2673,7 @@ function avlysDialog(){
 const dyrMedJournal = d => !!(diagTekst(d) || (d.behandling||'').trim() || (d.notat||'').trim() || (d.medisiner||[]).length || d.resultat);
 const journalInnhold = o => (o.dyr||[]).filter(dyrMedJournal).length + ((o.flokk||[]).length?1:0) + (seminAntall(o)>0?1:0) + (dvpInnhold(o)?1:0);
 function slettOppdragDialog(){
-  const o=cur(); if(!o) return;
+  const o=cur(); if(!o || o.ulest) return;
   if(o.fakturert){ toast('Fakturerte oppdrag kan ikke slettes'); return; }
   if(journalInnhold(o)){
     modal(`<h2>Kan ikke slettes</h2><p>Oppdraget har registrert behandling i journalen, og journalen skal oppbevares.</p>
@@ -2670,7 +2685,7 @@ function slettOppdragDialog(){
     <div class="row" style="justify-content:flex-end;gap:8px;margin-top:14px"><button class="btn" onclick="closeModal()">Avbryt</button><button class="btn warn" onclick="bekreftSlettOppdrag()">Slett</button></div>`);
 }
 function bekreftSlettOppdrag(){
-  const o=cur(); if(!o || o.fakturert || journalInnhold(o)) return;
+  const o=cur(); if(!o || o.ulest || o.fakturert || journalInnhold(o)) return;
   S.oppdrag=S.oppdrag.filter(x=>x.id!==o.id);
   settSlettOppdragKo(slettOppdragKo().filter(x=>x!==o.id).concat([o.id]));
   delete SYNC.base['o:'+o.id];
@@ -3361,7 +3376,7 @@ const MI = {
 };
 ICON.dhp = ICON.dhp || MI.dhp;
 
-const APP_VERSJON = '15.12.2026 12.30';
+const APP_VERSJON = '16.12.2026 test 1';
 // Supportadressen står ikke i koden, som er offentlig på GitHub. Den hentes fra avtalen (Del 1, punkt 7),
 // som bare innloggede brukere kan lese. Endres adressen i en ny avtaleversjon, følger appen med.
 function supportEpost(){
@@ -3387,6 +3402,7 @@ function hjelpSkjul(id){ UI.hjelpApen[id]=false; const l=skjulteHjelp(); if(!l.i
   ['ht-','hk-'].forEach(p=>{ const el=document.getElementById(p+id); if(el) el.remove(); }); toast('Skjult. Du kan vise den igjen under Innstillinger.'); }
 function hjelpVisAlle(){ try{ localStorage.removeItem(HJELP_NOKKEL); }catch(e){} render(); toast('Hjelpetekstene vises igjen'); }
 const HVA_NYTT = [
+  ['16.12.2026', 'Sikrere lagring: en journal som ikke kan åpnes, blir låst, så den ikke skrives over. Appen sier fra når enheten er full, og beholder det som ikke er sendt ennå.'],
   ['15.12.2026', 'Rettet: i «Flere dyr» og i Journalmaler kan enheten velges for alle medisiner, også de som bare har én eller ingen enhet i medisinlisten, med «Annen enhet …» for nye enheter.'],
   ['15.12.2026', '«Lagre som mal»: søk etter tjenester fra varelisten med «+ Legg til tjeneste», også de som ikke ligger på oppdraget.'],
   ['15.12.2026', '«Lagre som mal» kan også ta med tjenester fra oppdraget. De legges klar under Fullfør når malen brukes. I Journalmaler heter feltene nå «Standard tjenester» og «Standard medisiner».'],
@@ -4347,6 +4363,7 @@ VIEWS.dhp = () => {
   const f=UI.dhp, {rader,oppd}=dhpRader();
   const valgte=rader.filter(dhpValgt), vOppd=[...new Set(valgte.map(r=>r.oid))], aMerke=new Set(valgte.filter(r=>!r.rapportert).map(r=>r.oid)).size;
   const nVent=S.oppdrag.filter(o=>!apen(o) && o.dato>=f.fra && o.dato<=f.til).reduce((t,o)=>t+(o.dyr||[]).filter(d=>venterId(d)&&(d.medisiner||[]).length).length,0);
+  const nUlest=S.oppdrag.filter(o=>o.ulest && !apen(o) && o.dato>=f.fra && o.dato<=f.til && (!f.kun || o.id===f.kun)).length;
   const alleValgt = oppd.length && oppd.every(id=>rader.filter(r=>r.oid===id).every(dhpValgt));
   const mangler=rader.filter(r=>!r.prod).length, uIndivid=rader.filter(r=>r.utenId).length, uAntall=rader.filter(r=>r.gruppeUtenAntall).length, uArt=rader.filter(r=>!r.art).length;
   const ko=f.kun ? S.oppdrag.find(o=>o.id===f.kun) : null;
@@ -4356,6 +4373,7 @@ VIEWS.dhp = () => {
   else h+=`<div class="card"><div class="grid2"><div><label class="f" style="margin-top:0">Fra dato</label><input type="date" value="${f.fra}" onchange="UI.dhp.fra=this.value;render()"></div>
   <div><label class="f" style="margin-top:0">Til dato</label><input type="date" value="${f.til}" onchange="UI.dhp.til=this.value;render()"></div></div>
   <label class="check" style="margin-top:10px"><input type="checkbox" ${f.vis?'checked':''} onchange="UI.dhp.vis=this.checked;render()"> Vis også oppdrag som er rapportert</label></div>`;
+  if(nUlest) h+=`<div class="banner" role="alert">${nUlest} oppdrag har en journal som ikke kan åpnes på denne enheten, og er ikke med i rapporten.</div>`;
   if(!rader.length) return h+`<div class="empty">Ingen legemidler å rapportere${ko?' på dette oppdraget':' i perioden'}.</div>`;
   if(mangler) h+=`<div class="banner">${mangler} rader mangler produsentnummer. Legg det inn på kundekortet.</div>`;
   if(nVent && !ko) h+=`<div class="banner info">${nVent} ${nVent===1?'dyr venter':'dyr venter'} på øremerke og er holdt tilbake. ${nVent===1?'Det':'De'} kommer med når øremerket er lagt inn.</div>`;
@@ -4938,9 +4956,20 @@ async function loggUtNa(){
 const SYNC = {state:'idle', dirty:false, timer:null, running:false, again:false, last:null, base:{}, feil:''};
 const TOM = () => ({kunder:[],oppdrag:[],maler:[],varer:[],medisiner:[],vakter:[],kolleger:[]});
 let SISTE_KOPI = null;
-function cacheSave(){ if(!ME.user) return; try{ localStorage.setItem('vet5-cache-'+ME.user.id, JSON.stringify({S, base:SYNC.base})); }catch(e){} }
+// Full lagring på enheten: da lagres bare det som ikke er sendt til serveren. Resten hentes derfra.
+// LOKAL: '' = alt er lagret, 'delvis' = bare det usendte, 'feil' = ingenting kunne lagres.
+let LOKAL='', LOKAL_OK=false;
+function settLokal(v){ if(LOKAL===v) return; LOKAL=v; LOKAL_OK=false; renderSync(); }
+function cacheSave(){ if(!ME.user) return; const nk='vet5-cache-'+ME.user.id;
+  try{ localStorage.setItem(nk, JSON.stringify({S, base:SYNC.base})); settLokal(''); return; }catch(e){}
+  const usendt=endredeNokler(), d=TOM(), base={};
+  for(const [p,a,key] of SAML) d[a]=(S[a]||[]).filter(x=>{ const k=p+':'+key(x); if(!(k in usendt)) return false; if(SYNC.base[k]!==undefined) base[k]=SYNC.base[k]; return true; });
+  try{ localStorage.setItem(nk, JSON.stringify({S:d, base})); settLokal('delvis'); }
+  catch(e){ console.error('Lokal lagring', e); settLokal('feil'); } }
 function cacheLoad(){
-  try{ const c=JSON.parse(localStorage.getItem('vet5-cache-'+ME.user.id)||'null'); if(c && c.S){ S=Object.assign(TOM(), c.S); SYNC.base=c.base||{}; S.oppdrag.forEach(migrerFlokk); } }catch(e){}
+  try{ const c=JSON.parse(localStorage.getItem('vet5-cache-'+ME.user.id)||'null'); if(c && c.S){ S=Object.assign(TOM(), c.S); SYNC.base=c.base||{}; S.oppdrag.forEach(migrerFlokk);
+    // Lagret av en eldre versjon, som ikke merket journaler den ikke kunne lese
+    S.oppdrag.forEach(o=>{ if(!o.ulest && o.henvendelse===ULEST_TEKST && !(o.dyr||[]).length){ const k='o:'+o.id, uendret=JSON.stringify(o)===SYNC.base[k]; o.ulest=true; if(uendret) SYNC.base[k]=JSON.stringify(o); } }); } }catch(e){}
   SYNC.dirty = Object.keys(endredeNokler()).length>0;
 }
 
@@ -4968,7 +4997,10 @@ const tilOppdrag = o => ({id:o.id, praksis_id:P(), kundenr:o.kundenr, dato:o.dat
   ...(DB.v6===false ? {} : {semin:o.semin||null}), ...(DB.ms===false ? {} : {med_spek:medSpekAv(o)})});
 const utenSemin = x => { const y=Object.assign({},x); delete y.semin; return y; };
 const utenMedSpek = x => { const y=Object.assign({},x); delete y.med_spek; return y; };
-const tilJournal = async o => ({oppdrag_id:o.id, praksis_id:P(), henvendelse:null, dyr:[], medisiner:[], journal_ts:o.journalTs||null,
+// Oppdrag med ulest journal: bare feltene som ikke kommer fra journalen, sendes, og bare som oppdatering.
+const tilOppdragUlest = o => { const x=tilOppdrag(o); ['id','praksis_id','med_sum','med_spek','semin'].forEach(f=>delete x[f]); return x; };
+const tilJournal = async o => { if(o.ulest) throw new Error('Journalen er ikke lest og kan ikke lagres'); return tilJournalRad(o); };
+const tilJournalRad = async o => ({oppdrag_id:o.id, praksis_id:P(), henvendelse:null, dyr:[], medisiner:[], journal_ts:o.journalTs||null,
   kryptert: await KRYPTO.krypter(JN, {henvendelse:o.henvendelse||'', dyr:o.dyr||[], flokk:o.flokk||[], plan:planAv(o)})});
 async function journalKlartekst(j){ if(!j) return null; if(j.kryptert){ const d=await KRYPTO.dekrypter(JN, j.kryptert); return Object.assign({journal_ts:j.journal_ts}, d); } return {journal_ts:j.journal_ts, henvendelse:j.henvendelse, dyr:j.dyr, medisiner:j.medisiner}; }
 const tilMal = m => ({id:m.id, praksis_id:P(), deleted:!!m.deleted, data:{navn:m.navn, tjenester:m.tjenester, diagnose:m.diagnose, diagKode:m.diagKode||null, behandling:m.behandling, notat:m.notat, medisiner:m.medisiner, resultat:m.resultat}});
@@ -5011,7 +5043,7 @@ function fraOppdrag(r,j){
   return migrerFlokk(Object.assign({id:r.id, nr:r.nr||null, kundenr:r.kundenr, dato:r.dato, tid:r.tid||'', status:r.status, fakturer:r.fakturer, fakturert:r.fakturert,
     fakturertTs:r.fakturert_ts, ferdigTs:r.ferdig_ts, henvendelseTs:r.henvendelse_ts, utsattFra:r.utsatt_fra||undefined, linjer:r.linjer||[], medSum:+r.med_sum||0, ...(Array.isArray(r.med_spek)&&r.med_spek.length?{medSpek:r.med_spek}:{}),
     vakt:(r.vakt===true||r.vakt===false)?r.vakt:null, dhpTs:r.dhp_ts||null, opprinnelig:r.opprinnelig||null, ...(r.semin?{semin:r.semin}:{}),
-    henvendelse: j?(j.henvendelse||''):'', dyr, flokk: j?(j.flokk||[]):[], journalTs: j?j.journal_ts:null}, planFra(j&&j.plan)));
+    henvendelse: j?(j.henvendelse||''):'', dyr, flokk: j?(j.flokk||[]):[], ...(j&&j.ulest?{ulest:true}:{}), journalTs: j?j.journal_ts:null}, planFra(j&&j.plan)));
 }
 const fraMal = r => Object.assign({id:r.id, deleted:r.deleted}, r.data);
 const fraVare = r => ({nr:r.nr, navn:r.navn, pris:r.pris==null?null:+r.pris, enhet:r.enhet||'', konto:r.konto, type:r.type||'Normal', aktiv:r.aktiv!==false});
@@ -5034,9 +5066,9 @@ async function sync(){
   const chk = r => { if(r.error) throw r.error; return r; };
   try{
     // 1. Send lokale endringer
-    const ch=endredeNokler(), sendt={}, b={k:[],o:[],j:[],m:[],v:[],l:[],w:[],c:[],f:[]};
+    const ch=endredeNokler(), sendt={}, b={k:[],o:[],u:[],j:[],m:[],v:[],l:[],w:[],c:[],f:[]};
     for(const k in ch){ const x=ch[k], p=k[0];
-      if(vet){ if(p==='k') b.k.push(tilKunde(x)); else if(p==='o'){ b.o.push(tilOppdrag(x)); b.j.push(await tilJournal(x)); } else if(p==='m') b.m.push(tilMal(x));
+      if(vet){ if(p==='k') b.k.push(tilKunde(x)); else if(p==='o'){ if(x.ulest) b.u.push(x); else { b.o.push(tilOppdrag(x)); b.j.push(await tilJournal(x)); } } else if(p==='m') b.m.push(tilMal(x));
         else if(p==='v') b.v.push(tilVare(x)); else if(p==='l') b.l.push(tilLegemiddel(x)); else if(p==='w') b.w.push(tilVakt(x)); else if(p==='c') b.c.push(tilKollega(x)); }
       else if(p==='o') b.f.push(x);
       sendt[k]=JSON.stringify(x);
@@ -5053,6 +5085,7 @@ async function sync(){
       // Uten schema_v6: seminopplysningene ligger bare i journalen til databasen er oppdatert
       if(r.error && v6Feil(r.error)){ settV6(false); r=await sb.from('oppdrag').upsert(b.o.map(utenSemin)); }
       chk(r); }
+    for(const o of b.u) chk(await sb.from('oppdrag').update(tilOppdragUlest(o)).eq('id',o.id));
     if(b.j.length) chk(await sb.from('journal').upsert(b.j));
     if(b.m.length) chk(await sb.from('maler').upsert(b.m));
     // Hendelser sendes for seg, så en database uten schema_v9 ikke stopper vaktene
@@ -5107,7 +5140,7 @@ async function sync(){
       if(!rm.length && !S.maler.length){ S.maler=seedMaler(); ny=true; }
       if(ny){ SYNC.running=false; cacheSave(); return sync(); }
     }
-    const rjk=await Promise.all(rj.map(async j=>{ try{ return [j.oppdrag_id, await journalKlartekst(j)]; }catch(e){ console.error('Kunne ikke dekryptere', j.oppdrag_id, e); return [j.oppdrag_id, {journal_ts:j.journal_ts, henvendelse:'⚠ Journalen kunne ikke dekrypteres', dyr:[], flokk:[]}]; } }));
+    const rjk=await Promise.all(rj.map(async j=>{ try{ return [j.oppdrag_id, await journalKlartekst(j)]; }catch(e){ console.error('Kunne ikke dekryptere', j.oppdrag_id, e); return [j.oppdrag_id, {journal_ts:j.journal_ts, henvendelse:ULEST_TEKST, dyr:[], flokk:[], ulest:true}]; } }));
     const jmap=new Map(rjk);
     try{ const rk2=await sb.from('kopier').select('tatt').order('tatt',{ascending:false}).limit(1); if(!rk2.error && rk2.data && rk2.data[0]) SISTE_KOPI=rk2.data[0].tatt; }catch(e){}
     const remote={};
@@ -5165,6 +5198,8 @@ function renderSync(){
   const s=syncStatus(), feil=SYNC.state==='err';
   if(kn){ kn.style.display=''; kn.className='lagre s-'+(feil?(navigator.onLine===false?'off':'err'):(s.dot||'vent')); kn.innerHTML=lagreIkon(s).replace('width="22" height="22"',''); kn.setAttribute('aria-label',s.txt.replace(/<[^>]+>/g,'')); kn.title=s.txt.replace(/<[^>]+>/g,''); }
   el.innerHTML = feil ? `<div class="syncbar" role="status"><span class="grow">${s.txt}</span>${navigator.onLine===false?'':`<button class="linkbtn" onclick="sync()">Prøv igjen</button>`}</div>` : '';
+  if(LOKAL==='feil') el.innerHTML += `<div class="syncbar" role="alert"><span class="grow">Enheten er full. Det du skriver, lagres ikke på enheten. ${SYNC.dirty||feil?'La appen stå åpen til du har nett og alt er lagret.':'Alt er lagret på serveren, men ikke skriv uten nett.'}</span></div>`;
+  else if(LOKAL==='delvis' && !LOKAL_OK) el.innerHTML += `<div class="syncbar" role="status"><span class="grow">Lite plass på enheten. Det du skriver, blir lagret, men tidligere oppdrag vises bare når du har nett.</span><button class="linkbtn" onclick="LOKAL_OK=true;renderSync()">OK</button></div>`;
   maalTopp();
 }
 function visLagreStatus(){ const s=syncStatus(); if(SYNC.state==='err' && navigator.onLine!==false){ sync(); toast('Prøver å lagre på nytt …'); } else toast(s.txt.replace(/<[^>]+>/g,'')); }
