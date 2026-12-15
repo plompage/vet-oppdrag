@@ -2837,12 +2837,20 @@ function lagreSomMalDialog(i){
     <label class="lbl" for="sm-n">Navn på malen</label><input id="sm-n" value="${esc(forslag)}" autocomplete="off" oninput="lagreSomMalSjekk()">
     <p class="small" id="sm-fins" style="margin:6px 0 0"></p>
     ${(()=>{ const o=cur(), vs=[...new Map((o.linjer||[]).filter(l=>l.varenr && S.varer.some(v=>v.nr===l.varenr)).map(l=>[l.varenr,l])).values()];
-      if(!vs.length) return ''; const fra=malMedNavn(forslag);
-      return `<label class="f">Standard tjenester (legges klar under Fullfør)</label><div class="chips" id="sm-tj">${vs.map(l=>{ const p=fra?(fra.tjenester||[]).includes(l.varenr):false; return `<button type="button" class="chip${p?' on':''}" aria-pressed="${p}" data-nr="${l.varenr}" onclick="this.classList.toggle('on');this.setAttribute('aria-pressed',this.classList.contains('on'))">${esc(l.navn)}</button>`; }).join('')}</div>`; })()}
+      const fra=malMedNavn(forslag), ekstra=fra?(fra.tjenester||[]).filter(nr=>!vs.some(l=>l.varenr===nr)).map(nr=>S.varer.find(v=>v.nr===nr)).filter(Boolean).map(v=>({varenr:v.nr,navn:v.navn})):[];
+      return `<label class="f">Standard tjenester (legges klar under Fullfør)</label><div class="chips" id="sm-tj">${vs.concat(ekstra).map(l=>smTjChip(l.varenr, l.navn, fra?(fra.tjenester||[]).includes(l.varenr):false)).join('')}</div>
+        <div class="picker" style="margin-top:6px"><input type="search" id="sm-tjs" placeholder="+ Legg til tjeneste (søk)" oninput="smTjSok(this.value)" autocomplete="off"><div id="sm-tjl"></div></div>`; })()}
     <div class="small muted" style="margin-top:10px">${(d.diagnose||'').trim()?`<div><strong>Diagnose:</strong> ${esc(d.diagnose)}${d.diagKode?' (DHP '+esc(d.diagKode)+')':''}</div>`:''}${(d.behandling||'').trim()?`<div><strong>Behandling:</strong> ${esc(d.behandling)}</div>`:''}${med.length?`<div><strong>Medisiner:</strong> ${esc(med.join(', '))}</div>`:''}</div>
     <div class="row" style="justify-content:flex-end;gap:8px;margin-top:14px"><button class="btn" onclick="closeModal()">Avbryt</button><button class="btn primary" id="sm-ok" onclick="lagreSomMal(${i})">Lagre mal</button></div>`);
   lagreSomMalSjekk(); const el=document.getElementById('sm-n'); if(el){ el.focus(); el.select(); }
 }
+const smTjChip = (nr, navn, pa) => `<button type="button" class="chip${pa?' on':''}" aria-pressed="${pa}" data-nr="${nr}" onclick="this.classList.toggle('on');this.setAttribute('aria-pressed',this.classList.contains('on'))">${esc(navn)}</button>`;
+function smTjSok(q){ q=String(q||'').trim().toLowerCase(); const el=document.getElementById('sm-tjl'); if(!el) return; if(!q){ el.innerHTML=''; return; }
+  const l=aktiveVarer().filter(v=>v.navn.toLowerCase().includes(q)).slice(0,8);
+  el.innerHTML=`<div class="list">${l.length?l.map(v=>`<div class="opt" onclick="smTjLegg(${v.nr})"><span>${esc(v.navn)}</span><span class="small muted">${v.nr}</span></div>`).join(''):'<div class="opt muted">Ingen treff</div>'}</div>`; }
+function smTjLegg(nr){ const c=document.getElementById('sm-tj'), v=S.varer.find(x=>x.nr===nr); if(!c||!v) return;
+  const f=c.querySelector(`.chip[data-nr="${nr}"]`); if(f){ f.classList.add('on'); f.setAttribute('aria-pressed','true'); } else c.insertAdjacentHTML('beforeend', smTjChip(nr, v.navn, true));
+  const i=document.getElementById('sm-tjs'); if(i){ i.value=''; i.focus(); } document.getElementById('sm-tjl').innerHTML=''; }
 const malMedNavn = n => aktiveMaler().find(m=>m.navn.trim().toLowerCase()===String(n||'').trim().toLowerCase());
 function lagreSomMalSjekk(){ const n=document.getElementById('sm-n')?.value, f=malMedNavn(n), el=document.getElementById('sm-fins'), b=document.getElementById('sm-ok');
   if(el) el.textContent = f ? `Malen «${f.navn}» finnes og oppdateres med dette dyret.` : '';
@@ -2854,7 +2862,7 @@ function lagreSomMal(i){
     medisiner:(d.medisiner||[]).map(m=>({navn:m.navn, antall:+m.antall||1, enhet:m.enhet||''})) };
   const tjValgt=[...document.querySelectorAll('#sm-tj .chip.on')].map(b=>+b.dataset.nr).filter(Boolean);
   let m=malMedNavn(n);
-  if(m){ Object.assign(m, innhold); if(document.getElementById('sm-tj')) m.tjenester=[...new Set(((m.tjenester||[]).filter(nr=>!(cur().linjer||[]).some(l=>l.varenr===nr))).concat(tjValgt))]; }
+  if(m){ Object.assign(m, innhold); const vist=[...document.querySelectorAll('#sm-tj .chip')].map(b=>+b.dataset.nr); m.tjenester=[...new Set((m.tjenester||[]).filter(nr=>!vist.includes(nr)).concat(tjValgt))]; }
   else { m={id:uid(), navn:n, tjenester:tjValgt, notat:'', deleted:false, ...innhold}; S.maler.push(m); }
   m.endret=nowTs(); d.mal=m.id; touchJournal(); save(); closeModal(); render(); toast(`Mal «${m.navn}» lagret`);
 }
@@ -3295,7 +3303,7 @@ const MI = {
 };
 ICON.dhp = ICON.dhp || MI.dhp;
 
-const APP_VERSJON = '15.12.2026 11.50';
+const APP_VERSJON = '15.12.2026 11.55';
 // Supportadressen står ikke i koden, som er offentlig på GitHub. Den hentes fra avtalen (Del 1, punkt 7),
 // som bare innloggede brukere kan lese. Endres adressen i en ny avtaleversjon, følger appen med.
 function supportEpost(){
@@ -3321,6 +3329,7 @@ function hjelpSkjul(id){ UI.hjelpApen[id]=false; const l=skjulteHjelp(); if(!l.i
   ['ht-','hk-'].forEach(p=>{ const el=document.getElementById(p+id); if(el) el.remove(); }); toast('Skjult. Du kan vise den igjen under Innstillinger.'); }
 function hjelpVisAlle(){ try{ localStorage.removeItem(HJELP_NOKKEL); }catch(e){} render(); toast('Hjelpetekstene vises igjen'); }
 const HVA_NYTT = [
+  ['15.12.2026', '«Lagre som mal»: søk etter tjenester fra varelisten med «+ Legg til tjeneste», også de som ikke ligger på oppdraget.'],
   ['15.12.2026', '«Lagre som mal» kan også ta med tjenester fra oppdraget. De legges klar under Fullfør når malen brukes. I Journalmaler heter feltene nå «Standard tjenester» og «Standard medisiner».'],
   ['15.12.2026', '«Tidligere besøk og dyr i oppdraget» under Innstillinger → Funksjoner er nå ett valg for alt som viser tidligere behandlede dyr i et oppdrag: «Tidligere på gården», «Behandlet her før» og historikken for dyret.'],
   ['15.12.2026', 'Ins.-oppdrag fungerer som vanlige besøk: dyrene fra bestillingen ligger klare under Behandling med «Inseminasjon» valgt, og du kan legge til diagnose og medisiner som vanlig. Bomtur og drektighetskontroll legges til som tjenester under Fullfør.'],
