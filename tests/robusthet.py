@@ -88,6 +88,19 @@ async def main():
             if side=='admin.html': sjekk('admin.html: zip virker', await p.evaluate("async()=>{const z=new JSZip();z.file('a.txt','a');return (await z.generateAsync({type:'blob'})).size>0}"))
             else: sjekk('Excel-fil kan lages og leses', await p.evaluate("()=>{const w=XLSX.utils.book_new();XLSX.utils.book_append_sheet(w,XLSX.utils.aoa_to_sheet([['Kundenr','Navn'],[1,'Ærlig Østgård']]),'A');const d=XLSX.write(w,{bookType:'xlsx',type:'array'});const r=XLSX.read(d);return XLSX.utils.sheet_to_json(r.Sheets.A,{header:1})[1][1]==='Ærlig Østgård'}"))
             await c.close()
+        # Miljø: bare den ekte adressen når den ekte databasen
+        for adr,test in [('https://plompage.github.io/vet-oppdrag/',False),('https://forhandsvisning.example.workers.dev/',True),('http://127.0.0.1:8123/',True)]:
+            for side in ['index.html','admin.html']:
+                c=await b.new_context(); p=await c.new_page()
+                async def vis(r):
+                    f=os.path.join(ROOT,r.request.url[len(adr):].split('?')[0]) if r.request.url.startswith(adr) else ''
+                    if os.path.isfile(f): await r.fulfill(path=f)
+                    else: await r.abort()
+                await c.route('**/*',vis); await p.goto(adr+side); await p.wait_for_timeout(300)
+                u=await p.evaluate('SB_URL'); merke=await p.locator('.testmiljo').count()
+                sjekk(f'{side} på {adr.split("/")[2]}: '+('testdatabase og testmerke' if test else 'ekte database uten testmerke'), ('mmfgmay' in u and merke>0) if test else ('tqevdx' in u and merke==0), (u,merke))
+                if test and side=='index.html' and 'example' in adr and os.environ.get('BILDER'): await p.set_viewport_size({'width':390,'height':700}); await p.evaluate("visLogin&&visLogin()"); await p.screenshot(path=os.environ['BILDER']+'/login.png')
+                await c.close()
         # 2. Vanlig lagring virker, og åpnes på en annen enhet
         seed(); c,p=await ctx(b); await p.evaluate(ny); await c.close()
         c,p=await ctx(b); sjekk('vanlig journal lagres og leses på ny enhet', (await p.evaluate("S.oppdrag[0].dyr[0].diagKode"))=='386')

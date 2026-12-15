@@ -801,6 +801,7 @@ body.middels .wrap{max-width:960px}
 .nklike{margin-top:10px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--grey-2,var(--bg))}
 .nklike .rad{width:100%;padding:8px 0;background:none;border:0;border-top:1px solid var(--line);text-align:left;font:inherit;color:var(--ink);cursor:pointer;display:flex;align-items:center;gap:10px;min-height:44px}
 .nklike .rad:first-of-type{border-top:0}
+.testmiljo{display:inline-block;background:#FFD84D;color:#111;font-size:12px;font-weight:700;border-radius:6px;padding:3px 8px;white-space:nowrap}
 </style>
 </head>
 <body>
@@ -908,8 +909,12 @@ function mdTilHtml(md){
 
 'use strict';
 // ================= Konfigurasjon =================
-const SB_URL = 'https://tqevdxcoiotqxascdbxj.supabase.co';
-const SB_KEY = 'sb_publishable_j1oPE5y9maDECOlNxyPxyg_RNAm9fJ_';
+// Miljø: bare den ekte adressen bruker databasen med ekte data. Alle andre adresser (forhåndsvisning, egen maskin) bruker testdatabasen.
+const EKTE_ADRESSER = ['plompage.github.io'];
+const ER_TEST = !EKTE_ADRESSER.includes(location.hostname);
+const SB_URL = ER_TEST ? 'https://mmfgmayxrgaqtzkhtovu.supabase.co' : 'https://tqevdxcoiotqxascdbxj.supabase.co';
+const SB_KEY = ER_TEST ? 'sb_publishable_x97kpHLbWo1lC4bgtcs8Ag_5ciIZ3ie' : 'sb_publishable_j1oPE5y9maDECOlNxyPxyg_RNAm9fJ_';
+if(ER_TEST){ document.title='TEST – '+document.title; document.querySelectorAll('header.top .logo, .login-logo').forEach(e=>e.insertAdjacentHTML('afterend','<span class="testmiljo">Testmiljø</span>')); }
 const MVA = 0.25;
 const ARTER = ['Storfe','Sau','Geit','Gris','Hest','Alpakka','Hund','Katt','Annet'];
 
