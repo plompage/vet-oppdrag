@@ -1,0 +1,8 @@
+{
+  // Testversjonen av appen hos Cloudflare. Bruker databasen viavet-test, se ER_TEST i index.html og admin.html.
+  "name": "viavet-test",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": true,
+  "preview_urls": true,
+  "assets": { "directory": "./" }
+}
