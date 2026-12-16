@@ -118,6 +118,18 @@ pre.out{white-space:pre-wrap;background:#fff;border:1px solid var(--line);border
 .chip{border:1px solid #bcd3c8;background:var(--brand-2);color:var(--brand);border-radius:99px;padding:4px 11px;font-size:13px;font-weight:600;cursor:pointer}
 .chip.x{background:#fff;border-color:var(--line);color:var(--ink);font-weight:500}
 @media print{header.top,nav.tabs,.fab,.noprint{display:none!important}}
+/* Utskrift av journal og fakturagrunnlag (ønske 16.12): bare #utskrift skrives ut */
+#utskrift{display:none}
+@media print{body.skriverut>*:not(#utskrift){display:none!important} body.skriverut #utskrift{display:block!important;color:#000;background:#fff;font:11pt/1.4 system-ui,sans-serif;padding:0}}
+.utdok{background:#fff;color:#111;border:1px solid var(--line);border-radius:10px;padding:18px 18px 22px;font-size:14px;line-height:1.45;overflow-wrap:anywhere}
+.utdok h2{font-size:18px;margin:0 0 2px}.utdok h3{font-size:15px;margin:18px 0 6px;padding-top:10px;border-top:2px solid #111}
+.utdok .ut-meta{font-size:12px;color:#555;margin-bottom:10px}
+.utdok .ut-o{padding:8px 0;border-bottom:1px solid #ccc;break-inside:avoid}
+.utdok .ut-oh{font-weight:700}.utdok .ut-dyr{margin:6px 0 0 12px}.utdok .ut-dyr div{margin:1px 0}
+.utdok table{width:100%;border-collapse:collapse;font-size:13px;margin:4px 0}.utdok td,.utdok th{padding:3px 4px;border-bottom:1px solid #ddd;text-align:left;vertical-align:top}
+.utdok .r{text-align:right;white-space:nowrap}.utdok .sumrad td{font-weight:700;border-top:1.5px solid #111}
+.utdok .ny-side{break-before:page}
+@media print{.utdok{border:0;padding:0;border-radius:0;font-size:10.5pt}.utdok h3{break-after:avoid}} @page{margin:15mm 14mm}
 .kgrid{display:grid;grid-template-columns:repeat(7,1fr);gap:3px}
 .kh{text-align:center;font-size:11px;color:var(--muted);padding:2px 0;font-weight:600;text-transform:uppercase}
 .kd{position:relative;border:1px solid transparent;background:#fff;border-radius:8px;aspect-ratio:1/0.9;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:14px;padding:0}
@@ -3381,7 +3393,7 @@ const MI = {
 };
 ICON.dhp = ICON.dhp || MI.dhp;
 
-const APP_VERSJON = '16.12.2026 01.08';
+const APP_VERSJON = '16.12.2026 08.30';
 // Supportadressen står ikke i koden, som er offentlig på GitHub. Den hentes fra avtalen (Del 1, punkt 7),
 // som bare innloggede brukere kan lese. Endres adressen i en ny avtaleversjon, følger appen med.
 function supportEpost(){
@@ -3407,6 +3419,7 @@ function hjelpSkjul(id){ UI.hjelpApen[id]=false; const l=skjulteHjelp(); if(!l.i
   ['ht-','hk-'].forEach(p=>{ const el=document.getElementById(p+id); if(el) el.remove(); }); toast('Skjult. Du kan vise den igjen under Innstillinger.'); }
 function hjelpVisAlle(){ try{ localStorage.removeItem(HJELP_NOKKEL); }catch(e){} render(); toast('Hjelpetekstene vises igjen'); }
 const HVA_NYTT = [
+  ['16.12.2026', 'Skriv ut journal og fakturagrunnlag for en valgt periode, under Mer → Data og sikkerhet. Kan også lagres som PDF. Fakturering kan skrive ut fakturagrunnlaget.'],
   ['16.12.2026', 'Appen kan startes uten nett, også når den har vært lukket. Det du skriver, lagres på enheten og sendes når du får dekning.'],
   ['16.12.2026', 'Sikrere lagring: en journal som ikke kan åpnes, blir låst, så den ikke skrives over. Appen sier fra når enheten er full, og beholder det som ikke er sendt ennå.'],
   ['15.12.2026', 'Rettet: i «Flere dyr» og i Journalmaler kan enheten velges for alle medisiner, også de som bare har én eller ingen enhet i medisinlisten, med «Annen enhet …» for nye enheter.'],
@@ -3517,7 +3530,8 @@ VIEWS.meny = () => {
   let h=`<h1>Mer</h1>${profilKort()}`;
   // Det som gjelder appen generelt (sikkerhetskopi, innstillinger, hjelp og om) står i begge modusene
   const loggRad = kanSkrive() && DB.logg!==false ? merRad("UI.jl=null;go('journallogg','meny')", MI.maler, 'Journallogg', {sub:'Alle endringer i journalene'}) : '';
-  const felles = merGruppe('Data og sikkerhet', [kopiRad, loggRad]) + utseende + hjelp;
+  const utskRad = merRad("UI.ut=null;go('utskrift','meny')", MI.kopi||MI.maler, 'Skriv ut journal og fakturagrunnlag', {sub:'For en valgt periode, som utskrift eller PDF'});
+  const felles = merGruppe('Data og sikkerhet', [utskRad, kopiRad, loggRad]) + utseende + hjelp;
   const vareRad = merRad("go('varer','meny')", MI.varer, 'Varer og tjenester', {verdi:String(S.varer.length)});
   const medRad = merRad("go('medisiner','meny')", MI.medisin, 'Medisinliste', {verdi:String(S.medisiner.filter(x=>x.aktiv!==false).length)});
   if(isMia()){
@@ -3541,7 +3555,7 @@ VIEWS.meny = () => {
       + merGruppe('Lister', [vareRad, medRad])
       + felles;
   } else {
-    h+=merGruppe('Data og sikkerhet', [kopiRad])
+    h+=merGruppe('Data og sikkerhet', [utskRad, kopiRad])
       + merGruppe('Oppdrag', [
         merRad("go('kalender','meny')", MI.kalender, 'Kalender'),
         merRad("go('sok','meny')", MI.sok, 'Avansert søk')])
@@ -4492,6 +4506,84 @@ VIEWS.journallogg = () => {
     h+=`<button class="rad jlrad" ${o?`onclick="apne('${o.id}','behandling')"`:'disabled'}><span class="tid">${esc(fmtKl(x.ts))}</span><span class="grow"><strong class="blk">${esc(k?k.navn:'Slettet oppdrag')}${o?` · ${esc(oNr(o))}`:''}</strong>
       <span class="sub">${x.endr.map(esc).join('<br>')}</span><span class="ts blk">${esc(hvem)}</span></span>${o?IK.pil:''}</button>`; });
   return h+'</div><div style="height:40px"></div>';
+};
+// ================= Utskrift av journal og fakturagrunnlag (ønske 16.12) =================
+// Velg periode, kunde og hva som skal med. Forhåndsvisningen er det som skrives ut. «Skriv ut» åpner utskriftsvinduet,
+// der man også kan velge «Lagre som PDF». Journalen kan bare skrives ut av veterinæren med opplåst journal.
+function utOppdrag(f){ return S.oppdrag.filter(o=>o.dato>=f.fra && o.dato<=f.til && (!f.kunde || String(o.kundenr)===String(f.kunde)))
+  .sort((a,b)=>String(kunde(a.kundenr).navn).localeCompare(String(kunde(b.kundenr).navn),'nb') || (a.dato+(a.tid||'')).localeCompare(b.dato+(b.tid||''))); }
+const utTxt = v => esc(String(v??'').trim());
+function utJournal(f){
+  const os=utOppdrag(f).filter(o=>!apen(o) || (o.dyr||[]).length), per=new Map(); os.forEach(o=>{ if(!per.has(o.kundenr)) per.set(o.kundenr,[]); per.get(o.kundenr).push(o); });
+  let h=`<h2>Journal</h2><div class="ut-meta">${esc(fmtNo(f.fra))}–${esc(fmtNo(f.til))}${f.kunde?' · '+esc(kunde(+f.kunde).navn):''} · ${os.length} oppdrag</div>`;
+  if(!os.length) return h+'<p>Ingen oppdrag i perioden.</p>';
+  let forste=true;
+  per.forEach((l,nr)=>{ const k=kunde(nr);
+    h+=`<h3${f.sideKunde&&!forste?' class="ny-side"':''}>${esc(k.navn)} <span style="font-weight:400">· kundenr. ${esc(nrTekst(k))}${k.produsentnr?' · produsentnr. '+esc(k.produsentnr):''}</span></h3>`; forste=false;
+    l.forEach(o=>{
+      h+=`<div class="ut-o"><div class="ut-oh">${esc(fmtNo(o.dato))} · ${esc(oNr(o))} · ${esc(typeTekst(o))}${o.status==='avlyst'?' · Avlyst':apen(o)?' · Ikke fullført':''}</div>`;
+      if(o.ulest){ h+='<div><em>Journalen kan ikke leses på denne enheten.</em></div></div>'; return; }
+      if((o.henvendelse||'').trim()) h+=`<div>Henvendelse: ${utTxt(o.henvendelse)}</div>`;
+      (o.dyr||[]).forEach(d=>{ const dg=alleDiag(d).map(x=>`${x.diagKode?'('+esc(x.diagKode)+') ':''}${esc(x.diagnose)}`).join(' + ');
+        h+=`<div class="ut-dyr"><div><strong>${esc(d.art||'Dyr')}${d.gruppe?` (gruppe${d.antall?', '+esc(d.antall)+' dyr':''})`:(erTomId(d.individ)?(d.idSenere?' · øremerke kommer senere':''):' '+esc(d.individ))}</strong>${d.ins?' · Inseminasjon':''}</div>
+          ${dg?`<div>Diagnose: ${dg}</div>`:''}${(d.behandling||'').trim()?`<div>Behandling: ${utTxt(d.behandling)}</div>`:''}${(d.notat||'').trim()?`<div>Notat: ${utTxt(d.notat)}</div>`:''}${(d.resultat||'').trim()?`<div>Resultat: ${utTxt(d.resultat)}</div>`:''}
+          ${(d.medisiner||[]).length?`<div>Medisiner: ${d.medisiner.map(m=>esc(m.navn)+' '+esc(medMengde(m))).join(', ')}</div>`:''}</div>`; });
+      (o.flokk||[]).forEach(m=>{ h+=`<div class="ut-dyr"><div>Flokkbehandling: ${esc(m.navn)} ${esc(medMengde(m))}${m.art?' · '+esc(m.art):''}${m.antallDyr?' · '+esc(m.antallDyr)+' dyr':''}</div></div>`; });
+      if(o.dvp && (o.dvp.notat||'').trim()) h+=`<div class="ut-dyr"><div>DVP: ${utTxt(o.dvp.notat)}</div></div>`;
+      h+='</div>'; }); });
+  return h;
+}
+function utFaktura(f){
+  const os=utOppdrag(f).filter(o=>(f.medFakt || !o.fakturert) && (o.fakturert || fakturerbar(o)) && fakturaLinjer(o).length), per=new Map();
+  os.forEach(o=>{ if(!per.has(o.kundenr)) per.set(o.kundenr,[]); per.get(o.kundenr).push(o); });
+  const tot=os.reduce((a,o)=>a+fakturaSum(o),0);
+  let h=`<h2>Fakturagrunnlag</h2><div class="ut-meta">${esc(fmtNo(f.fra))}–${esc(fmtNo(f.til))}${f.kunde?' · '+esc(kunde(+f.kunde).navn):''} · ${per.size} ${per.size===1?'kunde':'kunder'} · ${os.length} oppdrag · ${f.medFakt?'medregnet fakturerte oppdrag':'bare ikke fakturerte oppdrag'}. Beløp uten mva.</div>`;
+  if(!os.length) return h+'<p>Ingen oppdrag å vise i perioden.</p>';
+  let forste=true;
+  per.forEach((l,nr)=>{ const k=kunde(nr), ks=l.reduce((a,o)=>a+fakturaSum(o),0);
+    h+=`<h3${f.sideKunde&&!forste?' class="ny-side"':''}>${esc(k.navn)} <span style="font-weight:400">· kundenr. ${esc(nrTekst(k))}</span></h3>`; forste=false;
+    h+='<table><tr><th>Oppdrag / linje</th><th class="r">Antall</th><th class="r">Pris</th><th class="r">Beløp</th></tr>';
+    l.forEach(o=>{ const fl=fakturaLinjer(o);
+      h+=`<tr><td colspan="4"><strong>${esc(oNr(o))} · ${esc(fmtNo(o.dato))}</strong>${o.status==='avlyst'?' · Avlyst':''}${o.fakturert?' · Fakturert':''}</td></tr>`;
+      fl.forEach(x=>{ h+=`<tr><td style="padding-left:14px">${esc(x.navn)}</td><td class="r">${x.belop?'':esc(fmtTall(x.antall))}</td><td class="r">${x.belop?'':esc(kr(x.pris))}</td><td class="r">${esc(kr(x.antall*x.pris))}</td></tr>`; }); });
+    h+=`<tr class="sumrad"><td>Sum ${esc(k.navn)}</td><td></td><td></td><td class="r">${esc(kr(ks))}</td></tr><tr><td class="small">Inkl. mva</td><td></td><td></td><td class="r">${esc(kr(ks*(1+MVA)))}</td></tr></table>`;
+    const sp=samletMedSpek(l); if(sp.length) h+=`<div style="font-size:12.5px;margin-top:4px"><strong>Medisiner i perioden:</strong> ${sp.map(m=>esc(medSpekTekst(m))).join(' · ')}</div>`; });
+  h+=`<table style="margin-top:16px"><tr class="sumrad"><td>Sum alle kunder</td><td class="r">${esc(kr(tot))} kr</td></tr><tr><td>Inkl. mva</td><td class="r">${esc(kr(tot*(1+MVA)))} kr</td></tr></table>`;
+  return h;
+}
+function utDokument(f){
+  const jn=f.journal && kanSkrive() && JN, parts=[];
+  if(jn) parts.push(utJournal(f));
+  if(f.faktura) parts.push(utFaktura(f));
+  return `<div class="utdok"><div class="ut-meta" style="font-size:13px;color:#111"><strong>${esc(ME.praksis||'')}</strong>${ME.medlem?.navn?' · '+esc(ME.medlem.navn):''}</div>${parts.join('<div class="ny-side"></div>')||'<p>Velg journal eller fakturagrunnlag.</p>'}
+    <div class="ut-meta" style="margin-top:16px">Vet-oppdrag · ${esc(ME.praksis||'')} · skrevet ut ${esc(new Date().toLocaleString('nb-NO',{dateStyle:'short',timeStyle:'short'}))} av ${esc(ME.medlem?.navn||'')}</div></div>`;
+}
+function skrivUtDokument(){
+  const f=UI.ut; if(!f) return; let el=document.getElementById('utskrift');
+  if(!el){ el=document.createElement('div'); el.id='utskrift'; document.body.appendChild(el); }
+  el.innerHTML=utDokument(f); document.body.classList.add('skriverut');
+  const ferdig=()=>{ document.body.classList.remove('skriverut'); el.innerHTML=''; window.removeEventListener('afterprint', ferdig); };
+  window.addEventListener('afterprint', ferdig); setTimeout(()=>window.print(), 50);
+}
+VIEWS.utskrift = () => {
+  if(!UI.ut){ const p=mndPeriode(-1); UI.ut={fra:p.fra, til:p.til, kunde:'', journal:kanSkrive(), faktura:true, medFakt:true, sideKunde:false}; }
+  const f=UI.ut, vet=kanSkrive(), sett=(k,v)=>`UI.ut.${k}=${v};render()`;
+  let h=`${tilbakeKnapp('meny')}<h1 style="margin-top:2px">Skriv ut</h1>
+  <div class="card noprint"><div class="row wrapf" style="gap:8px;margin-bottom:8px">${[[-1,'Forrige måned'],[0,'Denne måneden']].map(([n,t])=>`<button class="chip" onclick="const p=mndPeriode(${n});UI.ut.fra=p.fra;UI.ut.til=p.til;render()">${t}</button>`).join('')}<button class="chip" onclick="UI.ut.fra=TODAY.slice(0,4)+'-01-01';UI.ut.til=TODAY;render()">I år</button></div>
+    <div class="grid2"><div><label class="f" style="margin-top:0" for="ut-fra">Fra dato</label><input type="date" id="ut-fra" value="${f.fra}" onchange="${sett('fra','this.value')}"></div>
+    <div><label class="f" style="margin-top:0" for="ut-til">Til dato</label><input type="date" id="ut-til" value="${f.til}" onchange="${sett('til','this.value')}"></div></div>
+    <label class="f" for="ut-k">Kunde</label><select id="ut-k" onchange="${sett('kunde','this.value')}"><option value="">Alle kunder</option>${[...S.kunder].sort((a,b)=>String(a.navn).localeCompare(String(b.navn),'nb')).map(k=>`<option value="${k.nr}" ${String(f.kunde)===String(k.nr)?'selected':''}>${esc(k.navn)}</option>`).join('')}</select>
+    <label class="f">Hva skal med</label>
+    ${vet?`<label class="check"><input type="checkbox" ${f.journal?'checked':''} onchange="${sett('journal','this.checked')}"> Journal</label>`:''}
+    <label class="check"><input type="checkbox" ${f.faktura?'checked':''} onchange="${sett('faktura','this.checked')}"> Fakturagrunnlag</label>
+    ${f.faktura?`<label class="check" style="margin-left:26px"><input type="checkbox" ${f.medFakt?'checked':''} onchange="${sett('medFakt','this.checked')}"> Ta med oppdrag som er fakturert</label>`:''}
+    <label class="check"><input type="checkbox" ${f.sideKunde?'checked':''} onchange="${sett('sideKunde','this.checked')}"> Ny side for hver kunde</label>
+    ${vet&&f.journal&&!JN?'<div class="banner" style="margin-top:8px">Lås opp journalen for å skrive ut journal.</div>':''}
+    ${f.fra>f.til?'<div class="banner" style="margin-top:8px">Fra-datoen er etter til-datoen.</div>':''}
+    <button class="btn primary stor" style="width:100%;margin-top:14px" onclick="skrivUtDokument()" ${(!f.faktura&&!(f.journal&&vet&&JN))||f.fra>f.til?'disabled':''}>${IK.kopi||''}<span>Skriv ut eller lagre som PDF</span></button>
+    ${vet&&f.journal?'<p class="ts" style="margin:8px 2px 0">Journalen inneholder helseopplysninger. Oppbevar utskriften trygt.</p>':''}</div>
+  <h3>Forhåndsvisning</h3>${utDokument(f)}<div style="height:40px"></div>`;
+  return h;
 };
 let JN = null;            // opplåst journalnøkkel (CryptoKey)
 let NOKLER = null;        // raden fra tabellen nokler (de låste kopiene av nøkkelen)
