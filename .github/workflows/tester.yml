@@ -24,3 +24,6 @@ jobs:
       - name: Start og bruk uten nett
         if: always()
         run: python3 tests/uten_nett.py
+      - name: Bestillinger og onboarding på adminsiden
+        if: always()
+        run: python3 tests/bestillinger.py
