@@ -422,7 +422,7 @@ async function gjor(fn, ok){ try{ await fn(); if(ok) toast(ok); return true; }ca
 
 // ---------- Tilstand ----------
 const A = {me:null, fane:'kunder', valgt:null, praksiser:[], brukere:[], avtaler:{versjoner:[],aksept:[]}, logg:[],
-  kf:{status:'alle', sok:''}, bf:{praksis:'', sok:''}, utkast:null, sup:{db:null, liste:[], valgt:null, meldinger:[], filter:'apne'}, best:{db:null, liste:[], valgt:null, filter:'apne'}, kopi:{valgt:null, periode:'alt', fra:'', til:''}, ab:{mnd:'', mva:false, test:false, rader:[]}};
+  kf:{status:'alle', sok:''}, bf:{praksis:'', sok:''}, utkast:null, sup:{db:null, liste:[], valgt:null, meldinger:[], filter:'apne'}, best:{db:null, liste:[], valgt:null, filter:'apne'}, henv:{db:null, liste:[], valgt:null, filter:'apne'}, kopi:{valgt:null, periode:'alt', fra:'', til:''}, ab:{mnd:'', mva:false, test:false, rader:[]}};
 
 // ---------- Innlogging ----------
 const loginEl = () => document.getElementById('login');
@@ -468,6 +468,7 @@ async function start(){
 async function lastAlt(){
   const [p,b,a,l,m,o]=await Promise.allSettled([rpc('admin_praksiser'), rpc('admin_brukere'), rpc('admin_avtaler'), rpc('admin_logg_liste',{p_antall:300}), rpc('admin_support_liste'), rpc('admin_bestillinger')]);
   if(o.status==='fulfilled'){ A.best.db=true; A.best.liste=o.value||[]; } else A.best.db=false;
+  await lastHenvendelser();
   if(m.status==='fulfilled'){ A.sup.db=true; A.sup.liste=m.value||[]; } else A.sup.db=false;
   try{ A.sup.svartid=await rpc('support_svartid'); }catch(e){ A.sup.svartid=null; }
   if(p.status==='fulfilled') A.praksiser=p.value||[]; else toast(feiltekst(p.reason));
@@ -480,17 +481,17 @@ const praksis = id => A.praksiser.find(p=>p.id===id);
 const sistePublisert = () => A.avtaler.versjoner.filter(v=>v.publisert).sort((a,b)=>String(b.publisert).localeCompare(String(a.publisert)))[0]||null;
 
 // ---------- Visning ----------
-const FANER = [['kunder','Kunder'],['bestillinger','Bestillinger'],['brukere','Brukere'],['meldinger','Meldinger'],['avtaler','Avtaler'],['kopi','Sikkerhetskopi'],['abonnement','Abonnement'],['logg','Logg']];
+const FANER = [['kunder','Kunder'],['bestillinger','Bestillinger'],['henvendelser','Henvendelser'],['brukere','Brukere'],['meldinger','Meldinger'],['avtaler','Avtaler'],['kopi','Sikkerhetskopi'],['abonnement','Abonnement'],['logg','Logg']];
 const nyeSaker = () => A.sup.liste.filter(t=>t.uleste>0).length;
 function render(){ renderFaner(); renderInnhold(); }
 function renderFaner(){
-  const tall={meldinger:[nyeSaker(),'med nye meldinger'], bestillinger:[nyeBestillinger(),'nye']};
+  const tall={meldinger:[nyeSaker(),'med nye meldinger'], bestillinger:[nyeBestillinger(),'nye'], henvendelser:[nyeHenvendelser(),'nye']};
   document.getElementById('faner').innerHTML = FANER.map(([k,t])=>{ const [n,hva]=tall[k]||[0,''];
     return `<button class="${A.fane===k?'on':''}" onclick="byttFane('${k}')"${n?` aria-label="${t}, ${n} ${hva}"`:''}>${t}${n?` <span class="ateller">${n}</span>`:''}</button>`; }).join('');
 }
-function byttFane(k){ A.fane=k; A.valgt=null; A.utkast=null; A.sup.valgt=null; A.best.valgt=null; render(); window.scrollTo(0,0); if(k==='meldinger') lastSupport().then(render); if(k==='bestillinger') lastBestillinger().then(render); }
+function byttFane(k){ A.fane=k; A.valgt=null; A.utkast=null; A.sup.valgt=null; A.best.valgt=null; A.henv.valgt=null; render(); window.scrollTo(0,0); if(k==='henvendelser') lastHenvendelser().then(render); if(k==='meldinger') lastSupport().then(render); if(k==='bestillinger') lastBestillinger().then(render); }
 function renderInnhold(){
-  const v = {kunder: A.valgt ? visPraksis : visKunder, bestillinger: A.best.valgt ? visBestilling : visBestillinger, brukere: visBrukere, meldinger: A.sup.valgt ? visSak : visMeldinger, avtaler: A.utkast ? visUtkast : visAvtaler, kopi: visKopi, abonnement: visAbonnement, logg: visLogg}[A.fane];
+  const v = {kunder: A.valgt ? visPraksis : visKunder, bestillinger: A.best.valgt ? visBestilling : visBestillinger, henvendelser: A.henv.valgt ? visHenvendelse : visHenvendelser, brukere: visBrukere, meldinger: A.sup.valgt ? visSak : visMeldinger, avtaler: A.utkast ? visUtkast : visAvtaler, kopi: visKopi, abonnement: visAbonnement, logg: visLogg}[A.fane];
   document.getElementById('main').innerHTML = v();
   if(A.fane==='abonnement' && !A.ab.lastet) lastAbonnement();
 }
@@ -626,6 +627,75 @@ async function slettBestilling(id){
   if(await gjor(()=>rpc('admin_slett_bestilling',{p_id:id}), 'Bestillingen er slettet')){ closeModal(); A.best.valgt=null; await lastBestillinger(); render(); }
 }
 
+// ---------- Henvendelser fra kontaktskjemaet på nettsiden ----------
+// Nettsiden (Kontakt oss) sender meldingen til databasen. Et varsel går til kontakt@daltek.no.
+const henvPill = h => h.status==='ny' ? '<span class="pill s-utsatt">Ny</span>' : h.status==='besvart' ? '<span class="pill s-fullfort">Besvart</span>' : '<span class="pill s-avlyst">Lukket</span>';
+const nyeHenvendelser = () => A.henv.liste.filter(h=>h.status==='ny').length;
+const henvendelse = id => A.henv.liste.find(h=>h.id===id);
+async function lastHenvendelser(){ try{ A.henv.liste=await rpc('admin_henvendelser')||[]; A.henv.db=true; }catch(e){ A.henv.db=false; } }
+const henvFilter = (h,f) => f==='alle' || (f==='apne' ? h.status==='ny' : f==='besvart' ? h.status==='besvart' : h.status==='lukket');
+function visHenvendelser(){
+  if(A.henv.db===false) return `<h1>Henvendelser</h1><div class="card">Henvendelser er ikke slått på ennå. Kjør <span class="mono">henvendelser_v1.sql</span> i Supabase → SQL Editor, og last siden på nytt.</div>`;
+  const f=A.henv.filter, l=A.henv.liste.filter(h=>henvFilter(h,f)), ant = k => A.henv.liste.filter(h=>henvFilter(h,k)).length;
+  return `<div class="row between"><h1>Henvendelser</h1><button class="btn" onclick="lastHenvendelser().then(render)">Oppdater</button></div>
+  <div class="chips" style="margin:0 0 10px">${[['apne','Nye'],['besvart','Besvart'],['lukket','Lukket'],['alle','Alle']].map(([k,t])=>`<button class="chip ${f===k?'on':'x'}" onclick="A.henv.filter='${k}';renderInnhold()">${t} (${ant(k)})</button>`).join('')}</div>
+  ${l.length ? `<div class="card list0 tabellramme"><table class="atabell"><thead><tr><th>Status</th><th>Tema</th><th>Fra</th><th>Melding</th><th>Mottatt</th></tr></thead><tbody>
+    ${l.map(h=>`<tr class="klikk${h.lest?'':' ulest'}" onclick="apneHenvendelse(${js(h.id)})"><td>${henvPill(h)}</td><td>${esc(h.tema)}</td>
+      <td><strong>${esc(h.navn)}</strong><div class="small muted">${esc(h.epost)}</div></td>
+      <td class="small" style="max-width:360px">${esc(String(h.melding||'').slice(0,140))}${String(h.melding||'').length>140?' …':''}</td><td class="small">${esc(fmtTs(h.opprettet))}</td></tr>`).join('')}</tbody></table></div>`
+    : `<div class="card muted">Ingen henvendelser${A.henv.liste.length?' med dette filteret':' ennå'}.</div>`}
+  <p class="small muted">Henvendelsene kommer fra skjemaet «Kontakt oss» på nettsiden. Du får et varsel på kontakt@daltek.no når det kommer en ny.</p>`;
+}
+async function apneHenvendelse(id){
+  A.henv.valgt=id; renderInnhold(); window.scrollTo(0,0);
+  const h=henvendelse(id); if(h && !h.lest){ h.lest=new Date().toISOString(); try{ await rpc('admin_henvendelse_sett',{p_id:id, d:{lest:true}}); }catch(e){} renderFaner(); }
+}
+function henvSvarLenke(h){
+  const fornavn=String(h.navn||'').split(' ')[0];
+  const sitat=String(h.melding||'').split('\n').map(l=>'> '+l).join('\n');
+  const tekst=['Hei '+fornavn+',','','Takk for meldingen.','','','Hilsen','ViaVet','','','Du skrev '+fmtTs(h.opprettet)+':',sitat].join('\n');
+  return 'mailto:'+encodeURIComponent(h.epost)+'?subject='+encodeURIComponent('Re: '+h.tema+' (ViaVet)')+'&body='+encodeURIComponent(tekst);
+}
+function visHenvendelse(){
+  const h=henvendelse(A.henv.valgt); if(!h){ A.henv.valgt=null; return visHenvendelser(); }
+  const id=js(h.id);
+  return `<button class="linkbtn" onclick="A.henv.valgt=null;renderInnhold()">← Alle henvendelser</button>
+  <div class="row between" style="margin-top:6px"><h1 style="margin:0">${esc(h.tema)}</h1><div>${henvPill(h)}</div></div>
+  <div class="todelt">
+  <div>
+    <h3>Meldingen</h3><div class="card"><div style="white-space:pre-wrap;overflow-wrap:anywhere">${esc(h.melding)}</div></div>
+    <div class="row" style="gap:8px;flex-wrap:wrap;margin-top:12px">
+      <a class="btn primary" href="${esc(henvSvarLenke(h))}">Svar på e-post</a>
+      ${h.status!=='besvart'?`<button class="btn" onclick="settHenvendelse(${id},{status:'besvart'},'Merket som besvart')">Merk som besvart</button>`:''}
+      ${h.status!=='lukket'?`<button class="btn" onclick="settHenvendelse(${id},{status:'lukket'},'Henvendelsen er lukket')">Lukk</button>`:''}
+      ${h.status!=='ny'?`<button class="btn" onclick="settHenvendelse(${id},{status:'ny'},'Satt tilbake til ny')">Sett tilbake til ny</button>`:''}</div>
+    <p class="small muted">«Svar på e-post» åpner et utkast i ditt eget e-postprogram, med meldingen sitert.</p>
+  </div>
+  <div>
+    <h3>Fra</h3><div class="card"><div class="kv">
+      <div>Navn</div><div>${esc(h.navn)}</div>
+      <div>E-post</div><div><a href="mailto:${esc(h.epost)}">${esc(h.epost)}</a></div>
+      <div>Telefon</div><div>${h.telefon?`<a href="tel:${esc(String(h.telefon).replace(/[^+0-9]/g,''))}">${esc(h.telefon)}</a>`:'–'}</div>
+      <div>Praksis</div><div>${esc(h.praksis||'–')}</div>
+      <div>Mottatt</div><div>${esc(fmtTs(h.opprettet))}${h.endret?` · endret ${esc(fmtTs(h.endret))}`:''}</div></div></div>
+    <h3>Notat</h3><div class="card"><label class="f" for="hn-notat" style="margin-top:0">Bare for deg</label><textarea id="hn-notat" rows="4">${esc(h.notat||'')}</textarea>
+      <button class="btn sm" style="margin-top:10px" onclick="settHenvendelse(${id},{notat:verdi('hn-notat')},'Notatet er lagret')">Lagre notat</button></div>
+    <h3>Slette</h3><div class="card"><button class="btn sm warn" onclick="slettHenvendelseDialog(${id})">Slett henvendelsen …</button>
+      <p class="small muted" style="margin:10px 0 0">Slett henvendelser du ikke trenger lenger. Da fjernes navn, e-post og meldingen.</p></div>
+  </div></div><div style="height:40px"></div>`;
+}
+async function settHenvendelse(id, d, ok){
+  if(await gjor(()=>rpc('admin_henvendelse_sett',{p_id:id, d}), ok)){ await lastHenvendelser(); render(); }
+}
+function slettHenvendelseDialog(id){
+  const h=henvendelse(id); if(!h) return;
+  modal(`<h2>Slette henvendelsen?</h2><p class="small">Henvendelsen fra ${esc(h.navn)} (${esc(h.epost)}) slettes helt og kan ikke hentes tilbake.</p>
+    <div class="row" style="justify-content:flex-end;gap:8px;margin-top:14px"><button class="btn" onclick="closeModal()">Avbryt</button><button class="btn primary" onclick="slettHenvendelse(${js(id)})">Slett</button></div>`);
+}
+async function slettHenvendelse(id){
+  if(await gjor(()=>rpc('admin_slett_henvendelse',{p_id:id}), 'Henvendelsen er slettet')){ closeModal(); A.henv.valgt=null; await lastHenvendelser(); render(); }
+}
+
 // ---------- Meldinger fra kundene ----------
 // Kundene skriver i appen (Mer → Hjelp og kontakt). Svaret kommer tilbake der.
 const SAK_TYPE = {sporsmal:'Spørsmål', feil:'Feil', onske:'Ønske'};
@@ -714,7 +784,8 @@ async function settSakStatus(st){
 // Nye meldinger hentes hvert annet minutt mens siden er åpen
 // Bare listen tegnes på nytt, så et svar du holder på å skrive, ikke forsvinner
 setInterval(()=>{ if(A.me && document.visibilityState==='visible' && A.sup.db) lastSupport().then(()=>{ if(A.fane==='meldinger' && !A.sup.valgt) render(); else renderFaner(); });
-  if(A.me && document.visibilityState==='visible' && A.best.db) lastBestillinger().then(()=>{ if(A.fane==='bestillinger' && !A.best.valgt) render(); else renderFaner(); }); }, 120000);
+  if(A.me && document.visibilityState==='visible' && A.best.db) lastBestillinger().then(()=>{ if(A.fane==='bestillinger' && !A.best.valgt) render(); else renderFaner(); });
+  if(A.me && document.visibilityState==='visible' && A.henv.db) lastHenvendelser().then(()=>{ if(A.fane==='henvendelser' && !A.henv.valgt) render(); else renderFaner(); }); }, 120000);
 
 // ---------- Kunder ----------
 function visKunder(){
