@@ -3381,7 +3381,7 @@ const MI = {
 };
 ICON.dhp = ICON.dhp || MI.dhp;
 
-const APP_VERSJON = '16.12.2026 00.46';
+const APP_VERSJON = '16.12.2026 test 2';
 // Supportadressen står ikke i koden, som er offentlig på GitHub. Den hentes fra avtalen (Del 1, punkt 7),
 // som bare innloggede brukere kan lese. Endres adressen i en ny avtaleversjon, følger appen med.
 function supportEpost(){
@@ -3407,6 +3407,7 @@ function hjelpSkjul(id){ UI.hjelpApen[id]=false; const l=skjulteHjelp(); if(!l.i
   ['ht-','hk-'].forEach(p=>{ const el=document.getElementById(p+id); if(el) el.remove(); }); toast('Skjult. Du kan vise den igjen under Innstillinger.'); }
 function hjelpVisAlle(){ try{ localStorage.removeItem(HJELP_NOKKEL); }catch(e){} render(); toast('Hjelpetekstene vises igjen'); }
 const HVA_NYTT = [
+  ['16.12.2026', 'Appen kan startes uten nett, også når den har vært lukket. Det du skriver, lagres på enheten og sendes når du får dekning.'],
   ['16.12.2026', 'Sikrere lagring: en journal som ikke kan åpnes, blir låst, så den ikke skrives over. Appen sier fra når enheten er full, og beholder det som ikke er sendt ennå.'],
   ['15.12.2026', 'Rettet: i «Flere dyr» og i Journalmaler kan enheten velges for alle medisiner, også de som bare har én eller ingen enhet i medisinlisten, med «Annen enhet …» for nye enheter.'],
   ['15.12.2026', '«Lagre som mal»: søk etter tjenester fra varelisten med «+ Legg til tjeneste», også de som ikke ligger på oppdraget.'],
@@ -3870,7 +3871,7 @@ function vedlFyll(){
 function bildeApne(p){ const u=VEDL.cache[p]; if(!u || u==='slettet') return;
   modal(`<h2 style="margin:0;font-size:19px">Skjermbilde</h2><div class="bildevis"><img src="${u}" alt="Skjermbildet i full størrelse"></div><button type="button" class="btn" onclick="closeModal()">Lukk</button>`); }
 const hjelpSpm = (vet, sp) => `
-    ${sp('Kan jeg bruke appen uten nett?','Ja. Endringene lagres på enheten og sendes når nettet er tilbake. Kortet øverst i Mer viser om alt er lagret.')}
+    ${sp('Kan jeg bruke appen uten nett?','Ja, også når appen har vært lukket. Du må ha logget inn og låst opp journalen på enheten før. Endringene lagres på enheten og sendes når nettet er tilbake. Kortet øverst i Mer viser om alt er lagret. Ikke logg ut uten nett.')}
     ${vet?sp('Jeg har glemt journalpassordet','Trykk «Glemt journalpassordet?» når appen ber om passordet, og skriv inn gjenopprettingsnøkkelen. Deretter lager du et nytt passord.'):''}
     ${vet?sp('Gjenopprettingsnøkkelen kan ha kommet på avveie','Gå til Mer → Innstillinger → Journalpassord og lag en ny gjenopprettingsnøkkel. Den gamle slutter da å virke. Oppbevar den nye trygt, og aldri sammen med sikkerhetskopiene.'):''}
     ${sp('Jeg har fått ny telefon','Flytt autentiseringsappen til den nye telefonen først. Åpne så Vet-oppdrag og logg inn med e-post, passord og koden fra autentiseringsappen.'+(vet?' Til slutt skriver du journalpassordet.':''))}
@@ -3909,6 +3910,7 @@ VIEWS.hjelp = () => {
 VIEWS.om = () => `${tilbakeKnapp('meny')}<h1 style="margin-top:2px">Om Vet-oppdrag</h1>
   <div class="card"><div class="kv">
     <div>Versjon</div><div>${esc(APP_VERSJON)}</div>
+    <div>Start uten nett</div><div>${navigator.serviceWorker&&navigator.serviceWorker.controller?'Klar på denne enheten':'Ikke klar ennå. Åpne appen én gang til med nett'}</div>
     ${ME.praksis?`<div>Praksis</div><div>${esc(ME.praksis)}${ME.medlem&&!ME.medlem.live?' (test)':''}</div>`:''}
     <div>Support</div><div>Se Hjelp og kontakt</div></div></div>
   <h3>Hva er nytt</h3><div class="card list0">${HVA_NYTT.map(([d,t])=>`<div class="rad" style="align-items:flex-start"><span class="grow"><strong class="blk small">${esc(d)}</strong><span class="sub" style="color:var(--ink)">${esc(t)}</span></span></div>`).join('')}</div>
@@ -4499,7 +4501,7 @@ const radFraWrap = (w,p) => ({[p+'_salt']:w.salt, [p+'_iter']:w.iter, [p+'_iv']:
 
 async function journalnokkel(){
   // Returnerer true når nøkkelen er klar, ellers vises riktig skjerm
-  const lagret = await NOKKELLAGER.hent(nokkelId()); JN=null;
+  const lagret = await NOKKELLAGER.hent(nokkelId()); if(!LOKAL_START) JN=null;
   let rad=null, nett=true;
   try{ const r=await sb.from('nokler').select('*').eq('praksis_id',ME.medlem.praksis_id).maybeSingle(); if(r.error) throw r.error; rad=r.data; }
   catch(e){ nett=false; }
@@ -4736,7 +4738,10 @@ function bekreftImport(){
 
 // ================= Innlogging (Supabase) =================
 const hashType = new URLSearchParams(location.hash.slice(1)).get('type');
-const sb = window.supabase.createClient(SB_URL, SB_KEY, {auth:{persistSession:true, autoRefreshToken:true, detectSessionInUrl:true, flowType:'implicit'}});
+// Uten tidsgrense kan en forespørsel henge i det uendelige på dårlig dekning og stoppe all lagring
+const hentMedGrense = (u,o={}) => { const t=AbortSignal.timeout ? AbortSignal.timeout(90000) : undefined;
+  return fetch(u, Object.assign({}, o, t ? {signal: o.signal && AbortSignal.any ? AbortSignal.any([o.signal,t]) : (o.signal||t)} : {})); };
+const sb = window.supabase.createClient(SB_URL, SB_KEY, {global:{fetch:hentMedGrense}, auth:{persistSession:true, autoRefreshToken:true, detectSessionInUrl:true, flowType:'implicit'}});
 const ME = {user:null, medlem:null, praksis:'', trengerPassord: hashType==='invite' || hashType==='recovery'};
 const loginEl = () => document.getElementById('login');
 const loginBody = h => { document.getElementById('login-body').innerHTML=h; document.getElementById('login-err').textContent=''; loginEl().classList.remove('login-bred'); loginEl().style.display='flex'; loginEl().scrollTop=0; loginTastatur(); };
@@ -4853,16 +4858,55 @@ async function bekreftMfaKode(){
   const {error}=await sb.auth.mfa.challengeAndVerify({factorId:f.id, code:document.getElementById('mk-c').value.trim()});
   if(error) return loginErr(oversett(error.message)); fortsett();
 }
+// ---------- Start uten nett ----------
+// Har brukeren logget inn med to-trinns kode og låst opp journalen på denne enheten før, åpnes appen med det som ligger der.
+// LOKAL_START=true: appen er åpnet uten at serveren er spurt. Ingenting sendes før innlogging, tilgang og avtale er sjekket (nettStart).
+let LOKAL_START=false, NETT_START=null;
+const VENT_START_MS=4000;
+const lesLokal = k => { try{ return JSON.parse(localStorage.getItem(k)||'null'); }catch(e){ return null; } };
+async function lokalKlar(){
+  const okt=lesLokal('sb-'+new URL(SB_URL).hostname.split('.')[0]+'-auth-token'), user=okt&&okt.user; if(!user||!user.id||!okt.refresh_token) return null;
+  let krav={}; try{ krav=JSON.parse(atob(okt.access_token.split('.')[1].replace(/-/g,'+').replace(/_/g,'/'))); }catch(e){}
+  if(krav.aal!=='aal2' || krav.sub!==user.id) return null;
+  const m=lesLokal('vet5-medlem-'+user.id); if(!m || m.user_id!==user.id || m.aktiv===false || (m.status && m.status!=='aktiv')) return null;
+  if(!localStorage.getItem('vet5-cache-'+user.id)) return null;
+  if(m.rolle!=='veterinaer') return {user, m};
+  const n=lesLokal('vet5-nokler-'+m.praksis_id), l=await NOKKELLAGER.hent('jn-'+user.id+'-'+m.praksis_id);
+  return n && l && l.k && l.id===n.opprettet ? {user, m, n, k:l.k} : null;
+}
+function startLokalt(lok){
+  if(LOKAL_START) return;
+  LOKAL_START=true; ME.user=lok.user; ME.medlem=lok.m; ME.praksis=lok.m.praksisNavn||'';
+  if(lok.n){ NOKLER=lok.n; JN=lok.k; }
+  UI.role = lok.m.rolle==='veterinaer' ? lagretModus() : 'erik'; UI.view = UI.role==='mia' ? 'idag' : 'eksport'; UI.current=null; UI.retur=null;
+  loginEl().style.display='none'; cacheLoad(); innLastLokal(); render();
+}
 async function fortsett(){
-  const {data:{session}}=await sb.auth.getSession();
-  if(!session){ ME.user=null; return visLogin(); }
+  const lok = LOKAL_START || ME.medlem || ME.trengerPassord ? null : await lokalKlar();
+  if(lok && navigator.onLine===false) return startLokalt(lok);
+  const p=nettStart(lok);
+  if(!lok) return p;
+  // Dekning på skjermen, men ingen svar: åpne med det som ligger på enheten, og fortsett å spørre serveren i bakgrunnen
+  setTimeout(()=>{ const el=document.getElementById('main'); if(!S_EIER && loginEl().style.display==='none' && !el.innerHTML) el.innerHTML='<div class="empty" role="status">Åpner appen …</div>'; }, 700);
+  let ferdig=false; p.then(()=>{ ferdig=true; }, ()=>{ ferdig=true; });
+  await Promise.race([p.catch(()=>{}), new Promise(ok=>setTimeout(ok,VENT_START_MS))]);
+  if(!ferdig) startLokalt(lok);
+}
+// Bare én om gangen, så to forsøk ikke går i beina på hverandre
+function nettStart(lok){ if(!NETT_START) NETT_START=nettStartInn(lok).finally(()=>{ NETT_START=null; }); return NETT_START; }
+async function nettStartInn(lok){
+  const {data:{session}, error:oktFeil}=await sb.auth.getSession();
+  if(!session){
+    if(oktFeil && oktFeil.name==='AuthRetryableFetchError'){ if(LOKAL_START) return renderSync(); if(lok) return startLokalt(lok); visLogin(); return loginErr('Ingen kontakt med serveren. Sjekk nettet, og prøv igjen.'); }
+    ME.user=null; return visLogin(); }
   ME.user=session.user;
   const {data:aal}=await sb.auth.mfa.getAuthenticatorAssuranceLevel();
+  if(!aal){ if(LOKAL_START) return renderSync(); if(lok) return startLokalt(lok); }
   const harFaktor = aal && aal.nextLevel==='aal2';
   if(harFaktor && aal.currentLevel!=='aal2') return visMfaKode();
   if(ME.trengerPassord) return visNyttPassord();
   if(!harFaktor) return visMfaOppsett();
-  let m=null;
+  let m=null, spurt=true;
   try{
     const {data,error}=await sb.from('medlemmer').select('*').eq('user_id',ME.user.id).maybeSingle(); if(error) throw error; m=data;
     // select('*'): appen virker også før kolonnen «nullstilt» finnes. Feiler oppslaget, brukes lagret medlemskap, slik at appen aldri tror at en live praksis er i test.
@@ -4871,9 +4915,13 @@ async function fortsett(){
     // Overgang fra test til ekte drift, eller blank start (golive.sql kjørt på nytt): kast data som ligger lagret på denne enheten,
     // så de verken vises eller lastes opp igjen. Lagret medlemskap uten «nullstilt» er fra en eldre versjon og regnes som uendret.
     if(m && m.live){ try{ const f=JSON.parse(localStorage.getItem('vet5-medlem-'+ME.user.id)||'null');
-      if(!f || !f.live || (f.nullstilt!==undefined && (f.nullstilt||null)!==m.nullstilt)) localStorage.removeItem('vet5-cache-'+ME.user.id); }catch(e){} }
+      if(!f || !f.live || (f.nullstilt!==undefined && (f.nullstilt||null)!==m.nullstilt)) { localStorage.removeItem('vet5-cache-'+ME.user.id);
+        // Appen er alt åpnet med de gamle dataene: lagre den nye statusen og start på nytt uten dem
+        if(LOKAL_START){ localStorage.setItem('vet5-medlem-'+ME.user.id, JSON.stringify(m)); ME.user=null; ME.medlem=null; SYNC.dirty=false; return location.reload(); } } }catch(e){} }
     if(m) try{ localStorage.setItem('vet5-medlem-'+ME.user.id, JSON.stringify(m)); }catch(e){}
-  }catch(e){ try{ m=JSON.parse(localStorage.getItem('vet5-medlem-'+ME.user.id)||'null'); }catch(x){} }
+  }catch(e){ spurt=false; m=lesLokal('vet5-medlem-'+ME.user.id); }
+  if(!spurt && LOKAL_START) return renderSync();
+  if(!spurt && lok) return startLokalt(lok);
   if(!m) return loginBody(`<p><strong>Kontoen din har ikke tilgang ennå.</strong></p><p class="small muted">Du er logget inn som ${esc(ME.user.email)}, men kontoen er ikke koblet til en praksis. Be administrator kjøre roller.sql med denne e-postadressen.</p><button class="btn" onclick="loggUtNa()">Logg ut</button>`);
   if(m.aktiv===false || (m.status && m.status!=='aktiv')) return visStengt(m);
   // Veterinæren får arbeidsmodusen hun brukte sist på denne enheten (Klinikk eller Kontor). Regnskapsføreren har bare Kontor.
@@ -4883,6 +4931,9 @@ async function fortsett(){
   ME.medlem=m; ME.praksis=m.praksisNavn||''; UI.role = rolle;
   AVTALE_TID=0; if(!(await avtaleSjekk())) return;
   if(m.rolle==='veterinaer' && !(await journalnokkel())) return;
+  // Appen er alt åpnet uten nett: behold det som er skrevet, og begynn å lagre. Ikke tegn skjermen på nytt mens noen skriver.
+  if(LOKAL_START && S_EIER===ME.user.id){ LOKAL_START=false; loginEl().style.display='none'; renderSync(); return sync(); }
+  LOKAL_START=false;
   loginEl().style.display='none'; cacheLoad(); innLastLokal(); render(); sync();
 }
 // ================= Stengt tilgang og avtale =================
@@ -4951,7 +5002,7 @@ function loggUt(){
 async function loggUtNa(){
   if(SYNC.dirty){ try{ await sync(); }catch(e){} }
   if(ME.user){ try{ localStorage.removeItem('vet5-cache-'+ME.user.id); localStorage.removeItem('vet5-medlem-'+ME.user.id); sessionStorage.removeItem(mfaNokkel()); }catch(e){} if(ME.medlem) await NOKKELLAGER.slett(nokkelId()); }
-  JN=null; NOKLER=null;
+  JN=null; NOKLER=null; LOKAL_START=false; S_EIER=null;
   await sb.auth.signOut();
   S={kunder:[],oppdrag:[],maler:[],varer:[],medisiner:[],vakter:[]}; SYNC.base={}; ME.user=null; ME.medlem=null;
   document.getElementById('main').innerHTML=''; document.getElementById('syncbar').innerHTML=''; const hl=document.getElementById('handling'); if(hl) hl.remove(); document.body.classList.remove('besok'); visLogin();
@@ -4963,16 +5014,18 @@ const TOM = () => ({kunder:[],oppdrag:[],maler:[],varer:[],medisiner:[],vakter:[
 let SISTE_KOPI = null;
 // Full lagring på enheten: da lagres bare det som ikke er sendt til serveren. Resten hentes derfra.
 // LOKAL: '' = alt er lagret, 'delvis' = bare det usendte, 'feil' = ingenting kunne lagres.
-let LOKAL='', LOKAL_OK=false;
+let LOKAL='', LOKAL_OK=false, S_EIER=null, S_DELVIS=false;   // S_EIER: brukeren dataene i minnet tilhører. S_DELVIS: bare det usendte lå på enheten
 function settLokal(v){ if(LOKAL===v) return; LOKAL=v; LOKAL_OK=false; renderSync(); }
 function cacheSave(){ if(!ME.user) return; const nk='vet5-cache-'+ME.user.id;
-  try{ localStorage.setItem(nk, JSON.stringify({S, base:SYNC.base})); settLokal(''); return; }catch(e){}
+  try{ localStorage.setItem(nk, JSON.stringify({S, base:SYNC.base, delvis:S_DELVIS||undefined})); settLokal(''); return; }catch(e){}
   const usendt=endredeNokler(), d=TOM(), base={};
   for(const [p,a,key] of SAML) d[a]=(S[a]||[]).filter(x=>{ const k=p+':'+key(x); if(!(k in usendt)) return false; if(SYNC.base[k]!==undefined) base[k]=SYNC.base[k]; return true; });
-  try{ localStorage.setItem(nk, JSON.stringify({S:d, base})); settLokal('delvis'); }
+  try{ localStorage.setItem(nk, JSON.stringify({S:d, base, delvis:true})); settLokal('delvis'); }
   catch(e){ console.error('Lokal lagring', e); settLokal('feil'); } }
 function cacheLoad(){
-  try{ const c=JSON.parse(localStorage.getItem('vet5-cache-'+ME.user.id)||'null'); if(c && c.S){ S=Object.assign(TOM(), c.S); SYNC.base=c.base||{}; S.oppdrag.forEach(migrerFlokk);
+  if(S_EIER && S_EIER!==ME.user.id){ S=TOM(); SYNC.base={}; }   // aldri ta med data fra en annen bruker
+  S_EIER=ME.user.id; S_DELVIS=false;
+  try{ const c=JSON.parse(localStorage.getItem('vet5-cache-'+ME.user.id)||'null'); if(c && c.S){ S=Object.assign(TOM(), c.S); SYNC.base=c.base||{}; S_DELVIS=!!c.delvis; S.oppdrag.forEach(migrerFlokk);
     // Lagret av en eldre versjon, som ikke merket journaler den ikke kunne lese
     S.oppdrag.forEach(o=>{ if(!o.ulest && o.henvendelse===ULEST_TEKST && !(o.dyr||[]).length){ const k='o:'+o.id, uendret=JSON.stringify(o)===SYNC.base[k]; o.ulest=true; if(uendret) SYNC.base[k]=JSON.stringify(o); } }); } }catch(e){}
   SYNC.dirty = Object.keys(endredeNokler()).length>0;
@@ -5058,6 +5111,7 @@ const fraVakt = r => Object.assign({id:r.id, fra:new Date(r.fra).toISOString(), 
 
 function scheduleSync(){ SYNC.dirty=true; clearTimeout(SYNC.timer); SYNC.timer=setTimeout(()=>sync(),1200); renderSync(); }
 async function sync(){
+  if(LOKAL_START){ if(navigator.onLine!==false) nettStart().catch(e=>{ console.error(e); }); renderSync(); return; }
   if(!ME.medlem || AVTALE_SPERRET) return;
   if(SYNC.running){ SYNC.again=true; return; }
   // Avtalen: sjekkes før noe sendes hvis appen ble åpnet uten nett, og ellers hvert kvarter.
@@ -5070,6 +5124,8 @@ async function sync(){
   const vet = ME.medlem.rolle==='veterinaer';
   const chk = r => { if(r.error) throw r.error; return r; };
   try{
+    // Uten gyldig økt ville spørringene gått som ikke innlogget
+    { const {data:{session}, error}=await sb.auth.getSession(); if(!session) throw error || new Error('Innloggingen er utløpt'); if(session.user.id!==ME.user.id) throw new Error('En annen bruker er logget inn i et annet vindu. Last siden på nytt.'); }
     // 1. Send lokale endringer
     const ch=endredeNokler(), sendt={}, b={k:[],o:[],u:[],j:[],m:[],v:[],l:[],w:[],c:[],f:[]};
     for(const k in ch){ const x=ch[k], p=k[0];
@@ -5175,7 +5231,7 @@ async function sync(){
     const forJSON=JSON.stringify(S), ny=TOM(), map={k:'kunder',o:'oppdrag',m:'maler',v:'varer',l:'medisiner',w:'vakter',c:'kolleger'};
     for(const k in ut) ny[map[k[0]]].push(ut[k]);
     ny.kunder.sort((a,b)=>a.nr-b.nr); ny.varer.sort((a,b)=>a.nr-b.nr);
-    S=ny; cacheSave(); SYNC.dirty=Object.keys(endredeNokler()).length>0; SYNC.state='ok'; SYNC.feil=''; SYNC.last=new Date();
+    S=ny; S_DELVIS=false; cacheSave(); SYNC.dirty=Object.keys(endredeNokler()).length>0; SYNC.state='ok'; SYNC.feil=''; SYNC.last=new Date();
     let innEndret=false; try{ innEndret=await innHent(); }catch(e){}
     let meldEndret=false; try{ meldEndret=await meldSjekk(); }catch(e){}
     if((JSON.stringify(S)!==forJSON || innEndret || meldEndret) && !erIRedigering()) render(); else { if(meldEndret) renderFrame(); renderSync(); }
@@ -5184,6 +5240,7 @@ async function sync(){
 }
 const erIRedigering = () => { const a=document.activeElement; return (a && /INPUT|TEXTAREA|SELECT/.test(a.tagName)) || !!document.querySelector('#modal .modal'); };
 function syncStatus(){
+  if(LOKAL_START) return {dot:'err', txt:'Uten kontakt med serveren. Det du skriver, lagres på enheten'+(S_DELVIS?'. Tidligere oppdrag vises når du har nett':'')};
   if(SYNC.state==='busy') return {dot:'busy', txt:'Lagrer …'};
   if(SYNC.state==='err') return {dot:'err', txt: navigator.onLine===false ? 'Uten nett – endringer lagres på enheten' : 'Kunne ikke lagre: '+esc(SYNC.feil)};
   if(SYNC.dirty) return {dot:'busy', txt:'Venter med å lagre …'};
@@ -5200,7 +5257,7 @@ function lagreIkon(s){
 function renderSync(){
   const el=document.getElementById('syncbar'), kn=document.getElementById('lagre'); if(!el) return;
   if(!ME.user||!ME.medlem){ el.innerHTML=''; if(kn) kn.style.display='none'; maalTopp(); return; }
-  const s=syncStatus(), feil=SYNC.state==='err';
+  const s=syncStatus(), feil=SYNC.state==='err'||LOKAL_START;
   if(kn){ kn.style.display=''; kn.className='lagre s-'+(feil?(navigator.onLine===false?'off':'err'):(s.dot||'vent')); kn.innerHTML=lagreIkon(s).replace('width="22" height="22"',''); kn.setAttribute('aria-label',s.txt.replace(/<[^>]+>/g,'')); kn.title=s.txt.replace(/<[^>]+>/g,''); }
   el.innerHTML = feil ? `<div class="syncbar" role="status"><span class="grow">${s.txt}</span>${navigator.onLine===false?'':`<button class="linkbtn" onclick="sync()">Prøv igjen</button>`}</div>` : '';
   if(LOKAL==='feil') el.innerHTML += `<div class="syncbar" role="alert"><span class="grow">Enheten er full. Det du skriver, lagres ikke på enheten. ${SYNC.dirty||feil?'La appen stå åpen til du har nett og alt er lagret.':'Alt er lagret på serveren, men ikke skriv uten nett.'}</span></div>`;
@@ -5219,6 +5276,9 @@ sb.auth.onAuthStateChange(ev=>{ if(ev==='PASSWORD_RECOVERY'){ ME.trengerPassord=
 document.addEventListener('keydown',e=>{ if(e.key==='Escape') closeModal(); });
 brukTema();
 fortsett();
+if('serviceWorker' in navigator) window.addEventListener('load',()=>{ navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).catch(e=>console.warn('Start uten nett er ikke klar', e)); });
+// Be nettleseren om ikke å slette det som ligger på enheten når den trenger plass
+try{ if(navigator.storage&&navigator.storage.persist) navigator.storage.persist().catch(()=>{}); }catch(e){}
 
 </script>
 </body>
