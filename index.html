@@ -1007,7 +1007,55 @@ const enhetFor = navn => { const m=medFraNavn(navn); const l=m?medEnheter(m):[];
 function sistEnhet(navn){ let b=null; S.oppdrag.forEach(o=>alleMedLinjer(o).forEach(m=>{ if(m.navn===navn && m.enhet && (!b || (m.tid||'')>(b.tid||''))) b=m; })); return b ? b.enhet : null; }
 function forvalgtEnhet(med){ const l=medEnheter(med), s=sistEnhet(med.navn); return l.find(u=>u.enhet===s) || l[0]; }
 const enhetsliste = () => [...new Set([...STD_ENHETER, ...S.medisiner.flatMap(m=>medEnheter(m).map(u=>u.enhet)).filter(Boolean)])];
-const prisTekst = med => medEnheter(med).map(u=>`${kr(u.pris)} kr${u.enhet?' / '+esc(u.enhet):''}`).join(' · ');
+// Priser uten avrunding (ønske 16.12): to desimaler, eller opptil fire når prisen er lavere, som per ml
+const krPris = n => (Number(n)||0).toLocaleString('nb-NO',{minimumFractionDigits:2,maximumFractionDigits:4});
+const prisTekst = med => medEnheter(med).map(u=>`${krPris(u.pris)} kr${u.enhet?' / '+esc(u.enhet):''}`).join(' · ');
+// ---- Medisinpriser regnet ut fra innkjøp (ønske 16.12) ----
+// Medisinen legges inn i pakningen den kjøpes i: pakning (for eksempel flaske), innhold i ml, innkjøpspris uten mva,
+// påslag i % på pakningen og påslag i % per ml. Salgsprisene regnes ut og lagres i enheter som før, uten avrunding,
+// så resten av appen (Behandling, maler, faktura) virker som før. Oppsettet lagres som kalk på første enhet.
+// Enheter med fast pris (fra før, eller lagt til senere) beholdes som egne enheter.
+const kalkAv = med => (medEnheter(med).find(u=>u && u.kalk)||{}).kalk || null;
+const kalkPris = (k, enh) => { if(!k) return null; const pa=v=>1+(+v||0)/100;
+  if(String(enh||'').toLowerCase()===String(k.pakning||'').toLowerCase()) return (+k.innkjop||0)*pa(k.paPakke);
+  if(String(enh||'').toLowerCase()==='ml' && +k.innhold>0) return (+k.innkjop||0)/(+k.innhold)*pa(k.paMl);
+  return null; };
+function kalkEnheter(k, fast){
+  const l=[{enhet:k.pakning, pris:kalkPris(k,k.pakning), kalk:k}];
+  if(+k.innhold>0 && String(k.pakning).toLowerCase()!=='ml') l.push({enhet:'ml', pris:kalkPris(k,'ml')});
+  (fast||[]).forEach(u=>{ if(!l.some(x=>x.enhet.toLowerCase()===String(u.enhet).toLowerCase())) l.push({enhet:u.enhet, pris:+u.pris||0, fast:true}); });
+  return l;
+}
+function settKalk(med, k, fast){ const l=kalkEnheter(k, fast); med.enheter=l; med.pris=l[0].pris; med.enhet=l[0].enhet; med.endret=nowTs(); }
+const kalkFast = med => medEnheter(med).filter(u=>u.fast);
+const r4 = v => Math.round((+v||0)*10000)/10000;
+// Regner om en medisin med faste priser til innkjøp og påslag. Antar 10 % påslag på pakningen (dagens liste, sept. 2026).
+// Gir null når medisinen bare har ml eller ingen pakning, da må pakningen legges inn for hånd.
+function kalkFraPriser(med){
+  const l=medEnheter(med).filter(u=>u.enhet), ml=l.find(u=>u.enhet.toLowerCase()==='ml'), andre=l.filter(u=>u!==ml);
+  if(!andre.length) return null;
+  const tall=u=>{ const m=String(u.enhet).match(/^(\d+(?:[.,]\d+)?)\s*ml$/i); return m?+m[1].replace(',','.'):0; };
+  const medTall=andre.filter(u=>tall(u)>0).sort((a,b)=>tall(b)-tall(a));
+  let hoved, innhold=null, pakning;
+  if(medTall.length){ hoved=medTall[0]; innhold=tall(hoved); pakning='flaske'; }
+  else { hoved=andre[0]; pakning=hoved.enhet; if(ml && +ml.pris>0) innhold=Math.round((+hoved.pris)/(+ml.pris)); }
+  const innkjop=Math.round((+hoved.pris||0)/1.1*1000000)/1000000;
+  const k={pakning, innhold:innhold||null, innkjop, paPakke:10, paMl:null};
+  if(innhold) k.paMl = ml && innkjop>0 ? Math.round(((+ml.pris)*innhold/innkjop-1)*10000)/100 : 10;
+  return {k, fast:andre.filter(u=>u!==hoved).map(u=>({enhet:u.enhet, pris:+u.pris||0}))};
+}
+// Én gang per praksis: regn om medisinlisten. Prisene blir som før (bortsett fra brøkdeler av en øre).
+function migrerMedPriser(){
+  let n=0; S.medisiner.forEach(m=>{ if(kalkAv(m)) return; const x=kalkFraPriser(m); if(!x) return; settKalk(m, x.k, x.fast); n++; });
+  return n;
+}
+// Endret pris for en enhet (fra Behandling eller «Flere dyr»): for pakning og ml endres påslaget, ellers fast pris.
+function kalkSettPris(med, enhet, pris){
+  const k=kalkAv(med); if(!k) return null; const e=String(enhet||'').toLowerCase(), fast=kalkFast(med).map(u=>({enhet:u.enhet,pris:u.pris}));
+  if(e===String(k.pakning).toLowerCase()){ if(+k.innkjop>0) k.paPakke=Math.round(((+pris)/(+k.innkjop)-1)*1000000)/10000; else k.innkjop=r4((+pris)/(1+(+k.paPakke||0)/100)); settKalk(med,k,fast); return false; }
+  if(e==='ml' && +k.innhold>0){ if(+k.innkjop>0) k.paMl=Math.round(((+pris)*(+k.innhold)/(+k.innkjop)-1)*1000000)/10000; else k.innkjop=r4((+pris)*(+k.innhold)/(1+(+k.paMl||0)/100)); settKalk(med,k,fast); return false; }
+  const f=fast.find(u=>u.enhet.toLowerCase()===e); if(f) f.pris=+pris; else fast.push({enhet, pris:+pris}); settKalk(med,k,fast); return !f;
+}
 const medMengde = m => `${fmtTall(m.antall)}${(m.enhet||enhetFor(m.navn))?' '+(m.enhet||enhetFor(m.navn)):''}`;
 // Journalen finnes på serveren, men kunne ikke dekrypteres på denne enheten. Da kjenner vi ikke innholdet:
 // den skal aldri skrives over, og medisinene på fakturaen hentes fra det som er lagret på oppdraget.
@@ -2385,6 +2433,19 @@ function medPick(q,i){
 }
 // Ny medisin rett fra søket i besøket. Lagres i medisinlisten og legges på dyret.
 function nyMedFraSok(i){
+  UI.nm={i, navn:UI._medSok||'', pakning:'flaske', innhold:'', innkjop:'', paPakke:10, paMl:10};
+  modal(`<h2>Ny medisin</h2>
+    <label class="f" for="nm-n">Navn</label><input type="text" id="nm-n" value="${esc(UI.nm.navn)}" oninput="UI.nm.navn=this.value;document.getElementById('nm-feil').hidden=true" aria-describedby="nm-feil">
+    <div class="small varseltekst" id="nm-feil" role="alert" hidden></div>
+    <div class="grid2"><div><label class="f" for="nm-pk">Pakning</label><input type="text" id="nm-pk" list="nm-pkl" value="flaske" oninput="UI.nm.pakning=this.value.trim()"><datalist id="nm-pkl">${['flaske','pakke','pose','stk','tube','boks'].map(e=>`<option value="${e}">`).join('')}</datalist></div>
+      <div><label class="f" for="nm-inn">Innhold (ml)</label><input type="number" step="any" min="0" inputmode="decimal" id="nm-inn" placeholder="for eksempel 50" oninput="UI.nm.innhold=this.value"></div></div>
+    <div class="grid2"><div><label class="f" for="nm-ik">Innkjøpspris uten mva</label><input type="number" step="any" min="0" inputmode="decimal" id="nm-ik" oninput="UI.nm.innkjop=this.value"></div>
+      <div><label class="f" for="nm-pa">Påslag (%)</label><input type="number" step="any" inputmode="decimal" id="nm-pa" value="10" oninput="UI.nm.paPakke=UI.nm.paMl=mdTall(this.value)"></div></div>
+    <div class="ts" style="margin-top:6px">Påslaget gjelder både pakningen og ml. Det kan endres per enhet under Mer → Medisinliste.</div>
+    <div class="row" style="justify-content:flex-end;gap:8px;margin-top:14px"><button class="btn" onclick="UI.nm=null;closeModal()">Avbryt</button><button class="btn primary" onclick="lagreNyMedFraSok()">Lagre og legg til</button></div>`);
+  setTimeout(()=>{ const e=document.getElementById(UI.nm&&UI.nm.navn?'nm-ik':'nm-n'); if(e) e.focus(); },50);
+}
+function nyMedFraSokGammel(i){
   UI.nm={i, navn:UI._medSok||'', enhet:'ml', pris:''};
   modal(`<h2>Ny medisin</h2>
     <label class="f" for="nm-n">Navn</label><input type="text" id="nm-n" value="${esc(UI.nm.navn)}" oninput="UI.nm.navn=this.value;document.getElementById('nm-feil').hidden=true" aria-describedby="nm-feil">
@@ -2401,6 +2462,10 @@ function lagreNyMedFraSok(){
   const fins=aktiveMedisiner().find(x=>x.navn.trim().toLowerCase()===navn.toLowerCase());
   let id;
   if(fins) id=fins.id;
+  else if(d.pakning!==undefined){ const ik=mdTall(d.innkjop), inn=mdTall(d.innhold);
+    if(!d.pakning || d.pakning.toLowerCase()==='ml'){ f.textContent='Skriv inn pakningen, for eksempel flaske'; f.hidden=false; return; }
+    if(!(ik>0)){ f.textContent='Skriv inn innkjøpsprisen'; f.hidden=false; document.getElementById('nm-ik').focus(); return; }
+    id=uid(); const med={id, navn, aktiv:true}; settKalk(med, {pakning:d.pakning, innhold:inn>0?inn:null, innkjop:ik, paPakke:+d.paPakke||0, paMl:inn>0?+d.paMl||0:null}, []); S.medisiner.push(med); }
   else { id=uid(); S.medisiner.push({id, navn, pris:Math.round((+String(d.pris).replace(',','.')||0)*100)/100, enhet:String(d.enhet||'').trim(), aktiv:true}); }
   UI.nm=null; closeModal(); leggTilMed(d.i, id); toast(fins?'Medisinen fantes fra før og er lagt til':'Medisinen er lagret i medisinlisten og lagt til');
 }
@@ -2497,6 +2562,7 @@ function medPrisFerdig(i,j){
 // Legger en enhet med pris inn i medisinlisten (eller oppdaterer prisen). Gir true når enheten er ny, null når det ikke gikk.
 function medlisteEnhet(navn, enhet, pris){
   const med=medFraNavn(navn); if(!med) return null;
+  if(kalkAv(med)) return kalkSettPris(med, String(enhet||''), +pris||0);
   pris=Math.round((+pris||0)*100)/100; enhet=String(enhet||'');
   const l=medEnheter(med).map(u=>({enhet:u.enhet||'', pris:+u.pris||0})), e=enhet.toLowerCase();
   let k=l.findIndex(u=>u.enhet.toLowerCase()===e), ny=false;
@@ -2516,6 +2582,7 @@ function malMedEnhet(med, enh){
 }
 function oppdaterMedisinliste(navn, enhet, pris){
   const med=medFraNavn(navn); if(!med) return closeModal();
+  if(kalkAv(med)){ const ny=kalkSettPris(med, String(enhet||''), +pris||0); UI.prisApen=null; save(); closeModal(); render(); toast(ny ? `${enhet} er lagt til for ${navn} i medisinlisten` : 'Medisinlisten er oppdatert'); return; }
   pris=Math.round((+pris||0)*100)/100; enhet=String(enhet||'');
   const l=medEnheter(med).map(u=>({enhet:u.enhet||'', pris:+u.pris||0})), e=enhet.toLowerCase();
   let k=l.findIndex(u=>u.enhet.toLowerCase()===e), ny=false;
@@ -3399,7 +3466,7 @@ const MI = {
 };
 ICON.dhp = ICON.dhp || MI.dhp;
 
-const APP_VERSJON = '16.12.2026 09.40';
+const APP_VERSJON = '16.12.2026 10.30';
 // Supportadressen står ikke i koden, som er offentlig på GitHub. Den hentes fra avtalen (Del 1, punkt 7),
 // som bare innloggede brukere kan lese. Endres adressen i en ny avtaleversjon, følger appen med.
 function supportEpost(){
@@ -3425,6 +3492,7 @@ function hjelpSkjul(id){ UI.hjelpApen[id]=false; const l=skjulteHjelp(); if(!l.i
   ['ht-','hk-'].forEach(p=>{ const el=document.getElementById(p+id); if(el) el.remove(); }); toast('Skjult. Du kan vise den igjen under Innstillinger.'); }
 function hjelpVisAlle(){ try{ localStorage.removeItem(HJELP_NOKKEL); }catch(e){} render(); toast('Hjelpetekstene vises igjen'); }
 const HVA_NYTT = [
+  ['16.12.2026', 'Medisiner legges inn slik de kjøpes: pakning (for eksempel flaske), innhold i ml og innkjøpspris uten mva, med påslag i % på pakningen og per ml. Appen regner ut salgsprisene, uten avrunding. Medisinlisten er regnet om med 10 % påslag.'],
   ['16.12.2026', 'Søppelbøtte ved «Endre» på dyret under Behandling: sletter dyret fra oppdraget etter bekreftelse.'],
   ['16.12.2026', 'Skriv ut journal og fakturagrunnlag for en valgt periode, under Mer → Data og sikkerhet. Kan også lagres som PDF. Fakturering kan skrive ut fakturagrunnlaget.'],
   ['16.12.2026', 'Appen kan startes uten nett, også når den har vært lukket. Det du skriver, lagres på enheten og sendes når du får dekning.'],
@@ -3942,7 +4010,7 @@ VIEWS.medisiner = () => {
   const q=UI.mq.toLowerCase(), ed=kanSkrive();
   const l=S.medisiner.filter(m=>!q||m.navn.toLowerCase().includes(q)).sort((a,b)=>(b.aktiv!==false)-(a.aktiv!==false)||a.navn.localeCompare(b.navn,'nb'));
   return `${tilbakeKnapp('meny')}<h1 style="margin-top:2px">Medisinliste</h1>
-  <p class="small muted" style="margin-top:-4px">Prisene er uten mva.${ed?' Endret pris gjelder medisiner som legges til fra nå av. Medisiner som allerede er registrert, beholder prisen sin.':''}</p>
+  <p class="small muted" style="margin-top:-4px">Salgspriser uten mva, regnet ut fra innkjøpspris og påslag.${ed?' Endret pris gjelder medisiner som legges til fra nå av.':''}</p>
   <div class="row" style="gap:8px;margin-bottom:10px"><input type="search" placeholder="Søk medisin" value="${esc(UI.mq)}" oninput="UI.mq=this.value;sokRes()">${ed?'<button class="btn primary" onclick="medDialog()">+ Ny</button>':''}</div>
   <div class="card" style="padding:4px 14px;overflow-x:auto"><table class="lines">${l.map(m=>`<tr class="${ed?'item':''}" ${ed?`onclick="medDialog('${m.id}')"`:''} style="${m.aktiv===false?'opacity:.5':''}"><td>${esc(m.navn)}${m.aktiv===false?' <span class="merke">Inaktiv</span>':''}</td><td class="right">${prisTekst(m)}</td></tr>`).join('')}</table></div>
   ${ed && medEnheterPa() && !q ? dublettKort() : ''}
@@ -3991,10 +4059,34 @@ function slaSammen(){
 }
 function medDialog(id){
   const m = id ? S.medisiner.find(x=>x.id===id) : null;
-  UI.md={id:id||'', navn:m?m.navn:'', aktiv:m?m.aktiv!==false:true, enheter:(m?medEnheter(m):[{enhet:'',pris:0}]).map(u=>({enhet:u.enhet||'', pris:+u.pris||0}))};
+  let k=m && kalkAv(m), fast=m && k ? kalkFast(m).map(u=>({enhet:u.enhet,pris:+u.pris||0})) : null, foreslatt=false;
+  if(m && !k){ const x=kalkFraPriser(m); if(x){ k=x.k; fast=x.fast; foreslatt=true; } else { fast=medEnheter(m).filter(u=>u.enhet||u.pris).map(u=>({enhet:u.enhet||'stk',pris:+u.pris||0})); } }
+  k = k ? {...k} : {pakning:'flaske', innhold:null, innkjop:0, paPakke:10, paMl:10};
+  UI.md={id:id||'', navn:m?m.navn:'', aktiv:m?m.aktiv!==false:true, k, fast:fast||[], foreslatt};
   visMedDialog();
 }
+const mdTall = v => { const x=+String(v??'').replace(',','.'); return isFinite(x)?x:0; };
+function mdKalkVis(){ const d=UI.md, k=d.k, el=document.getElementById('md-kalk'); if(!el) return;
+  const pp=kalkPris(k,k.pakning), pm=+k.innhold>0?kalkPris(k,'ml'):null;
+  el.innerHTML=`<strong>Salgspris uten mva:</strong> ${esc(k.pakning||'pakning')} ${krPris(pp)} kr${pm!=null?` · ml ${krPris(pm)} kr`:''}`;
+  const r=document.getElementById('md-paml-rad'); if(r) r.hidden=!(+k.innhold>0); }
 function visMedDialog(){
+  const d=UI.md, k=d.k;
+  modal(`<h2>${d.id?'Endre medisin':'Ny medisin'}</h2>
+    <label class="f" for="md-n">Navn</label><input type="text" id="md-n" value="${esc(d.navn)}" oninput="UI.md.navn=this.value">
+    ${d.foreslatt?'<div class="banner info" style="margin-top:8px">Regnet om fra prisene som var lagt inn, med 10 % påslag. Sjekk innkjøpsprisen og lagre.</div>':''}
+    <div class="grid2"><div><label class="f" for="md-pk">Pakning</label><input type="text" id="md-pk" list="md-pkl" value="${esc(k.pakning||'')}" placeholder="flaske" oninput="UI.md.k.pakning=this.value.trim();mdKalkVis()"><datalist id="md-pkl">${['flaske','pakke','pose','stk','tube','boks'].map(e=>`<option value="${e}">`).join('')}</datalist></div>
+      <div><label class="f" for="md-inn">Innhold (ml)</label><input type="number" step="any" min="0" inputmode="decimal" id="md-inn" value="${k.innhold??''}" placeholder="for eksempel 50" oninput="UI.md.k.innhold=mdTall(this.value)||null;mdKalkVis()"></div></div>
+    <label class="f" for="md-ik">Innkjøpspris per ${esc(k.pakning||'pakning')} uten mva (kr)</label><input type="number" step="any" min="0" inputmode="decimal" id="md-ik" value="${k.innkjop||''}" oninput="UI.md.k.innkjop=mdTall(this.value);mdKalkVis()">
+    <div class="grid2"><div><label class="f" for="md-pap">Påslag på pakning (%)</label><input type="number" step="any" inputmode="decimal" id="md-pap" value="${k.paPakke??''}" oninput="UI.md.k.paPakke=mdTall(this.value);mdKalkVis()"></div>
+      <div id="md-paml-rad" ${+k.innhold>0?'':'hidden'}><label class="f" for="md-pam">Påslag per ml (%)</label><input type="number" step="any" inputmode="decimal" id="md-pam" value="${k.paMl??''}" oninput="UI.md.k.paMl=mdTall(this.value);mdKalkVis()"></div></div>
+    <div class="small" id="md-kalk" style="margin-top:10px" aria-live="polite"></div>
+    ${d.fast.length?`<label class="f">Andre enheter med fast pris</label>${d.fast.map((u,j)=>`<div class="row between" style="gap:8px"><span>${esc(u.enhet)}: ${krPris(u.pris)} kr</span><button class="linkbtn" onclick="UI.md.fast.splice(${j},1);visMedDialog()">Fjern</button></div>`).join('')}`:''}
+    <label class="check" style="margin-top:12px"><input type="checkbox" ${d.aktiv?'checked':''} onchange="UI.md.aktiv=this.checked"> Aktiv (kan velges på oppdrag)</label>
+    <div class="row" style="justify-content:flex-end;gap:8px;margin-top:14px"><button class="btn" onclick="UI.md=null;closeModal()">Avbryt</button><button class="btn primary" onclick="lagreMed()">Lagre</button></div>`);
+  mdKalkVis();
+}
+function visMedDialogGammel(){
   const d=UI.md, fler=medEnheterPa();
   modal(`<h2>${d.id?'Endre medisin':'Ny medisin'}</h2>
     <label class="f" for="md-n">Navn</label><input type="text" id="md-n" value="${esc(d.navn)}" oninput="UI.md.navn=this.value">
@@ -4010,6 +4102,15 @@ function visMedDialog(){
 }
 function lagreMed(){
   const d=UI.md, navn=String(d.navn||'').trim(); if(!navn){ toast('Skriv inn et navn'); return; }
+  if(d.k){ const k={pakning:String(d.k.pakning||'').trim(), innhold:+d.k.innhold>0?+d.k.innhold:null, innkjop:+d.k.innkjop||0, paPakke:+d.k.paPakke||0, paMl:+d.k.innhold>0?(d.k.paMl==null?+d.k.paPakke||0:+d.k.paMl):null};
+    if(!k.pakning){ toast('Skriv inn pakningen, for eksempel flaske'); document.getElementById('md-pk')?.focus(); return; }
+    if(k.pakning.toLowerCase()==='ml'){ toast('Pakningen kan ikke være ml. Skriv for eksempel flaske, og innholdet i ml.'); return; }
+    if(!(k.innkjop>0)){ toast('Skriv inn innkjøpsprisen'); document.getElementById('md-ik')?.focus(); return; }
+    const dobbel=S.medisiner.find(x=>x.id!==d.id && x.aktiv!==false && x.navn.trim().toLowerCase()===navn.toLowerCase());
+    if(dobbel){ toast('Det finnes allerede en medisin med det navnet'); return; }
+    let med=d.id ? S.medisiner.find(x=>x.id===d.id) : null; if(!med){ med={id:uid()}; S.medisiner.push(med); }
+    Object.assign(med,{navn, aktiv:d.aktiv}); settKalk(med, k, d.fast);
+    UI.md=null; save(); closeModal(); render(); toast('Medisinlisten er oppdatert'); return; }
   const enheter=d.enheter.map(u=>({enhet:String(u.enhet||'').trim(), pris:Math.round((+u.pris||0)*100)/100})).filter((u,k)=>k===0 || u.enhet || u.pris);
   if(enheter.length>1 && enheter.some(u=>!u.enhet)){ toast('Gi hver enhet et navn, for eksempel ml eller flaske'); return; }
   if(new Set(enheter.map(u=>u.enhet.toLowerCase())).size!==enheter.length){ toast('To enheter har samme navn'); return; }
@@ -5297,6 +5398,8 @@ async function sync(){
       if(!ME.medlem.live && rc && !rc.length && !S.kolleger.length && !lagGjort){ S.kolleger=seedKolleger(); S.vakter=S.vakter.concat(seedLagVakter(S.kolleger)); try{ localStorage.setItem(lagDemo,'1'); }catch(e){} ny=true; }
       if(!rv.length && !S.varer.length){ S.varer=seedVarer(); ny=true; }
       if(!rl.length && !S.medisiner.length){ S.medisiner=seedMedisiner(); ny=true; }
+      // Medisinpriser fra innkjøp og påslag (16.12): regn om medisinlisten én gang. Kan kjøres på nytt uten skade.
+      if(DB.enheter!==false && S.medisiner.length && !INN.p.medPrisV2){ const n=migrerMedPriser(); settPraksis(p=>{ p.medPrisV2=true; }); if(n) ny=true; }
       if(!rm.length && !S.maler.length){ S.maler=seedMaler(); ny=true; }
       if(ny){ SYNC.running=false; cacheSave(); return sync(); }
     }
