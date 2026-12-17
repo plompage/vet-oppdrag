@@ -1,6 +1,7 @@
 # Tester fanen Bestillinger på adminsiden: fra ny bestilling til kunde i ekte drift.
 # Bruker bare oppdiktede data og en falsk database, aldri Supabase.
 # Kjør: python3 tests/bestillinger.py (krever playwright og Chrome)
+import shutil
 import asyncio, functools, threading, http.server, sys
 from playwright.async_api import async_playwright
 import os
@@ -33,7 +34,7 @@ window.supabase={createClient(){ return {
 '''
 async def main():
     async with async_playwright() as pw:
-        b=await pw.chromium.launch()
+        b=await pw.chromium.launch(executable_path=shutil.which('google-chrome') or None)
         for navn,w,h in (('pc',1280,900),('mobil',390,800)):
             c=await b.new_context(viewport={'width':w,'height':h}); feil=[]
             async def rute(r):
