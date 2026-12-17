@@ -468,6 +468,8 @@ nav.tabs button>span{white-space:nowrap;letter-spacing:-.01em}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .velkvalg{display:grid;gap:8px;margin-top:6px}.velkvalg .btn{width:100%;min-height:48px}
 .tomside{border:1px dashed var(--line);border-radius:12px;padding:14px;margin:0 0 12px;background:var(--card)}.tomside p{margin:0 0 10px;font-size:15px;line-height:1.45}.tomside .btn{margin:0 8px 8px 0}
+.importsteg{margin:0;padding-left:22px}.importsteg li{margin-bottom:14px}.importsteg .sub{display:block;font-size:13px;color:var(--muted)}
+@media (max-width:480px){ .kundehode .btn{min-height:44px;padding:0 14px} }
 .tipskort{display:flex;gap:10px;align-items:flex-start;background:var(--brand-2);border-radius:10px;padding:10px 12px;margin:8px 0 12px;font-size:14px;line-height:1.45}
 .felthint{margin:4px 2px 0}
 .tipskort .linkbtn{flex:none;white-space:nowrap}
@@ -3390,10 +3392,22 @@ function dyrTreff(q){
   S.oppdrag.forEach(o=>(o.dyr||[]).forEach(d=>{ if(d.gruppe || erTomId(d.individ) || tomtDyr(d) || !n(d.individ).includes(nq)) return; const x=m[d.individ]; if(!x || o.dato>x.dato) m[d.individ]={individ:d.individ, art:d.art, kundenr:o.kundenr, dato:o.dato}; }));
   return Object.values(m).sort((a,b)=>b.dato.localeCompare(a.dato)).slice(0,8);
 }
+// Import samlet i ett vindu: mal, fil og hjelp. Lenken på Kunder vises til praksisen har over ti kunder; etterpå ligger importen under Mer.
+const IMPORT_LENKE_TIL = 10;
+function importDialog(){
+  modal(`<h2>Importer kundeliste</h2>
+    <p class="small" style="margin:0 0 12px">Last opp kundelisten som Excel-fil (.xlsx) eller CSV-fil. Du kan bruke kundeeksporten fra regnskapsprogrammet, for eksempel Duett.</p>
+    <ol class="importsteg"><li><strong class="blk">Har du ingen liste?</strong><span class="sub">Last ned malen og fyll inn kundene.</span><button class="btn" style="margin-top:6px" onclick="lastNedKundemal()">Last ned mal (Excel)</button></li>
+      <li><strong class="blk">Velg filen</strong><span class="sub">Kunder som finnes fra før, oppdateres.</span><div style="margin-top:6px">${importKnapp(false).replace('class="btn"','class="btn primary"').replace("onchange=\"","onchange=\"closeModal();")}</div></li></ol>
+    <div class="row between" style="gap:8px;margin-top:16px"><button class="linkbtn" onclick="closeModal();kundelisteHjelp()">Få hjelp med kundelisten</button><button class="btn" onclick="closeModal()">Lukk</button></div>`);
+}
 const importKnapp = stor => `<label class="btn${stor?' primary stor':''}" style="cursor:pointer${stor?';width:100%':''}">Importer kunder fra fil<input type="file" accept=".xlsx,.xls,.csv" style="display:none" onchange="importerKunder(this.files[0]);this.value=''"></label>`;
 VIEWS.kunder = () => {
   const q=(UI.kq||'').trim(), ed=isMia()&&kanSkrive();
-  let h=`<h1>Kunder</h1><input type="search" placeholder="${isMia()?'Søk kunde, øremerke eller oppdragsnr.':'Søk kunde eller oppdragsnr.'}" value="${esc(UI.kq||'')}" oninput="UI.kq=this.value;sokRes()" style="margin-bottom:10px" aria-label="Søk">`;
+  // Én tydelig knapp øverst, søket samlet på ett sted, og importen som en rolig lenke nederst (ønske 17.12)
+  let h=`<div class="row between kundehode" style="gap:10px;align-items:center"><h1 style="margin:0">Kunder</h1>${ed&&S.kunder.length?`<button class="btn primary" onclick="nyKundeDialog(false,UI.kq||'')">+ Ny kunde</button>`:''}</div><!--tips-->
+    <input type="search" placeholder="${isMia()?'Søk kunde, øremerke eller oppdragsnr.':'Søk kunde eller oppdragsnr.'}" value="${esc(UI.kq||'')}" oninput="UI.kq=this.value;sokRes()" style="margin-top:10px" aria-label="Søk">
+    <div class="row" style="justify-content:flex-end;margin:2px 0 8px">${S.kunder.length?`<button class="linkbtn" onclick="avansertSok()">Avansert søk</button>`:''}</div>`;
   if(!S.kunder.length) return h+`<div class="empty">Ingen kunder ennå.</div>${ed?`<div class="card" style="margin-bottom:12px"><p class="small" style="margin:0 0 6px"><strong>Har du en kundeliste?</strong> Last den opp som Excel-fil (.xlsx) eller CSV-fil.</p>
     <p class="small" style="margin:0">Du kan bruke kundeeksporten fra regnskapsprogrammet, for eksempel Duett. Har du ikke det, last ned malen, fyll inn kundene og last den opp igjen. Vil du heller at vi gjør det, send oss listen.</p></div>
     ${importKnapp(true)}<button class="btn" style="width:100%;margin-top:8px" onclick="lastNedKundemal()">Last ned mal (Excel)</button><button class="btn" style="width:100%;margin-top:8px" onclick="kundelisteHjelp()">Få hjelp med kundelisten</button><button class="btn" style="width:100%;margin-top:8px" onclick="nyKundeDialog(false)">+ Ny kunde</button>`:''}<div style="height:40px"></div>`;
@@ -3420,8 +3434,7 @@ VIEWS.kunder = () => {
   if(q && (dt.length||ot.length) && kl.length) h+=`<h3>Kunder</h3>`;
   if(kl.length) h+=`<div class="card list0">${kl.slice(0,q?50:5000).map(k=>`<button class="rad" onclick="visKunde(${k.nr})"><span class="grow"><strong class="blk">${esc(k.navn)}</strong><span class="sub">${erMidl(k)?'<span class="varseltekst">Mangler kundenr.</span>':k.nr}${k.sted?' · '+esc(k.sted):''}${k.kontakt?' · '+esc(k.kontakt):''}</span></span>${dvpMerke(k.nr)}${ant[k.nr]?`<span class="ts">${ant[k.nr]} oppdrag</span>`:''}${IK.pil}</button>`).join('')}</div>`;
   else if(!dt.length && !ot.length) h+=`<div class="empty">Ingenting passer søket.</div>`;
-  h+=`<div class="row wrapf" style="gap:8px;margin-top:12px">${ed?'<button class="btn" onclick="nyKundeDialog(false,UI.kq||\'\')">+ Ny kunde</button>':''}<button class="btn" onclick="avansertSok()">Avansert søk</button>${ed?importKnapp(false)+'<button class="btn" onclick="lastNedKundemal()">Last ned mal</button><button class="btn" onclick="kundelisteHjelp()">Få hjelp med import</button>':''}</div>
-    <div class="ts" style="margin:10px 2px 0">${S.kunder.length} kunder.</div>`;
+  h+=`<div class="ts" style="margin:12px 2px 0">${S.kunder.length} ${S.kunder.length===1?'kunde':'kunder'}${ed && S.kunder.length<=IMPORT_LENKE_TIL ? ` · <button class="linkbtn" style="font-size:inherit" onclick="importDialog()">Importer kundeliste</button>` : ''}</div>`;
   return h+'<div style="height:40px"></div>';
 };
 function avansertSok(){
@@ -3826,6 +3839,7 @@ VIEWS.meny = () => {
         merRad("go('maler','meny')", MI.maler, 'Journalmaler', {verdi:String(S.maler.length)}),
         medRad,
         vareRad,
+        S.kunder.length>IMPORT_LENKE_TIL ? merRad("importDialog()", MI.oppdrag, 'Importer kundeliste') : '',
         DB.v6===false ? '' : merRad("go('vaktlag','meny')", MI.vaktlag, 'Vaktlag', {verdi:String(aktiveKolleger().length)})])
       + felles;
   } else if(kanSkrive()){
