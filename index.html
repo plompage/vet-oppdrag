@@ -467,6 +467,7 @@ nav.tabs button>span{white-space:nowrap;letter-spacing:-.01em}
 .hjelpikon{display:inline-grid;place-items:center;width:28px;height:28px;border-radius:50%;border:1.5px solid var(--brand);background:transparent;color:var(--brandink);font:700 15px/1 Georgia,serif;font-style:italic;cursor:pointer;position:relative}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .tipskort{display:flex;gap:10px;align-items:flex-start;background:var(--brand-2);border-radius:10px;padding:10px 12px;margin:8px 0 12px;font-size:14px;line-height:1.45}
+.felthint{margin:4px 2px 0}
 .tipskort .linkbtn{flex:none;white-space:nowrap}
 .komigang h2{font-size:17px;margin:0 0 2px}
 .komigang .kgsteg{display:flex;align-items:center;gap:10px;width:100%;min-height:48px;padding:8px 0;border:0;border-top:1px solid var(--line);background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}
@@ -973,9 +974,9 @@ const localInput = d => { const x=new Date(d); return iso(x)+'T'+pad(x.getHours(
 const uid = () => (crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36)+Math.random().toString(36).slice(2,12));
 const MND = ['januar','februar','mars','april','mai','juni','juli','august','september','oktober','november','desember'];
 function toast(t){ const el=document.getElementById('toast'); el.textContent=t; el.classList.add('on'); clearTimeout(toast._t); toast._t=setTimeout(()=>el.classList.remove('on'),Math.max(2000,String(t).length*55)); }
-function modal(html){ document.getElementById('modal').innerHTML=`<div class="modal-bg" onclick="if(event.target===this)closeModal()"><div class="modal">${html}</div></div>`; }
+function modal(html){ html=dialogTips(html); document.getElementById('modal').innerHTML=`<div class="modal-bg" onclick="if(event.target===this)closeModal()"><div class="modal">${html}</div></div>`; }
 // Tegner innholdet i en åpen dialog på nytt uten å hoppe til toppen
-function modalBehold(html){ const m=document.querySelector('#modal .modal'), bg=document.querySelector('#modal .modal-bg'); if(!m){ modal(html); return; }
+function modalBehold(html){ html=dialogTips(html); const m=document.querySelector('#modal .modal'), bg=document.querySelector('#modal .modal-bg'); if(!m){ document.getElementById('modal').innerHTML=`<div class="modal-bg" onclick="if(event.target===this)closeModal()"><div class="modal">${html}</div></div>`; return; }
   const a=m.scrollTop, b=bg?bg.scrollTop:0; m.innerHTML=html; m.scrollTop=a; if(bg) bg.scrollTop=b; }
 function closeModal(){ document.getElementById('modal').innerHTML=''; }
 function kopierTekst(t){ try{ navigator.clipboard.writeText(t).then(()=>toast('Kopiert – lim inn der du trenger det'),()=>toast('Kunne ikke kopiere')); }catch(e){ toast('Kunne ikke kopiere'); } }
@@ -2403,24 +2404,26 @@ function dyrRediger(o,d,i){
   const kj=(!d.gruppe && erTomId(d.individ) && dyrforslagPa()) ? kjenteDyr(o.kundenr,o.id).filter(x=>!(o.dyr||[]).some(y=>y.individ===x.individ)).slice(0,4) : [];
   return `<div class="dyr aapen">
     <div class="row between"><strong>${d.gruppe?'Gruppe uten øremerker':'Dyr'}</strong></div>
-    ${malVelger(o,i)}
+    ${malVelger(o,i)}${aktiveMaler().length?hint('En journalmal fyller ut diagnose, behandling og medisiner for deg. Du kan endre alt etterpå.'):hint('Journalmaler fyller ut diagnose, behandling og medisiner for deg. Lag dem under Mer → Journalmaler, eller med «Lagre som mal» her.')}
     <div class="grid2"><div><label class="f" for="art-${d.id}">Dyreart</label><select id="art-${d.id}" onchange="dyrSet(${i},'art',this.value);render()">${ARTER.map(a=>`<option ${d.art===a?'selected':''}>${a}</option>`).join('')}</select></div>
     <div>${d.gruppe ? `<label class="f" for="ant-${d.id}">Antall dyr</label><input type="number" id="ant-${d.id}" inputmode="numeric" min="0" value="${d.antall??''}" oninput="dyrAntall(${i},this.value)">`
       : `<label class="f" for="ind-${d.id}">${idArter().includes(d.art)?'Øremerke':'ID (valgfritt)'}</label><input type="text" id="ind-${d.id}" value="${esc(d.individ)}" oninput="dyrSetLive(${i},'individ',this.value,this)" placeholder="${idArter().includes(d.art)?'NO 12345 0001':'Navn eller chipnummer'}" autocapitalize="characters" autocomplete="off" spellcheck="false">`}</div></div>
     ${seminDyr(o) && !d.gruppe ? `<div class="row wrapf" style="gap:8px;margin-top:10px"><button type="button" class="chip${d.ins?' on':''}" aria-pressed="${!!d.ins}" onclick="dyrIns(${i})">Inseminasjon</button></div>` : ''}
+    ${d.gruppe?hint('En gruppe brukes når dyrene ikke har hvert sitt øremerke. Medisinene føres samlet for hele gruppen.'):idArter().includes(d.art)?hint('Øremerket brukes i rapporten til Dyrehelseportalen. Mangler du det nå, krysser du av for «Øremerke kommer senere». Dyret faktureres som vanlig og rapporteres når øremerket er lagt inn.'):''}
     ${idSenereRad(o,d,i)}
     ${kj.length?`<div class="row wrapf" style="gap:6px;margin-top:8px"><span class="ts" style="width:100%">Behandlet her før:</span>${kj.map(x=>`<button class="chip" style="gap:8px" onclick="velgKjent(${i},${js(x.individ)},${js(x.art)})">${merke(kortId(x.individ))} ${esc(kortTekst(x.diagnose,18).toLowerCase())} ${esc(fmtKort(x.dato))}</button>`).join('')}</div>`:''}
     ${opts?`<label class="f">Resultat</label><div class="sg">${opts.map(v=>`<button class="${d.resultat===v?'on':''}" onclick="settResultat(${i},${js(v)})">${esc(v)}</button>`).join('')}</div>`:''}
     <div class="diaglbl"><label class="f" for="dia-${d.id}">${(d.diagEkstra||[]).length?'Hoveddiagnose':'Diagnose'}</label><span class="diagknapper">${diagKodeBrikke(d.diagKode,i,d.diagnose)}${kanSkrive()?`<button type="button" class="linkbtn" onclick="nyDiagnose(${i})">+ Diagnose</button>`:''}</span></div><div class="picker"><input type="text" id="dia-${d.id}" value="${esc(d.diagnose)}" oninput="dyrSetLive(${i},'diagnose',this.value);diagPick(${i},this.value)" onblur="diagBlur(event,${i})" autocomplete="off" placeholder="Søk eller skriv"><div id="pick-diag-${i}"></div></div>
     ${(d.diagEkstra||[]).map((x,k)=>`<div class="diaglbl"><label class="f" for="dia-${x.id}">Diagnose ${k+2}</label><span class="diagknapper">${diagKodeBrikke(x.diagKode,i+'x'+k,x.diagnose)}<button type="button" class="linkbtn" onclick="fjernDiagnose(${i},${k})" aria-label="Fjern diagnose ${k+2}">Fjern</button></span></div><div class="picker"><input type="text" id="dia-${x.id}" value="${esc(x.diagnose)}" oninput="ekstraSetLive(${i},${k},this.value);diagPick('${i}x${k}',this.value)" onblur="diagBlur(event,'${i}x${k}')" autocomplete="off" placeholder="Søk eller skriv"><div id="pick-diag-${i}x${k}"></div></div>`).join('')}
+    ${hint('Søk i diagnosene fra Dyrehelseportalen, eller skriv fritt. «+ Diagnose» legger til flere diagnoser på samme dyr.')}
     <label class="f" for="beh-${d.id}">Behandling</label><textarea id="beh-${d.id}" oninput="dyrSetLive(${i},'behandling',this.value)">${esc(d.behandling)}</textarea>
-    <label class="f" for="not-${d.id}">Egne notater</label><textarea id="not-${d.id}" oninput="dyrSetLive(${i},'notat',this.value)" style="min-height:50px">${esc(d.notat)}</textarea>
+    <label class="f" for="not-${d.id}">Egne notater</label><textarea id="not-${d.id}" oninput="dyrSetLive(${i},'notat',this.value)" style="min-height:50px">${esc(d.notat)}</textarea>${hint('Egne notater er til deg selv og tas ikke med i journalutdraget.')}
     <label class="f">${d.gruppe?'Medisiner til gruppen, mengde totalt':'Medisiner gitt til dette dyret'}</label>
     ${med.map((m,j)=>`<div class="medrad"><div class="row between" style="gap:6px"><strong class="small grow">${esc(m.navn)}</strong>${medPrisFelt(m,i,j)}<button class="x" onclick="fjernMed(${i},${j})" aria-label="Fjern ${esc(m.navn)}${m.enhet?' i '+esc(m.enhet):''}">×</button></div>
       <div class="medgrid"><div class="ts">Mengde<span class="mengdeenhet"><input type="number" id="mm-${i}-${j}" min="0" step="any" inputmode="decimal" value="${m.antall}" oninput="medSetLive(${i},${j},this.value)" aria-label="Mengde ${esc(m.navn)}">${medEnhetValg(m,i,j)}</span></div>
       <label class="ts">Gitt<input type="datetime-local" value="${localInput(m.tid||nowTs())}" onchange="medSet(${i},${j},'tid',this.value)"></label>${(d.diagEkstra||[]).length?medDiagValg(d,m,i,j):''}</div>
       ${kanSkrive()&&!med.slice(j+1).some(x=>x.navn===m.navn)?`<button class="linkbtn annenenhet" onclick="leggTilMedEnhet(${i},${j})">+ Også i annen enhet, for eksempel ${esc(nesteMedEnhet(d,m)||'flaske')}</button>`:''}</div>`).join('')}
-    <div class="picker" style="margin-top:6px"><input type="search" placeholder="+ Legg til medisin (søk)" oninput="medPick(this.value,${i})" autocomplete="off" aria-label="Legg til medisin"><div id="pick-med-${i}"></div></div>
+    <div class="picker" style="margin-top:6px"><input type="search" placeholder="+ Legg til medisin (søk)" oninput="medPick(this.value,${i})" autocomplete="off" aria-label="Legg til medisin"><div id="pick-med-${i}"></div></div>${hint('Søk i medisinlisten og trykk på medisinen. Etterpå setter du mengde og enhet. Prisen hentes fra medisinlisten og kan endres for dette oppdraget.')}
     <div class="row between" style="margin-top:10px">${!d.gruppe&&!erTomId(d.individ)&&tidligerePa()?`<button class="linkbtn" onclick="dyrHistorikk(${js(d.individ)})">Historikk for dyret</button>`:'<span></span>'}<button class="btn ghost sm warn" onclick="fjernDyr(${i})">Fjern</button></div>
     <div class="dyrknapper"><button class="btn dyrferdig" onclick="dyrFerdig('${d.id}')">Ferdig med ${d.gruppe?'gruppen':'dyret'}</button>${kanLagreSomMal(d)?`<button class="btn malknapp" onclick="lagreSomMalDialog(${i})">${IK.mal}<span>Lagre som mal</span></button>`:''}</div>
   </div>`;
@@ -3514,7 +3517,7 @@ const MI = {
 };
 ICON.dhp = ICON.dhp || MI.dhp;
 
-const APP_VERSJON = '17.12.2026 10.30';
+const APP_VERSJON = '17.12.2026 16.10';
 // Supportadressen står ikke i koden, som er offentlig på GitHub. Den hentes fra avtalen (Del 1, punkt 7),
 // som bare innloggede brukere kan lese. Endres adressen i en ny avtaleversjon, følger appen med.
 function supportEpost(){
@@ -3554,7 +3557,19 @@ const TIPS = {
   'detalj:behandling':{vet:true, t:'Legg inn dyrene først. Diagnose, behandling og medisin fører du på hvert dyr.'},
   'detalj:avslutt':{vet:true, t:'Sjekk tjenester og priser. Når du fullfører, går oppdraget videre til fakturering.'},
   medisiner:{vet:true, t:'Trykk på en medisin for å endre innkjøpspris, påslag og enheter.', nar:()=>S.medisiner.length>0},
+  oppdrag:{t:'Åpne oppdrag står etter dag. Under «Avsluttet» finner du de som er fullført eller avlyst.', nar:()=>S.oppdrag.length>0},
+  kunde:{vet:true, t:'«+ Ny bestilling» legger inn et besøk hos kunden. «Journalutdrag» lager en utskrift til dyreeier eller Mattilsynet.'},
+  sok:{t:'Fyll ut ett eller flere felt. Treffene under oppdateres mens du skriver.'},
+  maler:{vet:true, t:'Trykk på en mal for å endre den. Du kan også lage en mal fra et dyr under Behandling med «Lagre som mal».', nar:()=>aktiveMaler().length>0},
+  varer:{t:'Varer og tjenester er det som havner på fakturaen. Trykk på en rad for å endre navn, pris eller konto.'},
+  eksport:{t:'Her står oppdragene som er klare til fakturering. Kryss av, last ned ordrefilen og importer den i Duett.'},
+  lonn:{t:'Velg periode og legg inn kostnadene. Da regner appen ut et anslag på hva som kan tas ut i lønn.'},
+  dhp:{t:'Kopier rapporten og lim den inn i Dyrehelseportalen. Merk radene som rapportert etterpå, så kommer de ikke med neste gang.'},
+  journallogg:{t:'Velg periode og kunde for å finne en bestemt endring.'},
+  utskrift:{t:'Velg periode, kunde og hva som skal med. Forhåndsvisningen nederst viser det som skrives ut.'},
+  innstillinger:{t:'Under hver gruppe står det om valget gjelder bare denne enheten, deg på alle enheter eller hele praksisen.'},
   meny:{t:'Lister, rapporter og innstillinger ligger her. Hvor mye veiledning du får, velger du under Innstillinger.'} };
+const hint = t => `<p class="ts tips felthint">${t}</p>`;
 const tipsLukket = () => INN.b.tipsLukket||[];
 function tipsKort(id){
   const x=TIPS[id]; if(!x || veilNiva()!=='mye' || tipsLukket().includes(id)) return '';
@@ -3562,8 +3577,9 @@ function tipsKort(id){
   if(x.nar && !x.nar()) return '';
   return `<div class="tipskort noprint" role="note"><span class="grow">${esc(x.t)}</span><button type="button" class="linkbtn" onclick="tipsLukk('${id}')">Skjønner</button></div>`;
 }
-function tipsLukk(id){
+function tipsLukk(id, knapp){
   settBruker(b=>{ b.tipsLukket=(b.tipsLukket||[]).filter(x=>x!==id).concat(id); });
+  if(knapp && knapp.closest('#modal')){ knapp.closest('.tipskort').remove(); return; }   // i en dialog: bare fjern kortet, dialogen står urørt
   render();
   if(tipsLukket().length>=5 && !INN.b.veilSpurt && veilNiva()==='mye'){
     settBruker(b=>{ b.veilSpurt=true; });
@@ -3586,6 +3602,22 @@ function komIGang(){
     ${l.map(([t,ok,gjor])=>`<button class="kgsteg" ${ok?'disabled':`onclick="${gjor}"`}><span class="kgmerke" aria-hidden="true">${ok?'✓':''}</span><span class="grow">${t}${ok?'<span class="sr"> (gjort)</span>':''}</span>${ok?'':IK.pil}</button>`).join('')}</section>`;
 }
 function komIGangLukk(){ settBruker(b=>{ b.komIGangLukket=true; }); render(); toast('Skjult. Du kan vise den igjen under Innstillinger.'); }
+// Tips i dialoger: slås opp på overskriften og settes inn under den
+const DTIPS = {
+  'Ny bestilling':{id:'d:nb', t:'Velg kunden og skriv det bonden forteller. Dag og tidspunkt kan endres senere.'},
+  'Ny medisin':{id:'d:med', t:'Legg inn medisinen slik du kjøper den. Appen regner ut salgsprisen fra innkjøpspris og påslag.'},
+  'Ny kunde':{id:'d:kunde', t:'Har kunden kundenummer i Duett, legger du det inn her. Uten nummer kan du likevel registrere besøk, men de faktureres først når nummeret er lagt inn.'},
+  'Lagre som mal':{id:'d:mal', t:'Malen tar med diagnose, behandling og medisiner fra dette dyret, så du slipper å skrive det neste gang.'},
+  'Legg inn i vaktplanen':{id:'d:vakt', t:'«Vakt» er vaktdøgn med klokkeslett. «Jobber» er vanlige arbeidsdager. Under «Hvem» velger du deg selv eller en kollega.'} };
+function dialogTips(html){
+  if(typeof html!=='string' || !ME.medlem || veilNiva()!=='mye') return html;
+  const m=html.match(/<h2[^>]*>([^<$]*)<\/h2>/); if(!m) return html;
+  const x=DTIPS[m[1].trim()]; if(!x || tipsLukket().includes(x.id)) return html;
+  const kort=`<div class="tipskort noprint" role="note"><span class="grow">${esc(x.t)}</span><button type="button" class="linkbtn" onclick="tipsLukk('${x.id}',this)">Skjønner</button></div>`;
+  const rad=html.match(/^\s*<div class="row between"[^>]*><h2[\s\S]*?<\/div>/);   // overskrift med knapp ved siden av
+  const i = rad ? rad[0].length : m.index+m[0].length;
+  return html.slice(0,i)+kort+html.slice(i);
+}
 // Tipset settes inn ved <!--tips--> i siden, ellers rett under overskriften
 function medTips(navn, f){ return () => { const h=f(); if(typeof h!=='string') return h;
   const t=tipsKort(navn==='detalj' ? 'detalj:'+(UI.fane||'info') : navn);
@@ -3610,7 +3642,7 @@ function hjelpSkjul(id){ UI.hjelpApen[id]=false; const l=skjulteHjelp(); if(!l.i
 function hjelpVisAlle(){ try{ localStorage.removeItem(HJELP_NOKKEL); }catch(e){} render(); toast('Hjelpetekstene vises igjen'); }
 const HVA_NYTT = [
   ['17.12.2026', 'Appen heter nå ViaVet og får ny adresse: app.viavet.no. Når den nye adressen er klar, får du beskjed i appen. Da åpner du app.viavet.no, logger inn og legger appen på hjemskjermen på nytt.'],
-  ['17.12.2026', 'Med veiledning på Mye står det korte tips øverst på de viktigste sidene. Lukk dem med «Skjønner». Nye praksiser får et «Kom i gang»-kort på Arbeidsdagen.'],
+  ['17.12.2026', 'Med veiledning på Mye står det korte tips øverst på sidene, i de viktigste vinduene og under feltene når du registrerer et dyr. Lukk dem med «Skjønner». Nye praksiser får et «Kom i gang»-kort på Arbeidsdagen.'],
   ['17.12.2026', 'Velg hvor mye veiledning du vil ha under Mer → Innstillinger: Mye, Noe eller Lite. På Lite ligger forklaringene bak «Forklaring», og advarsler vises alltid.'],
   ['17.12.2026', 'Kollegaer kan legges inn rett fra vaktvinduet i kalenderen: velg «+ Ny kollega» under «Hvem». Med «Lagre og legg til en til» legges hele vaktlaget inn på rad.'],
   ['17.12.2026', 'På bred skjerm har oppdraget til høyre fått «✕ Lukk», så kalenderen eller listen vises i full bredde igjen.'],
