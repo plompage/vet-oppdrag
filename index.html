@@ -3115,7 +3115,7 @@ VIEWS.kalender = () => {
     <div class="kgrid">${['ma','ti','on','to','fr','lø','sø'].map(x=>`<div class="kh">${x}</div>`).join('')}${cells}</div>
     <div class="row wrapf small muted" style="gap:14px;margin-top:8px">${lag?[{navn:minNavn(),meg:true}].concat(aktiveKolleger()).map(p=>`<span class="row" style="gap:5px;align-items:center"><b class="klegfarge" style="${fargeStil(p)}"></b>${esc(p.meg?'Du':p.navn.split(' ')[0])}</span>`).join(''):'<span><span class="kleg vakt"></span> Vakt</span>'}<span><span class="kleg n">2</span> Antall oppdrag</span><span class="row" style="gap:5px;align-items:center"><span class="khend" aria-hidden="true"></span> Hendelse</span>
       <button class="linkbtn" style="margin-left:auto" onclick="UI.kal.ym=TODAY.slice(0,7);UI.kal.dag=TODAY;render()">I dag</button></div>
-  </div>${kanSkrive()?`<button class="btn" style="width:100%;margin-top:10px" onclick="icsDialog()">${IK.kalender||''}<span>Til egen kalender</span></button>`:''}</div><div class="kal-hoyre">
+  </div>${kanSkrive()?`<button class="btn" style="width:100%;margin-top:10px" onclick="icsDialog()">${IK.kalender||''}<span>Eksporter kalender</span></button>`:''}</div><div class="kal-hoyre">
   <div class="row between dagtittel" style="margin:16px 0 6px"><h2 style="margin:0">${dag===TODAY?'I dag, '+esc(fmtDag(dag)):esc(stor(fmtDag(dag)))}</h2></div>
   <h3>Vakt</h3>
   ${vs.length?vs.map(vaktKort).join(''):tom(lag?'Ingen i vaktlaget har vakt denne dagen.':'Ingen vakt registrert denne dagen.')}
@@ -3471,7 +3471,7 @@ const MI = {
 };
 ICON.dhp = ICON.dhp || MI.dhp;
 
-const APP_VERSJON = '17.12.2026 07.45';
+const APP_VERSJON = '17.12.2026 07.50';
 // Supportadressen står ikke i koden, som er offentlig på GitHub. Den hentes fra avtalen (Del 1, punkt 7),
 // som bare innloggede brukere kan lese. Endres adressen i en ny avtaleversjon, følger appen med.
 function supportEpost(){
@@ -3498,7 +3498,7 @@ function hjelpSkjul(id){ UI.hjelpApen[id]=false; const l=skjulteHjelp(); if(!l.i
 function hjelpVisAlle(){ try{ localStorage.removeItem(HJELP_NOKKEL); }catch(e){} render(); toast('Hjelpetekstene vises igjen'); }
 const HVA_NYTT = [
   ['17.12.2026', 'På bred skjerm har oppdraget til høyre fått «✕ Lukk», så kalenderen eller listen vises i full bredde igjen.'],
-  ['17.12.2026', '«Til egen kalender» under kalenderen: last ned en kalenderfil med vakter, hendelser og eventuelt oppdrag, og legg den inn i kalenderen på telefonen eller i Google Kalender.'],
+  ['17.12.2026', '«Eksporter kalender» under kalenderen: last ned en kalenderfil med vakter, hendelser og eventuelt oppdrag, og legg den inn i kalenderen på telefonen eller i Google Kalender.'],
   ['16.12.2026', 'Medisiner legges inn slik de kjøpes: pakning (for eksempel flaske), innhold i ml og innkjøpspris uten mva, med påslag i % på pakningen og per ml. Appen regner ut salgsprisene, uten avrunding. Medisinlisten er regnet om med 10 % påslag.'],
   ['16.12.2026', 'Søppelbøtte ved «Endre» på dyret under Behandling: sletter dyret fra oppdraget etter bekreftelse.'],
   ['16.12.2026', 'Skriv ut journal og fakturagrunnlag for en valgt periode, under Mer → Data og sikkerhet. Kan også lagres som PDF. Fakturering kan skrive ut fakturagrunnlaget.'],
@@ -5297,7 +5297,7 @@ function icsDialog(){
   if(!UI.ics) UI.ics={vakter:true, hendelser:true, oppdrag:false, fra:addDays(-7), til:addDays(90)};
   const f=UI.ics, sett=k=>`UI.ics.${k}=this.checked;icsDialog()`;
   const n=icsHendelser(f).length;
-  modal(`<h2>Til egen kalender</h2>
+  modal(`<h2>Eksporter kalender</h2>
     <p class="small muted" style="margin-top:0">Lag en kalenderfil som telefonen eller Google Kalender kan legge inn. Filen viser det som ligger i ViaVet nå. Endringer senere må legges inn med en ny fil.</p>
     <label class="check"><input type="checkbox" ${f.vakter?'checked':''} onchange="${sett('vakter')}"> Mine vakter</label>
     <label class="check"><input type="checkbox" ${f.hendelser?'checked':''} onchange="${sett('hendelser')}"> Hendelser</label>
