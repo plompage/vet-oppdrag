@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Vet-oppdrag</title>
+<title>ViaVet</title>
 <meta name="theme-color" content="#1E4230" id="temafarge">
 <script>try{var t=localStorage.getItem('vet-tema');if(t)document.documentElement.setAttribute('data-tema',t);var m=t==='mork'||(!t&&matchMedia('(prefers-color-scheme: dark)').matches);document.getElementById('temafarge').content=m?'#1A1D1B':'#1E4230';}catch(e){}</script>
 <link rel="preload" href="fonts/archivo-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
@@ -13,7 +13,7 @@
 <link rel="icon" href="icon-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Vet-oppdrag">
+<meta name="apple-mobile-web-app-title" content="ViaVet">
 <script src="lib/supabase-js-2.120.0.js"></script>
 <script src="lib/xlsx-0.18.5.full.min.js"></script>
 <style>
@@ -118,6 +118,18 @@ pre.out{white-space:pre-wrap;background:#fff;border:1px solid var(--line);border
 .chip{border:1px solid #bcd3c8;background:var(--brand-2);color:var(--brand);border-radius:99px;padding:4px 11px;font-size:13px;font-weight:600;cursor:pointer}
 .chip.x{background:#fff;border-color:var(--line);color:var(--ink);font-weight:500}
 @media print{header.top,nav.tabs,.fab,.noprint{display:none!important}}
+/* Utskrift av journal og fakturagrunnlag (ønske 16.12): bare #utskrift skrives ut */
+#utskrift{display:none}
+@media print{body.skriverut>*:not(#utskrift){display:none!important} body.skriverut #utskrift{display:block!important;color:#000;background:#fff;font:11pt/1.4 system-ui,sans-serif;padding:0}}
+.utdok{background:#fff;color:#111;border:1px solid var(--line);border-radius:10px;padding:18px 18px 22px;font-size:14px;line-height:1.45;overflow-wrap:anywhere}
+.utdok h2{font-size:18px;margin:0 0 2px}.utdok h3{font-size:15px;margin:18px 0 6px;padding-top:10px;border-top:2px solid #111}
+.utdok .ut-meta{font-size:12px;color:#555;margin-bottom:10px}
+.utdok .ut-o{padding:8px 0;border-bottom:1px solid #ccc;break-inside:avoid}
+.utdok .ut-oh{font-weight:700}.utdok .ut-dyr{margin:6px 0 0 12px}.utdok .ut-dyr div{margin:1px 0}
+.utdok table{width:100%;border-collapse:collapse;font-size:13px;margin:4px 0}.utdok td,.utdok th{padding:3px 4px;border-bottom:1px solid #ddd;text-align:left;vertical-align:top}
+.utdok .r{text-align:right;white-space:nowrap}.utdok .sumrad td{font-weight:700;border-top:1.5px solid #111}
+.utdok .ny-side{break-before:page}
+@media print{.utdok{border:0;padding:0;border-radius:0;font-size:10.5pt}.utdok h3{break-after:avoid}} @page{margin:15mm 14mm}
 .kgrid{display:grid;grid-template-columns:repeat(7,1fr);gap:3px}
 .kh{text-align:center;font-size:11px;color:var(--muted);padding:2px 0;font-weight:600;text-transform:uppercase}
 .kd{position:relative;border:1px solid transparent;background:#fff;border-radius:8px;aspect-ratio:1/0.9;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:14px;padding:0}
@@ -453,6 +465,12 @@ nav.tabs button>span{white-space:nowrap;letter-spacing:-.01em}
 .hjelpetikett{margin:10px 0 4px}
 .hjelpetikett label.f{margin:0}
 .hjelpikon{display:inline-grid;place-items:center;width:28px;height:28px;border-radius:50%;border:1.5px solid var(--brand);background:transparent;color:var(--brandink);font:700 15px/1 Georgia,serif;font-style:italic;cursor:pointer;position:relative}
+.forklknapp{display:inline-flex;align-items:center;gap:6px;border:0;background:none;color:var(--brandink);font:600 13px/1 inherit;padding:6px 2px;min-height:32px;cursor:pointer}
+.forklknapp i{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;border:1.5px solid var(--brand);font:700 12px/1 Georgia,serif}
+.forklknapp[aria-expanded="true"] i{background:var(--brand);color:var(--onbrand)}
+body[data-veil="noe"] .tips, body[data-veil="lite"] .tips{display:none!important}
+body[data-veil="lite"] .forkl.fskjult{display:none!important}
+body:not([data-veil="lite"]) .forklknapp{display:none}
 .hjelpikon::after{content:"";position:absolute;inset:-8px}
 .hjelpikon[aria-expanded="true"]{background:var(--brand);color:var(--onbrand)}
 .hjelpboks{margin:8px 0 10px;background:var(--brand-2);border-radius:10px;padding:10px 12px;font-size:14px;line-height:1.5}
@@ -529,6 +547,10 @@ a.vaktna{color:var(--link);font-weight:700}
 .fdmed .fdfelt{display:flex;align-items:center;gap:8px;flex:0 1 auto;margin-left:auto}
 .fdmed .fdfelt input{width:84px}
 .fdmed .fdfelt select{max-width:150px}
+.dyrkortwrap{position:relative}
+.dyrkortwrap .dyrkort .endre{margin-right:44px}
+.dyrslett{position:absolute;top:8px;right:8px;z-index:1;width:44px;height:44px;display:grid;place-items:center;border:0;background:transparent;color:var(--warn);border-radius:10px;cursor:pointer}
+.dyrslett:hover,.dyrslett:focus-visible{background:var(--field)}
 .dyrknapper{display:flex;gap:8px;margin-top:14px;align-items:stretch}
 @media (max-width:379px){.btn.malknapp svg{display:none}}
 .dyrknapper .dyrferdig{flex:1 1 auto;margin-top:0;width:auto;white-space:nowrap;padding-left:10px;padding-right:10px}
@@ -785,6 +807,8 @@ body.middels .wrap{max-width:960px}
 }
 
 /* ---- Liste og detalj side om side fra 960 px (nettbrett liggende, Mac og PC) ---- */
+  .rute-lukk{display:none}
+@media (max-width:480px){ .kfknapper{flex:1 1 100%} .kfknapper .btn{flex:1 1 auto} }
 @media (min-width:960px){
   .wrap.to{max-width:none;margin:0;padding:0;display:grid;grid-template-columns:minmax(340px,400px) minmax(0,1fr);height:calc(100vh - var(--over));height:calc(100dvh - var(--over))}
   .wrap.to>.rute-liste,.wrap.to>.rute-detalj{overflow-y:auto;overscroll-behavior:contain;padding:0 20px 32px;min-width:0}
@@ -792,6 +816,8 @@ body.middels .wrap{max-width:960px}
   .wrap.to>.rute-detalj{padding:0 28px 0;display:flex;flex-direction:column}
   .wrap.to>.rute-detalj>.detaljinn{max-width:880px;width:100%;margin:0 auto;flex:1 0 auto;padding:20px 0 32px}
   .wrap.to>.rute-detalj .tilbake.lukk{display:none}
+  .wrap.to .rute-lukk{position:sticky;top:0;z-index:3;display:flex;justify-content:flex-end;margin:-8px 0 4px}
+  .wrap.to .rute-lukk .btn{min-height:40px;background:var(--bg,#fff)}
   .wrap.to .handling{position:sticky;bottom:0;left:auto;right:auto;margin:0 -28px;padding:12px 28px;box-shadow:0 -1px 0 var(--line)}
   .wrap.to .handling .in{max-width:880px}
 }
@@ -802,18 +828,19 @@ body.middels .wrap{max-width:960px}
 .nklike .rad{width:100%;padding:8px 0;background:none;border:0;border-top:1px solid var(--line);text-align:left;font:inherit;color:var(--ink);cursor:pointer;display:flex;align-items:center;gap:10px;min-height:44px}
 .nklike .rad:first-of-type{border-top:0}
 .testmiljo{display:inline-block;background:#FFD84D;color:#111;font-size:12px;font-weight:700;border-radius:6px;padding:3px 8px;white-space:nowrap}
+.flytt{position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:16px}.flytt-boks{background:var(--card,#fff);color:inherit;max-width:420px;width:100%;border-radius:14px;padding:22px;box-shadow:0 10px 40px rgba(0,0,0,.3)}.flytt-boks h2{margin:0 0 8px}.flytt-boks ol{padding-left:20px;margin:10px 0}
 </style>
 </head>
 <body>
 <header class="top"><div class="top-in">
-  <span class="logo"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M11 2h10a3 3 0 0 1 3 3v4h1.5A3.5 3.5 0 0 1 29 12.5V25a5 5 0 0 1-5 5H8a5 5 0 0 1-5-5V12.5A3.5 3.5 0 0 1 6.5 9H8V5a3 3 0 0 1 3-3z" fill="#E8B93A" stroke="#111111" stroke-width="1.6"/><circle cx="16" cy="6.2" r="2" style="fill:var(--hull,var(--header))" stroke="#111111" stroke-width="1.4"/><path d="M10 14.5l6 10 6-10" fill="none" stroke="#111111" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round"/></svg><span>Vet-oppdrag</span></span><span class="beta" id="beta">Test</span>
+  <span class="logo"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M11 2h10a3 3 0 0 1 3 3v4h1.5A3.5 3.5 0 0 1 29 12.5V25a5 5 0 0 1-5 5H8a5 5 0 0 1-5-5V12.5A3.5 3.5 0 0 1 6.5 9H8V5a3 3 0 0 1 3-3z" fill="#E8B93A" stroke="#111111" stroke-width="1.6"/><circle cx="16" cy="6.2" r="2" style="fill:var(--hull,var(--header))" stroke="#111111" stroke-width="1.4"/><path d="M10 14.5l6 10 6-10" fill="none" stroke="#111111" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round"/></svg><span>ViaVet</span></span><span class="beta" id="beta">Test</span>
   <button class="lagre" id="lagre" type="button" onclick="visLagreStatus()" aria-label="Lagrestatus" style="display:none"></button>
 </div></header>
 <div id="syncbar"></div>
 <main class="wrap" id="main"></main>
 <div class="login" id="login" style="display:none"><div class="login-card">
   <div class="login-logo"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M11 2h10a3 3 0 0 1 3 3v4h1.5A3.5 3.5 0 0 1 29 12.5V25a5 5 0 0 1-5 5H8a5 5 0 0 1-5-5V12.5A3.5 3.5 0 0 1 6.5 9H8V5a3 3 0 0 1 3-3z" fill="#E8B93A" stroke="#111111" stroke-width="1.6"/><circle cx="16" cy="6.2" r="2" style="fill:var(--hull,var(--header))" stroke="#111111" stroke-width="1.4"/><path d="M10 14.5l6 10 6-10" fill="none" stroke="#111111" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round"/></svg></div>
-  <h1>Vet-oppdrag</h1>
+  <h1>ViaVet</h1>
   <div class="muted" style="margin-bottom:18px">Oppdrag, journal og fakturagrunnlag</div>
   <div id="login-body" style="text-align:left"></div>
   <div id="login-err" class="small" style="color:var(--warn);margin-top:12px"></div>
@@ -910,7 +937,7 @@ function mdTilHtml(md){
 'use strict';
 // ================= Konfigurasjon =================
 // Miljø: bare den ekte adressen bruker databasen med ekte data. Alle andre adresser (forhåndsvisning, egen maskin) bruker testdatabasen.
-const EKTE_ADRESSER = ['plompage.github.io'];
+const EKTE_ADRESSER = ['app.viavet.no', 'plompage.github.io'];   // plompage.github.io er den gamle adressen, se flyttemelding()
 const ER_TEST = !EKTE_ADRESSER.includes(location.hostname);
 const SB_URL = ER_TEST ? 'https://mmfgmayxrgaqtzkhtovu.supabase.co' : 'https://tqevdxcoiotqxascdbxj.supabase.co';
 const SB_KEY = ER_TEST ? 'sb_publishable_x97kpHLbWo1lC4bgtcs8Ag_5ciIZ3ie' : 'sb_publishable_j1oPE5y9maDECOlNxyPxyg_RNAm9fJ_';
@@ -991,7 +1018,55 @@ const enhetFor = navn => { const m=medFraNavn(navn); const l=m?medEnheter(m):[];
 function sistEnhet(navn){ let b=null; S.oppdrag.forEach(o=>alleMedLinjer(o).forEach(m=>{ if(m.navn===navn && m.enhet && (!b || (m.tid||'')>(b.tid||''))) b=m; })); return b ? b.enhet : null; }
 function forvalgtEnhet(med){ const l=medEnheter(med), s=sistEnhet(med.navn); return l.find(u=>u.enhet===s) || l[0]; }
 const enhetsliste = () => [...new Set([...STD_ENHETER, ...S.medisiner.flatMap(m=>medEnheter(m).map(u=>u.enhet)).filter(Boolean)])];
-const prisTekst = med => medEnheter(med).map(u=>`${kr(u.pris)} kr${u.enhet?' / '+esc(u.enhet):''}`).join(' · ');
+// Priser uten avrunding (ønske 16.12): to desimaler, eller opptil fire når prisen er lavere, som per ml
+const krPris = n => (Number(n)||0).toLocaleString('nb-NO',{minimumFractionDigits:2,maximumFractionDigits:4});
+const prisTekst = med => medEnheter(med).map(u=>`${krPris(u.pris)} kr${u.enhet?' / '+esc(u.enhet):''}`).join(' · ');
+// ---- Medisinpriser regnet ut fra innkjøp (ønske 16.12) ----
+// Medisinen legges inn i pakningen den kjøpes i: pakning (for eksempel flaske), innhold i ml, innkjøpspris uten mva,
+// påslag i % på pakningen og påslag i % per ml. Salgsprisene regnes ut og lagres i enheter som før, uten avrunding,
+// så resten av appen (Behandling, maler, faktura) virker som før. Oppsettet lagres som kalk på første enhet.
+// Enheter med fast pris (fra før, eller lagt til senere) beholdes som egne enheter.
+const kalkAv = med => (medEnheter(med).find(u=>u && u.kalk)||{}).kalk || null;
+const kalkPris = (k, enh) => { if(!k) return null; const pa=v=>1+(+v||0)/100;
+  if(String(enh||'').toLowerCase()===String(k.pakning||'').toLowerCase()) return (+k.innkjop||0)*pa(k.paPakke);
+  if(String(enh||'').toLowerCase()==='ml' && +k.innhold>0) return (+k.innkjop||0)/(+k.innhold)*pa(k.paMl);
+  return null; };
+function kalkEnheter(k, fast){
+  const l=[{enhet:k.pakning, pris:kalkPris(k,k.pakning), kalk:k}];
+  if(+k.innhold>0 && String(k.pakning).toLowerCase()!=='ml') l.push({enhet:'ml', pris:kalkPris(k,'ml')});
+  (fast||[]).forEach(u=>{ if(!l.some(x=>x.enhet.toLowerCase()===String(u.enhet).toLowerCase())) l.push({enhet:u.enhet, pris:+u.pris||0, fast:true}); });
+  return l;
+}
+function settKalk(med, k, fast){ const l=kalkEnheter(k, fast); med.enheter=l; med.pris=l[0].pris; med.enhet=l[0].enhet; med.endret=nowTs(); }
+const kalkFast = med => medEnheter(med).filter(u=>u.fast);
+const r4 = v => Math.round((+v||0)*10000)/10000;
+// Regner om en medisin med faste priser til innkjøp og påslag. Antar 10 % påslag på pakningen (dagens liste, sept. 2026).
+// Gir null når medisinen bare har ml eller ingen pakning, da må pakningen legges inn for hånd.
+function kalkFraPriser(med){
+  const l=medEnheter(med).filter(u=>u.enhet), ml=l.find(u=>u.enhet.toLowerCase()==='ml'), andre=l.filter(u=>u!==ml);
+  if(!andre.length) return null;
+  const tall=u=>{ const m=String(u.enhet).match(/^(\d+(?:[.,]\d+)?)\s*ml$/i); return m?+m[1].replace(',','.'):0; };
+  const medTall=andre.filter(u=>tall(u)>0).sort((a,b)=>tall(b)-tall(a));
+  let hoved, innhold=null, pakning;
+  if(medTall.length){ hoved=medTall[0]; innhold=tall(hoved); pakning='flaske'; }
+  else { hoved=andre[0]; pakning=hoved.enhet; if(ml && +ml.pris>0) innhold=Math.round((+hoved.pris)/(+ml.pris)); }
+  const innkjop=Math.round((+hoved.pris||0)/1.1*1000000)/1000000;
+  const k={pakning, innhold:innhold||null, innkjop, paPakke:10, paMl:null};
+  if(innhold) k.paMl = ml && innkjop>0 ? Math.round(((+ml.pris)*innhold/innkjop-1)*10000)/100 : 10;
+  return {k, fast:andre.filter(u=>u!==hoved).map(u=>({enhet:u.enhet, pris:+u.pris||0}))};
+}
+// Én gang per praksis: regn om medisinlisten. Prisene blir som før (bortsett fra brøkdeler av en øre).
+function migrerMedPriser(){
+  let n=0; S.medisiner.forEach(m=>{ if(kalkAv(m)) return; const x=kalkFraPriser(m); if(!x) return; settKalk(m, x.k, x.fast); n++; });
+  return n;
+}
+// Endret pris for en enhet (fra Behandling eller «Flere dyr»): for pakning og ml endres påslaget, ellers fast pris.
+function kalkSettPris(med, enhet, pris){
+  const k=kalkAv(med); if(!k) return null; const e=String(enhet||'').toLowerCase(), fast=kalkFast(med).map(u=>({enhet:u.enhet,pris:u.pris}));
+  if(e===String(k.pakning).toLowerCase()){ if(+k.innkjop>0) k.paPakke=Math.round(((+pris)/(+k.innkjop)-1)*1000000)/10000; else k.innkjop=r4((+pris)/(1+(+k.paPakke||0)/100)); settKalk(med,k,fast); return false; }
+  if(e==='ml' && +k.innhold>0){ if(+k.innkjop>0) k.paMl=Math.round(((+pris)*(+k.innhold)/(+k.innkjop)-1)*1000000)/10000; else k.innkjop=r4((+pris)*(+k.innhold)/(1+(+k.paMl||0)/100)); settKalk(med,k,fast); return false; }
+  const f=fast.find(u=>u.enhet.toLowerCase()===e); if(f) f.pris=+pris; else fast.push({enhet, pris:+pris}); settKalk(med,k,fast); return !f;
+}
 const medMengde = m => `${fmtTall(m.antall)}${(m.enhet||enhetFor(m.navn))?' '+(m.enhet||enhetFor(m.navn)):''}`;
 // Journalen finnes på serveren, men kunne ikke dekrypteres på denne enheten. Da kjenner vi ikke innholdet:
 // den skal aldri skrives over, og medisinene på fakturaen hentes fra det som er lagret på oppdraget.
@@ -1387,7 +1462,7 @@ function render(){
   if(to){
     const lKey=UI.fra||'idag', dKey=UI.current+'|'+UI.fane;
     main.className='wrap to';
-    main.innerHTML=`<section class="rute-liste" id="rute-liste" aria-label="Liste">${(VIEWS[lKey]||VIEWS.oppdrag)()}</section><section class="rute-detalj" id="rute-detalj" aria-label="Oppdraget"><div class="detaljinn" id="detaljinn">${VIEWS.detalj()}</div>${besok?handlingslinje(o):''}</section>`;
+    main.innerHTML=`<section class="rute-liste" id="rute-liste" aria-label="Liste">${(VIEWS[lKey]||VIEWS.oppdrag)()}</section><section class="rute-detalj" id="rute-detalj" aria-label="Oppdraget"><div class="detaljinn" id="detaljinn">${lKey!=='idag'?`<div class="rute-lukk noprint"><button class="btn liten" onclick="lukkRuteDetalj()" aria-label="Lukk oppdraget og vis ${lKey==='kalender'?'kalenderen':'listen'} i full bredde">✕ Lukk</button></div>`:''}${VIEWS.detalj()}</div>${besok?handlingslinje(o):''}</section>`;
     if(RUTE.liste===lKey) document.getElementById('rute-liste').scrollTop=lTopp;
     if(RUTE.detalj===dKey) document.getElementById('rute-detalj').scrollTop=dTopp;
     const nyListe = RUTE.liste!==lKey;
@@ -1407,6 +1482,8 @@ function render(){
   document.body.classList.toggle('besok', besok);
   holdSkjermPa(besok && skjermPaInn() && (UI.fane!=='info' || pabegynt(o)));
 }
+// Lukk oppdraget i høyre rute og vis kalenderen eller listen i full bredde igjen (ønske 17.12)
+function lukkRuteDetalj(){ UI.view=UI.fra||'idag'; UI.current=null; UI.dyrApen=null; UI.prisApen=null; OVERGANG='inn-fade'; render(); }
 function animer(el, k){ if(!el) return; el.classList.remove('inn-fram','inn-bak','inn-fade'); void el.offsetWidth; el.classList.add(k); }
 if(MQ_TO.addEventListener) MQ_TO.addEventListener('change', ()=>{ if(ME.medlem && !erIRedigering()) render(); });
 // Skjermen holdes på under besøket, så den ikke slukker mens journalen skrives. Slippes når besøket er ferdig.
@@ -1838,13 +1915,13 @@ VIEWS.idag = () => {
 const rekkeListe = () => dagSortert(S.oppdrag.filter(o=>apen(o) && o.dato===TODAY && !pabegynt(o)));
 function rekkefolge(){
   const l=rekkeListe(), manuell=l.some(o=>o.rekke!=null);
-  return `<section class="card list0 rekke"><div class="rekkehode"><h2 style="margin:0;font-size:18px">Rekkefølge i dag</h2><p class="small muted" style="margin:2px 0 0">Flytt besøkene i den rekkefølgen du kjører. Nye som haster, legger seg øverst.</p></div>
+  return `<section class="card list0 rekke"><div class="rekkehode"><h2 style="margin:0;font-size:18px">Rekkefølge i dag</h2><p class="small muted tips" style="margin:2px 0 0">Flytt besøkene i den rekkefølgen du kjører. Nye som haster, legger seg øverst.</p></div>
     ${l.map((o,i)=>{ const k=kunde(o.kundenr), tt=tidTekst(o), m=planMerker(o);
       return `<div class="rekkerad"><span class="nr" aria-hidden="true">${i+1}</span><span class="grow"><strong class="blk">${esc(k.navn)}</strong><span class="sub">${esc(stor(tt)||NAAR[naarAv(o)])}${k.sted?' · '+esc(k.sted):''}</span>${m?`<span class="planmerker">${m}</span>`:''}</span>
         <button class="btn ikon" data-rk="${o.id}:-1" onclick="flyttRekke('${o.id}',-1)" ${i?'':'disabled'} aria-label="Flytt ${esc(k.navn)} opp">${IK.opp}</button>
         <button class="btn ikon" data-rk="${o.id}:1" onclick="flyttRekke('${o.id}',1)" ${i<l.length-1?'':'disabled'} aria-label="Flytt ${esc(k.navn)} ned">${IK.ned}</button></div>`; }).join('')}</section>
     <div class="row" style="gap:8px;margin-top:12px"><button class="btn primary grow" onclick="UI.rekkeModus=false;render()">Ferdig</button>${manuell?`<button class="btn grow" onclick="nullstillRekke()">Sorter automatisk</button>`:''}</div>
-    <p class="ts" style="margin-top:8px">Automatisk: haster først, deretter etter tid på dagen. Tidlig regnes som morgen, når det passer som midt på dagen og sent som ettermiddag.</p>`;
+    <p class="ts forkl" style="margin-top:8px">Automatisk: haster først, deretter etter tid på dagen. Tidlig regnes som morgen, når det passer som midt på dagen og sent som ettermiddag.</p>`;
 }
 function flyttRekke(id, d){
   const l=rekkeListe(), i=l.findIndex(o=>o.id===id), j=i+d; if(i<0 || j<0 || j>=l.length) return;
@@ -1869,7 +1946,7 @@ function dagensRute(idag){
 function visDagensRute(){
   const l=dagSortert(S.oppdrag.filter(o=>apen(o) && o.dato===TODAY)), st=ruteStopp(l), deler=[];
   for(let i=0;i<st.length;i+=RUTE_PER_LENKE) deler.push(st.slice(i,i+RUTE_PER_LENKE));
-  modal(`<h2>Kjør dagens rute</h2><p class="small muted">Google Maps tar fire gårder om gangen. Start med den første delen, og åpne neste når du er ferdig.</p>
+  modal(`<h2>Kjør dagens rute</h2><p class="small muted forkl">Google Maps tar fire gårder om gangen. Start med den første delen, og åpne neste når du er ferdig.</p>
     <div style="display:flex;flex-direction:column;gap:8px">${deler.map((d,i)=>`<a class="btn${i===0?' primary':''}" style="justify-content:flex-start;text-align:left" href="${ruteLenke(d)}" target="_blank" rel="noopener" onclick="closeModal()">${FAG.rute}<span>Del ${i+1}: ${d.map(x=>esc(x.k.navn)).join(', ')}</span></a>`).join('')}
     <button class="btn ghost" onclick="closeModal()">Lukk</button></div>`);
 }
@@ -2005,7 +2082,7 @@ function visNyBestilling(){
     ${s.velgDato?`<div class="planklokke"><label class="f" for="nb-d">Dato</label><input type="date" id="nb-d" value="${s.dato}" onchange="UI.nb.dato=this.value||TODAY"></div>`:''}
     ${planFelter('nb')}
     <label class="f" for="nb-h">Hva gjelder det?</label><textarea id="nb-h" oninput="UI.nb.tekst=this.value" placeholder="${s.semin?'F.eks. 2 kyr i brunst':s.dvp?'F.eks. DVP-besøk før beitesesongen':'F.eks. ku med høy feber, ønsker besøk i dag'}">${esc(s.tekst)}</textarea>
-    <p class="ts" style="margin:6px 0 0">Tidspunktet for henvendelsen lagres automatisk. Trykk mikrofonen på tastaturet for å snakke inn teksten.</p>
+    <p class="ts tips" style="margin:6px 0 0">Tidspunktet for henvendelsen lagres automatisk. Trykk mikrofonen på tastaturet for å snakke inn teksten.</p>
     ${!s.semin?'':`<div class="hjelpetikett"><label class="f" for="nb-id">Øremerker (valgfritt)</label>${hjelpKnapp('oremerker','øremerker')}</div>
     <div class="nbid"><input type="text" class="nbpref" value="${esc(nbPrefiks())}" oninput="UI.nb.prefiks=this.value" placeholder="NO 12345" aria-label="Gårdsprefiks" autocapitalize="characters" autocomplete="off" spellcheck="false">
       <input type="text" id="nb-id" inputmode="numeric" enterkeyhint="next" placeholder="Nummeret på dyret" autocomplete="off" spellcheck="false" onkeydown="if(event.key==='Enter'){event.preventDefault();nbLeggTilId()}">
@@ -2046,7 +2123,7 @@ function nyKundeDialog(fraBest, navn){
     <label class="f" for="nk-a">Adresse</label><input type="text" id="nk-a" autocomplete="off">
     <div class="grid2"><div><label class="f" for="nk-p">Postnr.</label><input type="text" id="nk-p" inputmode="numeric" maxlength="4" autocomplete="off"></div><div><label class="f" for="nk-s">Sted</label><input type="text" id="nk-s" autocomplete="off"></div></div>
     <label class="f" for="nk-nr">Kundenummer fra Duett (valgfritt)</label><input type="text" id="nk-nr" inputmode="numeric" autocomplete="off" placeholder="Fylles inn når kunden finnes i Duett">
-    <div class="ts" style="margin-top:6px">Uten kundenummer kan du registrere oppdrag med en gang, men de faktureres ikke før kunden har fått nummeret fra Duett. Opprett kunden i Duett og legg inn nummeret på kunden, eller importer kundelisten fra Duett, så kobles kunden til.</div>
+    <div class="ts forkl" style="margin-top:6px">Uten kundenummer kan du registrere oppdrag med en gang, men de faktureres ikke før kunden har fått nummeret fra Duett. Opprett kunden i Duett og legg inn nummeret på kunden, eller importer kundelisten fra Duett, så kobles kunden til.</div>
     <div class="row" style="justify-content:flex-end;gap:8px;margin-top:14px"><button class="btn" onclick="${UI._nkFra?'visNyBestilling()':'closeModal()'}">Avbryt</button><button class="btn primary" onclick="lagreNyKunde()">Lagre kunde</button></div>`);
   setTimeout(()=>{ nkLike(); const e=document.getElementById('nk-n'); if(e){ e.focus(); e.setSelectionRange(e.value.length,e.value.length); } }, 50);
 }
@@ -2186,7 +2263,7 @@ function seminKort(o, ed){
         <input type="number" id="sm-km" inputmode="decimal" min="0" step="any" value="${+s.km||0}" ${ed?`oninput="seminSett('km',this.value)"`:'disabled'} aria-label="Kjøring, km">
         ${ed?`<button class="btn ikon" onclick="seminSteg('km',1)" aria-label="Flere km">+</button>`:''}</div></section>`; }
   return `<section class="card seminkort"><div class="row between" style="gap:8px"><h2 style="margin:0;font-size:18px">Inseminasjon for Geno</h2>${g.ins?`<span class="small muted" id="sm-anslag">Anslag ${krHel(est)} kr</span>`:''}</div>
-    <p class="ts" style="margin:2px 0 8px">Betales av Geno og faktureres ikke kunden. Registrer inseminasjonene i Dyrehelseportalen som før.</p>
+    <p class="ts forkl" style="margin:2px 0 8px">Betales av Geno og faktureres ikke kunden. Registrer inseminasjonene i Dyrehelseportalen som før.</p>
     ${SEMIN_FELT.map(([f,t])=>`<div class="seminrad"><label class="grow" for="sm-${f}">${t}</label>${ed?`<button class="btn ikon" id="sm-${f}-minus" onclick="seminSteg('${f}',-1)" aria-label="Færre: ${t}" ${(+s[f]||0)>0?'':'disabled'}>−</button>`:''}
       <input type="number" id="sm-${f}" inputmode="${f==='km'?'decimal':'numeric'}" min="0" step="${f==='km'?'any':'1'}" value="${+s[f]||0}" ${ed?`oninput="seminSett('${f}',this.value)"`:'disabled'} aria-label="${t}">
       ${ed?`<button class="btn ikon" onclick="seminSteg('${f}',1)" aria-label="Flere: ${t}">+</button>`:''}</div>`).join('')}
@@ -2210,7 +2287,7 @@ function dvpKort(o, ed){
         <button class="chip" onclick="dvpAvvikFrist(${i},1)">1 dag</button><button class="chip" onclick="dvpAvvikFrist(${i},30)">30 dager</button></div>
       <div class="row between wrapf" style="gap:8px;margin-top:10px">${lukk}<button class="linkbtn warn" onclick="dvpFjernAvvik(${i})">Fjern avviket</button></div></div>`; };
   return `<section class="card dvpkort"><div class="row between" style="gap:8px;align-items:center"><h2 style="margin:0;font-size:18px">DVP-besøk</h2>${d.regTs?'<span class="merke ok">Registrert</span>':(!apen(o)&&o.status==='fullfort'?'<span class="merke varsel">Ikke registrert</span>':'')}</div>
-    <p class="ts" style="margin:2px 0 8px">Selve besøksrapporten registreres i ${portal}. Her har du forberedelse, notater og avvik med frist, så du blir minnet på oppfølgingen.</p>
+    <p class="ts forkl" style="margin:2px 0 8px">Selve besøksrapporten registreres i ${portal}. Her har du forberedelse, notater og avvik med frist, så du blir minnet på oppfølgingen.</p>
     ${ed?`<div class="row wrapf" role="radiogroup" aria-label="Dyreslag" style="gap:6px">${Object.keys(DVP_ART).map(a=>`<button type="button" role="radio" aria-checked="${d.art===a}" class="chip${d.art===a?' on':''}" onclick="dvpArt('${a}')">${a}</button>`).join('')}</div>`:`<p class="small" style="margin:0">Dyreslag: ${esc(d.art)}</p>`}
     ${forrige?`<p class="small muted" style="margin:8px 0 0">Forrige DVP-besøk: ${esc(fmtDag(forrige.dato))}</p>`:''}
     <h3>Før besøket</h3>
@@ -2219,7 +2296,7 @@ function dvpKort(o, ed){
     <h3>Notater</h3>
     ${dvpOmr(d.art).map(([k,t])=>`<label class="f" for="dvpn-${k}">${t}</label><textarea id="dvpn-${k}" rows="2" oninput="dvpNotat('${k}',this.value)"${ed?'':' readonly'}>${esc((d.notat||{})[k]||'')}</textarea>`).join('')}
     <h3>Avvik</h3>
-    <p class="ts" style="margin:0 0 6px">Det som må utbedres (score 3), med tiltak og frist. Vanlig frist er 30 dager, eller 1 dag når det haster.</p>
+    <p class="ts forkl" style="margin:0 0 6px">Det som må utbedres (score 3), med tiltak og frist. Vanlig frist er 30 dager, eller 1 dag når det haster.</p>
     ${(d.avvik||[]).map((a,i)=>avvikRad(a,o,i)).join('')||'<p class="small muted" style="margin:4px 0">Ingen avvik.</p>'}
     ${ed?`<button class="btn sm" style="margin-top:4px" onclick="dvpNyttAvvik()">+ Avvik</button>`:''}
     <div class="dvpreg">${d.regTs?`<span class="small">Registrert i ${portal} ${fmtTs(d.regTs)}.</span>${ed?` <button class="linkbtn" onclick="dvpReg(false)">Angre</button>`:''}`
@@ -2242,13 +2319,13 @@ function dvpReg(v){ const o=cur(); if(!o||!o.dvp) return; lagreNa(); o.dvp.regTs
 function faneBehandling(o,k,ed){
   const dyr=o.dyr||[];
   let h=o.semin ? seminKort(o, ed) : o.dvp ? dvpKort(o, ed) : '';
-  if((o.semin||o.dvp) && !dyr.length) h+=ed?`<p class="small muted" style="margin:14px 2px 0">${o.dvp?'Behandler du også syke dyr, legger du dem inn her som vanlig.':'Gjør du også et sykebesøk hos bonden, legger du inn dyrene her som vanlig.'}</p>`:'';
+  if((o.semin||o.dvp) && !dyr.length) h+=ed?`<p class="small muted tips" style="margin:14px 2px 0">${o.dvp?'Behandler du også syke dyr, legger du dem inn her som vanlig.':'Gjør du også et sykebesøk hos bonden, legger du inn dyrene her som vanlig.'}</p>`:'';
   else if(!dyr.length) h+=`<div class="empty" style="padding:18px">Ingen dyr er registrert ennå.</div>`;
   const tomme=dyr.filter(tomtDyr).length;
   if(ed && tomme) h+=`<div class="banner info" style="margin-top:0">${tomme} ${tomme===1?'øremerke':'øremerker'} fra bestillingen. Trykk «+ Flere dyr» for å gi ${tomme===1?'dyret':'alle'} samme behandling, eller trykk på ett dyr.</div>`;
   dyr.forEach((d,i)=>{ h += !ed ? dyrVis(d,o,i) : (UI.dyrApen===d.id ? dyrRediger(o,d,i) : dyrKort(o,d,i)); });
   if(ed) h+=`<div class="row" style="gap:8px;margin-top:10px"><button class="btn grow" onclick="nyttDyr()">+ Ett dyr</button><button class="btn grow" onclick="flereDyr()">+ Flere dyr</button></div>
-    <p class="ts" style="margin-top:8px">«Flere dyr» passer når mange dyr får samme behandling, med eller uten øremerker. En øremerkeleser i tastaturmodus skriver nummeret rett inn i feltet.</p>`;
+    <p class="ts tips" style="margin-top:8px">«Flere dyr» passer når mange dyr får samme behandling, med eller uten øremerker. En øremerkeleser i tastaturmodus skriver nummeret rett inn i feltet.</p>`;
   if(o.journalTs) h+=`<div class="ts" style="margin-top:6px">Sist journalført ${fmtTs(o.journalTs)}</div>`;
   return h;
 }
@@ -2257,12 +2334,13 @@ function dyrKort(o,d,i){
   const tittel = d.gruppe ? `${esc(d.art)} · ${d.antall?d.antall+' dyr':'<span class="varsel">antall mangler</span>'}`
     : `${esc(d.art)}${manglerId(d)?' · <span class="varsel">øremerke mangler</span>':erTomId(d.individ)?'':` ${merke(d.individ)}`}`;
   const tidl = (!d.gruppe && !erTomId(d.individ)) ? tidligereFor(o, d.individ) : '';
-  return `<button class="card dyrkort" data-dyr="${d.id}" onclick="UI.dyrApen='${d.id}';render()">
+  // Slett-knapp ved «Endre» (ønske 16.12). Ligger utenfor kortknappen, så den ikke åpner dyret.
+  return `<div class="dyrkortwrap"><button class="dyrslett" onclick="fjernDyr(${i})" aria-label="Slett ${d.gruppe?'gruppen':'dyret'}${erTomId(d.individ)?'':' '+esc(kortId(d.individ))}" title="Slett">${IK.slett||'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14M10 11v6M14 11v6"/></svg>'}</button><button class="card dyrkort" data-dyr="${d.id}" onclick="UI.dyrApen='${d.id}';render()">
     <span class="row between" style="gap:8px"><span class="dyrtittel grow">${artIkon(d.art)}<strong>${tittel}</strong></span>${d.gruppe?'<span class="merke">Gruppe</span>':''}<span class="endre">Endre</span></span>
     <span class="blk">${d.ins?'<strong>Inseminasjon</strong>'+(diagVis(d)?' · ':''):''}${diagVis(d)||(d.ins?'':'<span class="muted">Ingen diagnose ennå</span>')}${d.resultat?` · <strong>${esc(d.resultat)}</strong>`:''}</span>
     ${meds?`<span class="small muted blk">${meds}</span>`:''}
     ${tidl?`<span class="small tidl blk">${esc(tidl)}</span>`:''}
-  </button>`;
+  </button></div>`;
 }
 function dyrVis(d,o,i){
   const tittel = d.gruppe ? `${esc(d.art)} · ${d.antall?d.antall+' dyr':'antall ikke oppgitt'} (gruppe)` : `${esc(d.art)}${d.individ?' '+merke(d.individ):''}`;
@@ -2354,7 +2432,8 @@ function nyttDyr(){
   o.dyr.push(d); UI.dyrApen=d.id; touchJournal(); save(); render();
   setTimeout(()=>{ const el=document.getElementById('ind-'+d.id); if(el){ el.scrollIntoView({block:'center'}); el.focus(); const L=el.value.length; try{ el.setSelectionRange(L,L); }catch(e){} } },60);
 }
-function fjernDyr(i){ modal(`<h2>Fjerne registreringen?</h2><p class="small muted">Journal og medisiner for ${cur().dyr[i].gruppe?'gruppen':'dyret'} på dette oppdraget fjernes.</p><div class="row" style="justify-content:flex-end;gap:8px"><button class="btn" onclick="closeModal()">Avbryt</button><button class="btn primary" onclick="bekreftFjernDyr(${i})">Fjern</button></div>`); }
+function fjernDyr(i){ const d=cur().dyr[i]; if(!d) return; const navn=d.gruppe?'gruppen':'dyret'+(erTomId(d.individ)?'':' '+kortId(d.individ));
+  modal(`<h2>Slette ${esc(navn)}?</h2><p class="small muted">Journal og medisiner for ${esc(navn)} på dette oppdraget fjernes. Det kan ikke angres.</p><div class="row" style="justify-content:flex-end;gap:8px"><button class="btn" onclick="closeModal()">Avbryt</button><button class="btn warn" onclick="bekreftFjernDyr(${i})">Slett</button></div>`); }
 function bekreftFjernDyr(i){ const o=cur(), d=o.dyr.splice(i,1)[0]; if(d && d.mal){ const m=malById(d.mal); if(m) oppdaterStykkTjenester(o,m); } UI.dyrApen=null; touchJournal(); save(); closeModal(); render(); }
 function medSetLive(i,j,v){ const m=cur().dyr[i].medisiner[j]; m.antall=+String(v).replace(',','.')||0; touchJournal(); lagreSnart(); }
 function medSet(i,j,f,v){ const m=cur().dyr[i].medisiner[j]; if(f==='tid') m.tid = v ? new Date(v).toISOString() : nowTs(); else m.antall=+v||0; touchJournal(); save(); }
@@ -2367,13 +2446,26 @@ function medPick(q,i){
 }
 // Ny medisin rett fra søket i besøket. Lagres i medisinlisten og legges på dyret.
 function nyMedFraSok(i){
+  UI.nm={i, navn:UI._medSok||'', pakning:'flaske', innhold:'', innkjop:'', paPakke:10, paMl:10};
+  modal(`<h2>Ny medisin</h2>
+    <label class="f" for="nm-n">Navn</label><input type="text" id="nm-n" value="${esc(UI.nm.navn)}" oninput="UI.nm.navn=this.value;document.getElementById('nm-feil').hidden=true" aria-describedby="nm-feil">
+    <div class="small varseltekst" id="nm-feil" role="alert" hidden></div>
+    <div class="grid2"><div><label class="f" for="nm-pk">Pakning</label><input type="text" id="nm-pk" list="nm-pkl" value="flaske" oninput="UI.nm.pakning=this.value.trim()"><datalist id="nm-pkl">${['flaske','pakke','pose','stk','tube','boks'].map(e=>`<option value="${e}">`).join('')}</datalist></div>
+      <div><label class="f" for="nm-inn">Innhold (ml)</label><input type="number" step="any" min="0" inputmode="decimal" id="nm-inn" placeholder="for eksempel 50" oninput="UI.nm.innhold=this.value"></div></div>
+    <div class="grid2"><div><label class="f" for="nm-ik">Innkjøpspris uten mva</label><input type="number" step="any" min="0" inputmode="decimal" id="nm-ik" oninput="UI.nm.innkjop=this.value"></div>
+      <div><label class="f" for="nm-pa">Påslag (%)</label><input type="number" step="any" inputmode="decimal" id="nm-pa" value="10" oninput="UI.nm.paPakke=UI.nm.paMl=mdTall(this.value)"></div></div>
+    <div class="ts forkl" style="margin-top:6px">Påslaget gjelder både pakningen og ml. Det kan endres per enhet under Mer → Medisinliste.</div>
+    <div class="row" style="justify-content:flex-end;gap:8px;margin-top:14px"><button class="btn" onclick="UI.nm=null;closeModal()">Avbryt</button><button class="btn primary" onclick="lagreNyMedFraSok()">Lagre og legg til</button></div>`);
+  setTimeout(()=>{ const e=document.getElementById(UI.nm&&UI.nm.navn?'nm-ik':'nm-n'); if(e) e.focus(); },50);
+}
+function nyMedFraSokGammel(i){
   UI.nm={i, navn:UI._medSok||'', enhet:'ml', pris:''};
   modal(`<h2>Ny medisin</h2>
     <label class="f" for="nm-n">Navn</label><input type="text" id="nm-n" value="${esc(UI.nm.navn)}" oninput="UI.nm.navn=this.value;document.getElementById('nm-feil').hidden=true" aria-describedby="nm-feil">
     <div class="small varseltekst" id="nm-feil" role="alert" hidden></div>
     <div class="grid2"><div><label class="f" for="nm-e">Enhet</label><input type="text" id="nm-e" list="nm-el" value="ml" placeholder="ml, stk, flaske" oninput="UI.nm.enhet=this.value"><datalist id="nm-el">${enhetsliste().map(e=>`<option value="${esc(e)}">`).join('')}</datalist></div>
     <div><label class="f" for="nm-p">Pris uten mva (kr)</label><input type="number" step="any" min="0" inputmode="decimal" id="nm-p" placeholder="0" oninput="UI.nm.pris=this.value"></div></div>
-    <div class="ts" style="margin-top:6px">Medisinen lagres i medisinlisten og kan brukes på nye oppdrag. Flere enheter og pakninger legger du til under Mer → Medisinliste.</div>
+    <div class="ts forkl" style="margin-top:6px">Medisinen lagres i medisinlisten og kan brukes på nye oppdrag. Flere enheter og pakninger legger du til under Mer → Medisinliste.</div>
     <div class="row" style="justify-content:flex-end;gap:8px;margin-top:14px"><button class="btn" onclick="UI.nm=null;closeModal()">Avbryt</button><button class="btn primary" onclick="lagreNyMedFraSok()">Lagre og legg til</button></div>`);
   setTimeout(()=>{ const e=document.getElementById(UI.nm&&UI.nm.navn?'nm-p':'nm-n'); if(e) e.focus(); },50);
 }
@@ -2383,6 +2475,10 @@ function lagreNyMedFraSok(){
   const fins=aktiveMedisiner().find(x=>x.navn.trim().toLowerCase()===navn.toLowerCase());
   let id;
   if(fins) id=fins.id;
+  else if(d.pakning!==undefined){ const ik=mdTall(d.innkjop), inn=mdTall(d.innhold);
+    if(!d.pakning || d.pakning.toLowerCase()==='ml'){ f.textContent='Skriv inn pakningen, for eksempel flaske'; f.hidden=false; return; }
+    if(!(ik>0)){ f.textContent='Skriv inn innkjøpsprisen'; f.hidden=false; document.getElementById('nm-ik').focus(); return; }
+    id=uid(); const med={id, navn, aktiv:true}; settKalk(med, {pakning:d.pakning, innhold:inn>0?inn:null, innkjop:ik, paPakke:+d.paPakke||0, paMl:inn>0?+d.paMl||0:null}, []); S.medisiner.push(med); }
   else { id=uid(); S.medisiner.push({id, navn, pris:Math.round((+String(d.pris).replace(',','.')||0)*100)/100, enhet:String(d.enhet||'').trim(), aktiv:true}); }
   UI.nm=null; closeModal(); leggTilMed(d.i, id); toast(fins?'Medisinen fantes fra før og er lagt til':'Medisinen er lagret i medisinlisten og lagt til');
 }
@@ -2479,6 +2575,7 @@ function medPrisFerdig(i,j){
 // Legger en enhet med pris inn i medisinlisten (eller oppdaterer prisen). Gir true når enheten er ny, null når det ikke gikk.
 function medlisteEnhet(navn, enhet, pris){
   const med=medFraNavn(navn); if(!med) return null;
+  if(kalkAv(med)) return kalkSettPris(med, String(enhet||''), +pris||0);
   pris=Math.round((+pris||0)*100)/100; enhet=String(enhet||'');
   const l=medEnheter(med).map(u=>({enhet:u.enhet||'', pris:+u.pris||0})), e=enhet.toLowerCase();
   let k=l.findIndex(u=>u.enhet.toLowerCase()===e), ny=false;
@@ -2498,6 +2595,7 @@ function malMedEnhet(med, enh){
 }
 function oppdaterMedisinliste(navn, enhet, pris){
   const med=medFraNavn(navn); if(!med) return closeModal();
+  if(kalkAv(med)){ const ny=kalkSettPris(med, String(enhet||''), +pris||0); UI.prisApen=null; save(); closeModal(); render(); toast(ny ? `${enhet} er lagt til for ${navn} i medisinlisten` : 'Medisinlisten er oppdatert'); return; }
   pris=Math.round((+pris||0)*100)/100; enhet=String(enhet||'');
   const l=medEnheter(med).map(u=>({enhet:u.enhet||'', pris:+u.pris||0})), e=enhet.toLowerCase();
   let k=l.findIndex(u=>u.enhet.toLowerCase()===e), ny=false;
@@ -2643,7 +2741,7 @@ function nyVareFraSok(navn){
     <div><label class="f" for="nvs-e">Enhet</label><input type="text" id="nvs-e" placeholder="Tom for stk, ellers km, time …" maxlength="20"></div>
     <div><label class="f" for="nvs-k">Inntektskonto</label><select id="nvs-k"><option value="3020">3020 Tjenester</option><option value="3000">3000 Varer</option></select></div>
     <div><label class="f" for="nvs-nr">Varenummer</label><input type="number" id="nvs-nr" value="${nr}" inputmode="numeric"></div></div>
-    <p class="ts" style="margin-top:8px">Varen legges på oppdraget og lagres i Varer og tjenester, så den kan velges igjen. Varenummeret må være ledig i Duett. Last ned ny varefil og importer den i Duett før du lager ordrefilen, ellers kjenner ikke Duett varen.</p>
+    <p class="ts forkl" style="margin-top:8px">Varen legges på oppdraget og lagres i Varer og tjenester, så den kan velges igjen. Varenummeret må være ledig i Duett. Last ned ny varefil og importer den i Duett før du lager ordrefilen, ellers kjenner ikke Duett varen.</p>
     <div class="row wrapf" style="justify-content:flex-end;gap:8px;margin-top:14px"><button class="btn" onclick="closeModal()">Avbryt</button><button class="btn primary" onclick="lagreVareFraSok()">Legg til og lagre</button></div>`);
   setTimeout(()=>{ const p=document.getElementById('nvs-p'); if(p) p.focus(); }, 50);
 }
@@ -2670,7 +2768,7 @@ function bekreftFullfor(){ const o=cur(); UI.forrigeStatus=o.status; o.status='f
 function avlysDialog(){
   modal(`<h2>Avlyse besøket?</h2><p class="small muted">Oppdraget ble ikke utført.</p>
     <label class="check" style="margin:8px 0"><input type="checkbox" id="avl-fak"> Send likevel til fakturering, for eksempel kjøring eller tid brukt</label>
-    <div class="ts">Det som står under tjenester og varer, blir fakturert.</div>
+    <div class="ts forkl">Det som står under tjenester og varer, blir fakturert.</div>
     <div class="row" style="justify-content:flex-end;gap:8px;margin-top:14px"><button class="btn" onclick="closeModal()">Tilbake</button><button class="btn primary" onclick="bekreftAvlys()">Avlys</button></div>`);
 }
 // Slette oppdrag helt (ønske 05.12). Bare før fakturering, og bare når det ikke er registrert behandling:
@@ -2812,7 +2910,7 @@ function visFlereDyr(){
     ${f.modus==='id'?`<label class="f" for="fd-ider">Øremerker, ett per linje</label>
       <div class="row" style="gap:8px;align-items:center"><input type="text" value="${esc(f.prefiks)}" oninput="UI.fd.prefiks=this.value;fdOppdater()" placeholder="NO 12345" style="max-width:150px" aria-label="Felles start på øremerkene" autocapitalize="characters" spellcheck="false"><span class="ts">+ de siste sifrene på hver linje</span></div>
       <textarea id="fd-ider" oninput="UI.fd.tekst=this.value;fdOppdater()" placeholder="0412&#10;0415" style="min-height:96px;margin-top:6px" class="mono" autocapitalize="characters" spellcheck="false">${esc(f.tekst)}</textarea>
-      <div class="ts">Skann med øremerkeleser eller skriv. Hele nummer og elektroniske nummer lagres som de er.</div>`:''}
+      <div class="ts forkl">Skann med øremerkeleser eller skriv. Hele nummer og elektroniske nummer lagres som de er.</div>`:''}
     <div id="fd-res"></div>
     <div id="fd-tj" class="ts" style="margin-top:8px"></div>
     <button class="btn primary stor" id="fd-ok" style="width:100%;margin-top:12px" onclick="fdLagre()">Legg til</button>`);
@@ -2896,7 +2994,7 @@ function brukMal(i,id){
   touchJournal(); save(); render(); toast(`Mal «${m.navn}» brukt`+(nt?` · ${nt} tjeneste${nt>1?'r':''} lagt klar under Fullfør`:'')+(n?` · ${n} medisin${n>1?'er':''} lagt til`:''));
 }
 VIEWS.maler = () => `${tilbakeKnapp('meny')}<h1 style="margin-top:2px">Journalmaler</h1>
-  <p class="small muted" style="margin-top:-4px">En mal fyller ut diagnose og behandling på et dyr og foreslår medisiner. Koble malen til tjenester, så foreslås den når tjenesten legges på oppdraget.</p>
+  <p class="small muted forkl" style="margin-top:-4px">En mal fyller ut diagnose og behandling på et dyr og foreslår medisiner. Koble malen til tjenester, så foreslås den når tjenesten legges på oppdraget.</p>
   <button class="btn primary" onclick="nyMal()" style="margin-bottom:12px">+ Ny mal</button>
   ${aktiveMaler().length?`<div class="card list0">${aktiveMaler().map(m=>`<button class="rad" onclick="redigerMal('${m.id}')"><span class="grow"><strong class="blk">${esc(m.navn)}</strong><span class="sub">${m.tjenester.length} tjenester · ${m.medisiner.length} medisiner${malResultat(m)?' · resultat: '+esc(malResultat(m).join(' / ').toLowerCase()):''}</span></span>${IK.pil}</button>`).join('')}</div>`:'<div class="empty">Ingen maler ennå.</div>'}`;
 // Lagre det som er registrert på dyret som journalmal (ønske 10.12): diagnose med kode, behandling og medisiner med mengde og enhet.
@@ -2953,13 +3051,13 @@ VIEWS.mal = () => {
     <label class="f">Diagnose</label><input type="text" value="${esc(m.diagnose)}" onchange="malSet('diagnose',this.value)">
     <label class="f">Behandling (journaltekst)</label><textarea style="min-height:130px" onchange="malSet('behandling',this.value)">${esc(m.behandling)}</textarea>
     <label class="f">Egne notater (valgfritt)</label><textarea style="min-height:50px" onchange="malSet('notat',this.value)">${esc(m.notat)}</textarea>
-    <div class="ts" style="margin-top:6px">Tips: Bruk __ der du skal fylle inn noe på stedet. Sjekklisten før avslutning minner om felt som ikke er fylt ut.</div>
+    <div class="ts tips" style="margin-top:6px">Tips: Bruk __ der du skal fylle inn noe på stedet. Sjekklisten før avslutning minner om felt som ikke er fylt ut.</div>
     <label class="f">Resultat per dyr (valgfritt)</label><input type="text" value="${esc(res?res.join(', '):'')}" placeholder="F.eks. Drektig, Ikke drektig" onchange="malSet('resultat', this.value.split(',').map(x=>x.trim()).filter(Boolean))">
-    <div class="ts" style="margin-top:4px">Skill valgene med komma. Da får hvert dyr knapper for resultatet, også når mange dyr legges inn samtidig.</div></div>
-  <h3>Standard tjenester</h3><p class="ts" style="margin:-6px 2px 8px">Legges klar under Fullfør når malen brukes.</p><div class="card">
+    <div class="ts forkl" style="margin-top:4px">Skill valgene med komma. Da får hvert dyr knapper for resultatet, også når mange dyr legges inn samtidig.</div></div>
+  <h3>Standard tjenester</h3><p class="ts forkl" style="margin:-6px 2px 8px">Legges klar under Fullfør når malen brukes.</p><div class="card">
     <div class="chips">${m.tjenester.map(nr=>{const v=vare(nr);return `<span class="chip x">${esc(v?v.navn:nr)} <button class="x" style="font-size:15px;padding:0 0 0 4px" onclick="malFjernTj(${nr})">×</button></span>`}).join('')||'<span class="small muted">Ingen tjenester koblet til.</span>'}</div>
     <div class="picker"><input type="search" placeholder="+ Legg til tjeneste (søk)" oninput="malPick(this.value,'tj')" autocomplete="off"><div id="mpick-tj"></div></div></div>
-  <h3>Standard medisiner</h3><p class="ts" style="margin:-6px 2px 8px">Legges på dyret med mengde og enhet når malen brukes.</p><div class="card">
+  <h3>Standard medisiner</h3><p class="ts forkl" style="margin:-6px 2px 8px">Legges på dyret med mengde og enhet når malen brukes.</p><div class="card">
     ${m.medisiner.length?`<table class="lines"><tr><th>Medisin</th><th class="right">Antall</th><th></th></tr>${m.medisiner.map((x,i)=>`<tr><td>${esc(x.navn)}${(()=>{ const v=enhetVelger(x.navn, x.enhet||'', `malEnhet(${i},this.value)`); return v?' '+v:''; })()}</td><td class="right"><input type="number" min="0" step="any" value="${x.antall}" onchange="curMal().medisiner[${i}].antall=+this.value||1;save()"></td><td><button class="x" onclick="curMal().medisiner.splice(${i},1);save();render()">×</button></td></tr>`).join('')}</table>`:'<div class="small muted">Ingen foreslåtte medisiner.</div>'}
     <div class="picker" style="margin-top:10px"><input type="search" placeholder="+ Legg til medisin (søk)" oninput="malPick(this.value,'med')" autocomplete="off"><div id="mpick-med"></div></div></div>
   <div class="row between" style="margin-top:14px"><button class="btn warn" onclick="slettMal()">Slett mal</button><button class="btn primary" onclick="go('maler');toast('Malen er lagret')">Ferdig</button></div>`;
@@ -3025,7 +3123,7 @@ VIEWS.kalender = () => {
     <div class="kgrid">${['ma','ti','on','to','fr','lø','sø'].map(x=>`<div class="kh">${x}</div>`).join('')}${cells}</div>
     <div class="row wrapf small muted" style="gap:14px;margin-top:8px">${lag?[{navn:minNavn(),meg:true}].concat(aktiveKolleger()).map(p=>`<span class="row" style="gap:5px;align-items:center"><b class="klegfarge" style="${fargeStil(p)}"></b>${esc(p.meg?'Du':p.navn.split(' ')[0])}</span>`).join(''):'<span><span class="kleg vakt"></span> Vakt</span>'}<span><span class="kleg n">2</span> Antall oppdrag</span><span class="row" style="gap:5px;align-items:center"><span class="khend" aria-hidden="true"></span> Hendelse</span>
       <button class="linkbtn" style="margin-left:auto" onclick="UI.kal.ym=TODAY.slice(0,7);UI.kal.dag=TODAY;render()">I dag</button></div>
-  </div></div><div class="kal-hoyre">
+  </div>${kanSkrive()?`<button class="btn" style="width:100%;margin-top:10px" onclick="icsDialog()">${IK.kalender||''}<span>Eksporter kalender</span></button>`:''}</div><div class="kal-hoyre">
   <div class="row between dagtittel" style="margin:16px 0 6px"><h2 style="margin:0">${dag===TODAY?'I dag, '+esc(fmtDag(dag)):esc(stor(fmtDag(dag)))}</h2></div>
   <h3>Vakt</h3>
   ${vs.length?vs.map(vaktKort).join(''):tom(lag?'Ingen i vaktlaget har vakt denne dagen.':'Ingen vakt registrert denne dagen.')}
@@ -3045,20 +3143,34 @@ function kalMnd(n){ const [y,m]=UI.kal.ym.split('-').map(Number); const d=new Da
 function nyVaktDialog(dag, hvem){
   const lag=vaktlagPa() && DB.v6===true, ks=aktiveKolleger();
   modal(`<h2>${lag?'Legg inn i vaktplanen':'Ny vakt'}</h2>
-    ${lag?`<div class="grid2"><div><label class="f" for="nv-h">Hvem</label><select id="nv-h"><option value="">${esc(minNavn())} (deg)</option>${ks.map(k=>`<option value="${k.id}"${hvem===k.id?' selected':''}>${esc(k.navn)}</option>`).join('')}</select></div>
+    ${lag?`<div class="grid2"><div><label class="f" for="nv-h">Hvem</label><select id="nv-h" onchange="if(this.value==='__ny') nyKollegaFraVakt('${dag}')"><option value="">${esc(minNavn())} (deg)</option>${ks.map(k=>`<option value="${k.id}"${hvem===k.id?' selected':''}>${esc(k.navn)}</option>`).join('')}<option value="__ny">+ Ny kollega …</option></select></div>
       <div><label class="f" id="nv-tl">Type</label><div class="seg" role="radiogroup" aria-labelledby="nv-tl" style="margin:0">${[['vakt','Vakt'],['jobber','Jobber']].map(([k,t],i)=>`<button type="button" role="radio" aria-checked="${!i}" class="${i?'':'on'}" data-type="${k}" onclick="vaktType('${k}','${dag}')">${t}</button>`).join('')}</div></div></div>`:''}
     <div class="grid2"><div><label class="f" for="nv-fd">Fra dato</label><input type="date" id="nv-fd" value="${dag}" onchange="vaktDato('fra')"></div><div class="nv-kl"><label class="f" for="nv-ft">Fra kl.<span class="valgfri" hidden> (valgfritt)</span></label><input type="time" id="nv-ft" value="${vaktStart(dag)}"></div>
     <div><label class="f" for="nv-td">Til dato</label><input type="date" id="nv-td" value="${addDays(1,dag)}" onchange="vaktDato('til')"></div><div class="nv-kl"><label class="f" for="nv-tt">Til kl.<span class="valgfri" hidden> (valgfritt)</span></label><input type="time" id="nv-tt" value="${vaktSlutt(addDays(1,dag))}"></div></div>
     <div class="grid2"><div><label class="f">Gjenta</label><select id="nv-g"><option value="0">Nei</option><option value="1">Hver uke</option><option value="2">Hver 2. uke</option><option value="3">Hver 3. uke</option><option value="4">Hver 4. uke</option></select></div>
     <div><label class="f">Antall ganger</label><input type="number" id="nv-n" min="1" max="52" value="6"></div></div>
-    <div class="ts" id="nv-info" style="margin-top:6px">${vaktInfo('vakt',lag)}</div>
+    <div class="ts forkl" id="nv-info" style="margin-top:6px">${vaktInfo('vakt',lag)}</div>
     <div class="row" style="justify-content:flex-end;gap:8px;margin-top:14px"><button class="btn" onclick="closeModal()">Avbryt</button><button class="btn primary" onclick="lagreVakt()">Lagre</button></div>`);
 }
 function vaktInfo(t, lag){
   if(t==='jobber') return 'Klokkeslett er valgfritt. Uten klokkeslett vises bare at personen jobber den dagen. Velg flere dager med til-datoen.';
   return 'Vakt er satt fra kl. 09.30 til 09.30 dagen etter, og kan endres. Vaktskiftet mandag morgen er kl. 06.00: helgevakten slutter da, og mandagsvakten begynner.'
-    + (lag ? ' Bare dine egne vakter gjør at oppdrag merkes «på vakt».' : ' Oppdrag som ligger innenfor en vakt, merkes automatisk «på vakt».');
+    + (lag ? (aktiveKolleger().length ? ' Bare dine egne vakter gjør at oppdrag merkes «på vakt».' : '') : ' Oppdrag som ligger innenfor en vakt, merkes automatisk «på vakt».');
 }
+// Ny kollega rett fra «Hvem» i vaktvinduet: det som er fylt inn, tas vare på og settes tilbake etterpå (ønske 17.12)
+function nyKollegaFraVakt(dag){
+  const v=id=>{ const e=document.getElementById(id); return e?e.value:''; };
+  UI.vaktUtkast={dag, type:valgtVaktType(), fd:v('nv-fd'), ft:v('nv-ft'), td:v('nv-td'), tt:v('nv-tt'), g:v('nv-g'), n:v('nv-n')};
+  kollegaDialog(null, true);
+}
+function gjenopprettVakt(id){
+  const u=UI.vaktUtkast; UI.vaktUtkast=null; if(!u){ closeModal(); return; }
+  nyVaktDialog(u.dag, id||'');
+  if(u.type==='jobber') vaktType('jobber', u.fd||u.dag);
+  const set=(k,val)=>{ const e=document.getElementById(k); if(e && val!=null) e.value=val; };
+  set('nv-fd',u.fd); set('nv-ft',u.ft); set('nv-td',u.td); set('nv-tt',u.tt); set('nv-g',u.g); set('nv-n',u.n);
+}
+function kfAvbryt(){ if(UI.kf && UI.kf.fraVakt) gjenopprettVakt(UI.kf.sist); else closeModal(); }
 const valgtVaktType = () => { const b=document.querySelector('[data-type].on'); return b ? b.dataset.type : 'vakt'; };
 // Vakt: 09.30 til 09.30 neste dag, med skifte kl. 06.00 mandag. Jobber: hele dager uten klokkeslett.
 function vaktType(t, dag){
@@ -3115,7 +3227,7 @@ function hendelseDialog(dag, id){
     <div><label class="f" for="nh-td">Til dato</label><input type="date" id="nh-td" value="${td}"></div><div><label class="f" for="nh-tt">Til kl. (valgfritt)</label><input type="time" id="nh-tt" value="${tt}"></div></div>
     ${ny?`<div class="grid2"><div><label class="f" for="nh-g">Gjenta</label><select id="nh-g"><option value="0">Nei</option><option value="1">Hver uke</option><option value="2">Hver 2. uke</option><option value="3">Hver 3. uke</option><option value="4">Hver 4. uke</option></select></div>
     <div><label class="f" for="nh-n">Antall ganger</label><input type="number" id="nh-n" min="1" max="52" value="6"></div></div>`:''}
-    <div class="ts" style="margin-top:6px">Uten klokkeslett gjelder hendelsen hele dagen. Hendelser teller ikke som vakt. Emnet vises for alle i praksisen som ser kalenderen, også regnskapsføreren, så ikke skriv journalopplysninger her.</div>
+    <div class="ts forkl" style="margin-top:6px">Uten klokkeslett gjelder hendelsen hele dagen. Hendelser teller ikke som vakt. Emnet vises for alle i praksisen som ser kalenderen, også regnskapsføreren, så ikke skriv journalopplysninger her.</div>
     <div class="row" style="justify-content:flex-end;gap:8px;margin-top:14px"><button class="btn" onclick="closeModal()">Avbryt</button><button class="btn primary" onclick="lagreHendelse(${v?`'${v.id}'`:'null'})">Lagre</button></div>`);
   setTimeout(()=>{ const e=document.getElementById('nh-e'); if(e && ny) e.focus(); }, 50);
 }
@@ -3154,7 +3266,7 @@ function slettHendelse(id,serie){ const v=S.vakter.find(x=>x.id===id);
 VIEWS.vaktlag = () => {
   const ks=aktiveKolleger(), ed=kanSkrive();
   let h=`${tilbakeKnapp('meny')}<h1 style="margin-top:2px">Vaktlag</h1>
-    <p class="small muted" style="margin-top:-4px">Kollegene du deler vakt med. Legg inn hvem som har vakt eller jobber i kalenderen, og velg «Vaktlaget» der for å se alle.</p>`;
+    <p class="small muted tips" style="margin-top:-4px">Kollegene du deler vakt med. Legg inn hvem som har vakt eller jobber i kalenderen, og velg «Vaktlaget» der for å se alle.</p>`;
   if(DB.v6===false) return h+`<div class="banner">Vaktlaget kan lagres når databasen er oppdatert (schema_v6.sql). Til da vises bare dine egne vakter.</div>`;
   h+=`<div class="card list0">
     <div class="rad statisk">${personPrikk({navn:minNavn(), meg:true})}<span class="grow"><strong class="blk">${esc(minNavn())} (deg)</strong><span class="sub">${esc(ME.praksis||'')}</span></span></div>
@@ -3163,13 +3275,22 @@ VIEWS.vaktlag = () => {
       ${ed?`<button class="btn ikon" onclick="kollegaDialog('${k.id}')" aria-label="Endre ${esc(k.navn)}">${IK.blyant}</button>`:''}</div>`).join('')}</div>
     ${!ks.length?'<div class="empty" style="padding:14px">Ingen kolleger ennå.</div>':''}
     ${ed?`<button class="btn" style="margin-top:12px" onclick="kollegaDialog()">+ Legg til kollega</button>`:''}
-    <p class="ts" style="margin-top:12px">Kollegene får ikke tilgang til appen. Opplysningene brukes bare til vaktplanen i din praksis.</p>
+    <p class="ts forkl" style="margin-top:12px">Kollegene får ikke tilgang til appen. Opplysningene brukes bare til vaktplanen i din praksis.</p>
     <div style="height:40px"></div>`;
   return h;
 };
-function kollegaDialog(id){
+function kollegaDialog(id, fraVakt){
   const k=id ? kollega(id) : {navn:'', tlf:'', epost:'', sted:'', farge:Object.keys(FARGER).find(f=>!aktiveKolleger().some(x=>x.farge===f))||'turkis'};
-  UI.kf={id:id||null, farge:k.farge||'turkis'};
+  UI.kf={id:id||null, farge:k.farge||'turkis', fraVakt:!!fraVakt, sist:null};
+  // Fra vaktvinduet: bare navn og telefon, fargen velges automatisk
+  if(fraVakt){
+    modal(`<h2>Ny kollega</h2>
+    <label class="f" for="kf-n">Navn</label><input type="text" id="kf-n" value="" autocomplete="off" onkeydown="if(event.key==='Enter') lagreKollega()">
+    <label class="f" for="kf-t">Telefon</label><input type="tel" id="kf-t" value="" autocomplete="off" onkeydown="if(event.key==='Enter') lagreKollega()">
+    <div class="row wrapf kfknapper" style="justify-content:flex-end;gap:8px;margin-top:16px"><button class="btn" onclick="kfAvbryt()">Avbryt</button><button class="btn" onclick="lagreKollega(true)">Lagre og legg til en til</button><button class="btn primary" onclick="lagreKollega()">Lagre</button></div>`);
+    setTimeout(()=>{ const n=document.getElementById('kf-n'); if(n) n.focus(); }, 50);
+    return;
+  }
   modal(`<h2>${id?'Endre kollega':'Ny kollega'}</h2>
     <label class="f" for="kf-n">Navn</label><input type="text" id="kf-n" value="${esc(k.navn)}" autocomplete="off">
     <div class="grid2"><div><label class="f" for="kf-t">Telefon</label><input type="tel" id="kf-t" value="${esc(k.tlf||'')}" autocomplete="off"></div>
@@ -3178,15 +3299,18 @@ function kollegaDialog(id){
     <label class="f" id="kf-fl">Farge i kalenderen</label>
     <div class="row wrapf" style="gap:8px" role="radiogroup" aria-labelledby="kf-fl">${Object.keys(FARGER).map(f=>`<button type="button" class="fargevalg${UI.kf.farge===f?' on':''}" role="radio" aria-checked="${UI.kf.farge===f}" aria-label="${FARGE_NAVN[f]}" title="${FARGE_NAVN[f]}" style="${fargeStil({farge:f})}" onclick="UI.kf.farge='${f}';document.querySelectorAll('.fargevalg').forEach(b=>{const p=b.getAttribute('aria-label')==='${FARGE_NAVN[f]}';b.classList.toggle('on',p);b.setAttribute('aria-checked',p)})"></button>`).join('')}</div>
     <div class="row wrapf" style="justify-content:space-between;gap:8px;margin-top:16px">${id?`<button class="btn warn" onclick="slettKollega('${id}')">Fjern</button>`:'<span></span>'}
-      <span class="row" style="gap:8px"><button class="btn" onclick="closeModal()">Avbryt</button><button class="btn primary" onclick="lagreKollega()">Lagre</button></span></div>`);
+      <span class="row wrapf kfknapper" style="gap:8px;justify-content:flex-end"><button class="btn" onclick="kfAvbryt()">Avbryt</button>${id?'':'<button class="btn" onclick="lagreKollega(true)">Lagre og legg til en til</button>'}<button class="btn primary" onclick="lagreKollega()">Lagre</button></span></div>`);
   setTimeout(()=>{ const n=document.getElementById('kf-n'); if(n && !id) n.focus(); }, 50);
 }
-function lagreKollega(){
-  const v=i=>(document.getElementById(i).value||'').trim(), navn=v('kf-n');
+function lagreKollega(enTil){
+  const v=i=>{ const e=document.getElementById(i); return e?(e.value||'').trim():''; }, navn=v('kf-n');
   if(!navn){ toast('Skriv navnet'); return; }
-  const d={navn, tlf:v('kf-t'), epost:v('kf-e'), sted:v('kf-s'), farge:UI.kf.farge};
-  if(UI.kf.id) Object.assign(kollega(UI.kf.id), d); else S.kolleger.push(Object.assign({id:uid(), deleted:false}, d));
-  save(); closeModal(); render(); toast(UI.kf.id?'Lagret':navn+' er lagt til');
+  const d={navn, tlf:v('kf-t'), epost:v('kf-e'), sted:v('kf-s'), farge:UI.kf.farge}, fv=UI.kf.fraVakt;
+  let nyId=null;
+  if(UI.kf.id) Object.assign(kollega(UI.kf.id), d); else { nyId=uid(); S.kolleger.push(Object.assign({id:nyId, deleted:false}, d)); }
+  save(); render(); toast(UI.kf.id?'Lagret':navn+' er lagt til');
+  if(enTil && !UI.kf.id){ kollegaDialog(null, fv); UI.kf.sist=nyId; return; }   // neste kollega, ny farge velges automatisk
+  if(fv) gjenopprettVakt(nyId); else closeModal();
 }
 function slettKollega(id){
   const k=kollega(id), fremtid=alleVakter().filter(v=>v.kollegaId===id && v.til>nowTs());
@@ -3247,7 +3371,7 @@ VIEWS.kunder = () => {
       : `<div class="empty">${ql ? 'Ingen DVP-kunder passer søket.' : 'Ingen kunder er merket med DVP-avtale ennå. Åpne en kunde og trykk «Registrer DVP-avtale».'}</div>`;
     const ns=l.filter(dvpSnart).length;
     if(ns) h=h.replace('<div class="card list0">', `<p class="small" style="margin:0 2px 8px"><span class="varseltekst">${ns} ${ns===1?'kunde har':'kunder har'} frist innen 60 dager</span> og står øverst.</p><div class="card list0">`);
-    h+=`<p class="ts" style="margin:10px 2px 0">Fristen regnes fra forrige DVP-besøk: 16 måneder for storfe og 18 for sau. Det er fristen i Velferdsportalen som gjelder.${ukjent&&filt==='dvp'?` ${ukjent} ${ukjent===1?'avtale mangler':'avtaler mangler'} dato for forrige besøk. Legg den inn på kunden.`:''}${DB.v8===false?' Avtalene huskes bare på denne enheten til databasen er oppdatert (schema_v8.sql).':''}</p>`;
+    h+=`<p class="ts forkl" style="margin:10px 2px 0">Fristen regnes fra forrige DVP-besøk: 16 måneder for storfe og 18 for sau. Det er fristen i Velferdsportalen som gjelder.${ukjent&&filt==='dvp'?` ${ukjent} ${ukjent===1?'avtale mangler':'avtaler mangler'} dato for forrige besøk. Legg den inn på kunden.`:''}${DB.v8===false?' Avtalene huskes bare på denne enheten til databasen er oppdatert (schema_v8.sql).':''}</p>`;
     return h+'<div style="height:40px"></div>';
   }
   const dvpPer={}; dl.forEach(x=>{ (dvpPer[x.kundenr]=dvpPer[x.kundenr]||[]).push(x); });
@@ -3316,7 +3440,7 @@ function dvpKundeKort(k, ed){
 function dvpAvtaleDialog(nr){
   const k=kunde(nr), a=dvpAvtale(k)||{}, arter=Object.keys(DVP_ART);
   modal(`<h2>DVP-avtale med ${esc(k.navn)}</h2>
-    <p class="small muted">Kryss av for dyreslagene du har DVP-avtale med kunden for. Var forrige DVP-besøk før du begynte med appen, legger du inn datoen, så regnes fristen ut.</p>
+    <p class="small muted forkl">Kryss av for dyreslagene du har DVP-avtale med kunden for. Var forrige DVP-besøk før du begynte med appen, legger du inn datoen, så regnes fristen ut.</p>
     ${arter.map((art,i)=>`<div class="dvpvalg"><label class="check"><input type="checkbox" id="da-a-${i}" ${a[art]?'checked':''} onchange="document.getElementById('da-dw-${i}').hidden=!this.checked"> ${art}</label>
       <div id="da-dw-${i}" ${a[art]?'':'hidden'} style="margin:0 0 8px 30px">${DVP_ART[art].mnd?`<label class="f" for="da-d-${i}" style="margin-top:2px">Forrige DVP-besøk (valgfritt)</label><input type="date" id="da-d-${i}" max="${TODAY}" value="${(a[art]||{}).forrige||''}" style="max-width:200px">`
         :`<p class="ts" style="margin:2px 0 0">Fristen for ${art.toLowerCase()} står i ${DVP_ART[art].portal}.</p>`}</div></div>`).join('')}
@@ -3381,7 +3505,7 @@ const MI = {
 };
 ICON.dhp = ICON.dhp || MI.dhp;
 
-const APP_VERSJON = '16.12.2026 00.46';
+const APP_VERSJON = '17.12.2026 09.10';
 // Supportadressen står ikke i koden, som er offentlig på GitHub. Den hentes fra avtalen (Del 1, punkt 7),
 // som bare innloggede brukere kan lese. Endres adressen i en ny avtaleversjon, følger appen med.
 function supportEpost(){
@@ -3389,6 +3513,27 @@ function supportEpost(){
   const m = t.match(/Support gis på e-post til\s+([^\s,;()]+@[^\s,;()]+)/i);
   return m ? m[1].replace(/\.$/,'') : '';
 }
+// ---------- Veiledningsnivå (ønske 17.12) ----------
+// Mye: alt vises. Noe: tips for å finne fram (.tips) skjules. Lite: forklaringer (.forkl) ligger også bak «Forklaring».
+// Advarsler og annet nødvendig er ikke merket og vises alltid. Valget følger brukeren på alle enheter.
+const VEIL_TEKST = {mye:'Tips og forklaringer vises der du er. Passer mens du lærer appen.', noe:'Forklaringene vises, men ikke tipsene for å finne fram.', lite:'Forklaringene ligger bak «Forklaring». Advarsler vises alltid.'};
+const veilNiva = () => VEIL_TEKST[INN.b.veiledning] ? INN.b.veiledning : (S.oppdrag.filter(o=>o.ferdigTs).length>=50 ? 'lite' : 'mye');
+function settVeiledning(v){ settBruker(b=>{ b.veiledning=v; }); render(); }
+UI.forklApen = {};
+const forklNokkel = el => (el.id||'')+'|'+UI.view+'|'+(el.textContent||'').slice(0,40);
+function veilPass(){
+  const n=ME.medlem ? veilNiva() : 'mye';
+  if(document.body.dataset.veil!==n) document.body.dataset.veil=n;
+  if(n!=='lite') return;
+  document.querySelectorAll('.forkl:not([data-v])').forEach(el=>{
+    if(!(el.textContent||'').trim()) return;
+    el.dataset.v='1'; const apen=!!UI.forklApen[forklNokkel(el)]; el.classList.toggle('fskjult', !apen);
+    const b=document.createElement('button'); b.type='button'; b.className='forklknapp noprint'; b.setAttribute('aria-expanded', String(apen)); b.innerHTML='<i aria-hidden="true">i</i><span>Forklaring</span>';
+    b.onclick=()=>{ const a=el.classList.toggle('fskjult'); UI.forklApen[forklNokkel(el)]=!a; b.setAttribute('aria-expanded', String(!a)); };
+    const wrap=document.createElement('div'); wrap.appendChild(b); el.parentNode.insertBefore(wrap, el);
+  });
+}
+document.addEventListener('DOMContentLoaded', ()=>{ let venter=false; new MutationObserver(()=>{ if(venter) return; venter=true; Promise.resolve().then(()=>{ venter=false; veilPass(); }); }).observe(document.body, {childList:true, subtree:true}); });
 // ---------- Hjelpetekster bak et i-ikon ----------
 // Teksten vises når man trykker på ikonet. «Ikke vis igjen» skjuler ikonet på denne enheten. Innstillinger kan vise dem igjen.
 const HJELP = {
@@ -3407,6 +3552,15 @@ function hjelpSkjul(id){ UI.hjelpApen[id]=false; const l=skjulteHjelp(); if(!l.i
   ['ht-','hk-'].forEach(p=>{ const el=document.getElementById(p+id); if(el) el.remove(); }); toast('Skjult. Du kan vise den igjen under Innstillinger.'); }
 function hjelpVisAlle(){ try{ localStorage.removeItem(HJELP_NOKKEL); }catch(e){} render(); toast('Hjelpetekstene vises igjen'); }
 const HVA_NYTT = [
+  ['17.12.2026', 'Appen heter nå ViaVet og får ny adresse: app.viavet.no. Når den nye adressen er klar, får du beskjed i appen. Da åpner du app.viavet.no, logger inn og legger appen på hjemskjermen på nytt.'],
+  ['17.12.2026', 'Velg hvor mye veiledning du vil ha under Mer → Innstillinger: Mye, Noe eller Lite. På Lite ligger forklaringene bak «Forklaring», og advarsler vises alltid.'],
+  ['17.12.2026', 'Kollegaer kan legges inn rett fra vaktvinduet i kalenderen: velg «+ Ny kollega» under «Hvem». Med «Lagre og legg til en til» legges hele vaktlaget inn på rad.'],
+  ['17.12.2026', 'På bred skjerm har oppdraget til høyre fått «✕ Lukk», så kalenderen eller listen vises i full bredde igjen.'],
+  ['17.12.2026', '«Eksporter kalender» under kalenderen: last ned en kalenderfil med vakter, hendelser og eventuelt oppdrag, og legg den inn i kalenderen på telefonen eller i Google Kalender.'],
+  ['16.12.2026', 'Medisiner legges inn slik de kjøpes: pakning (for eksempel flaske), innhold i ml og innkjøpspris uten mva, med påslag i % på pakningen og per ml. Appen regner ut salgsprisene, uten avrunding. Medisinlisten er regnet om med 10 % påslag.'],
+  ['16.12.2026', 'Søppelbøtte ved «Endre» på dyret under Behandling: sletter dyret fra oppdraget etter bekreftelse.'],
+  ['16.12.2026', 'Skriv ut journal og fakturagrunnlag for en valgt periode, under Mer → Data og sikkerhet. Kan også lagres som PDF. Fakturering kan skrive ut fakturagrunnlaget.'],
+  ['16.12.2026', 'Appen kan startes uten nett, også når den har vært lukket. Det du skriver, lagres på enheten og sendes når du får dekning.'],
   ['16.12.2026', 'Sikrere lagring: en journal som ikke kan åpnes, blir låst, så den ikke skrives over. Appen sier fra når enheten er full, og beholder det som ikke er sendt ennå.'],
   ['15.12.2026', 'Rettet: i «Flere dyr» og i Journalmaler kan enheten velges for alle medisiner, også de som bare har én eller ingen enhet i medisinlisten, med «Annen enhet …» for nye enheter.'],
   ['15.12.2026', '«Lagre som mal»: søk etter tjenester fra varelisten med «+ Legg til tjeneste», også de som ikke ligger på oppdraget.'],
@@ -3511,12 +3665,13 @@ VIEWS.meny = () => {
   const hjelp = merGruppe('Hjelp og om', [
     merRad("go('hjelp','meny')", MI.hjelp, 'Hjelp og kontakt', {tall:MSG.uleste, tallTekst:MSG.uleste===1?'nytt svar':'nye svar', sub:MSG.uleste?'Du har fått svar':''}),
     avtaleRad,
-    merRad("go('om','meny')", MI.om, 'Om Vet-oppdrag', {verdi:'Hva er nytt'})]);
+    merRad("go('om','meny')", MI.om, 'Om ViaVet', {verdi:'Hva er nytt'})]);
   const utseende = merGruppe('Innstillinger', [merRad("go('innstillinger','meny')", MI.innst, 'Innstillinger', {sub: kanSkrive() ? 'Visning, gjøremål, besøk og sikkerhet' : 'Visning'})]);
   let h=`<h1>Mer</h1>${profilKort()}`;
   // Det som gjelder appen generelt (sikkerhetskopi, innstillinger, hjelp og om) står i begge modusene
   const loggRad = kanSkrive() && DB.logg!==false ? merRad("UI.jl=null;go('journallogg','meny')", MI.maler, 'Journallogg', {sub:'Alle endringer i journalene'}) : '';
-  const felles = merGruppe('Data og sikkerhet', [kopiRad, loggRad]) + utseende + hjelp;
+  const utskRad = merRad("UI.ut=null;go('utskrift','meny')", MI.kopi||MI.maler, 'Skriv ut journal og fakturagrunnlag', {sub:'For en valgt periode, som utskrift eller PDF'});
+  const felles = merGruppe('Data og sikkerhet', [utskRad, kopiRad, loggRad]) + utseende + hjelp;
   const vareRad = merRad("go('varer','meny')", MI.varer, 'Varer og tjenester', {verdi:String(S.varer.length)});
   const medRad = merRad("go('medisiner','meny')", MI.medisin, 'Medisinliste', {verdi:String(S.medisiner.filter(x=>x.aktiv!==false).length)});
   if(isMia()){
@@ -3540,7 +3695,7 @@ VIEWS.meny = () => {
       + merGruppe('Lister', [vareRad, medRad])
       + felles;
   } else {
-    h+=merGruppe('Data og sikkerhet', [kopiRad])
+    h+=merGruppe('Data og sikkerhet', [utskRad, kopiRad])
       + merGruppe('Oppdrag', [
         merRad("go('kalender','meny')", MI.kalender, 'Kalender'),
         merRad("go('sok','meny')", MI.sok, 'Avansert søk')])
@@ -3548,7 +3703,7 @@ VIEWS.meny = () => {
       + utseende + hjelp;
   }
   h+=`<div class="card list0" style="margin-top:18px"><button class="rad mrad" onclick="loggUt()"><span class="mi" aria-hidden="true">${MI.loggut}</span><span class="grow"><strong class="blk">Logg ut</strong></span></button></div>
-    <div class="small muted" style="text-align:center;margin:14px 0 40px">Vet-oppdrag · versjon ${esc(APP_VERSJON)}</div>`;
+    <div class="small muted" style="text-align:center;margin:14px 0 40px">ViaVet · versjon ${esc(APP_VERSJON)}</div>`;
   return h;
 };
 // ================= Innstillinger =================
@@ -3576,7 +3731,7 @@ function satserHtml(){
       'Bare dine egne vakter i kalenderen tas med.');
 }
 VIEWS.satser = () => `${tilbakeKnapp('meny')}<h1 style="margin-top:2px">Satser for lønn</h1>
-  <p class="small muted" style="margin-top:-4px">Brukes til anslaget for lønn fra Geno og kommunen i lønnsberegningen. Gjelder hele praksisen.</p>
+  <p class="small muted forkl" style="margin-top:-4px">Brukes til anslaget for lønn fra Geno og kommunen i lønnsberegningen. Gjelder hele praksisen.</p>
   ${kanSkrive() ? satserHtml() : '<div class="card muted">Satsene legges inn av veterinæren.</div>'}<div style="height:40px"></div>`;
 const innGruppe = (tittel, innhold, fot) => `<h3>${tittel}</h3><div class="card list0 inngruppe">${innhold}</div>${fot?`<p class="innfot">${fot}</p>`:''}`;
 VIEWS.innstillinger = () => {
@@ -3587,6 +3742,10 @@ VIEWS.innstillinger = () => {
       <span class="sub">Mørk blender mindre om natta, for eksempel på vakt. «Automatisk» følger innstillingen på telefonen eller PC-en.</span></div>`
     + (vet ? innRad('inn-skjerm', 'Hold skjermen på under besøk', 'Skjermen slukker ikke mens et besøk pågår, så du slipper å låse opp med skitne hender. Bruker litt mer strøm.', bryter('inn-skjerm', skjermPaInn(), 'settSkjermPa(this.checked)')) : ''),
     'Gjelder bare denne enheten.' + (skjulteHjelp().length ? ` <button class="linkbtn" style="font-size:inherit" onclick="hjelpVisAlle()">Vis skjulte hjelpetekster igjen</button>` : ''));
+  h+=innGruppe('Veiledning',
+    `<div class="innblokk"><strong class="blk">Hvor mye veiledning vil du ha?</strong>${innSeg([['mye','Mye'],['noe','Noe'],['lite','Lite']], veilNiva(), 'settVeiledning', 'Veiledning')}
+      <span class="sub">${VEIL_TEKST[veilNiva()]}</span></div>`,
+    'Gjelder deg, på alle enhetene dine.');
   if(vet){
     h+=innGruppe('Gjøremål',
       `<div class="innblokk"><strong class="blk">Visning av gjøremål</strong>${innSeg([['alltid','Alltid'],['tider','Noen timer'],['av','Av']], g.modus, 'settGjModus', 'Visning av gjøremål')}
@@ -3704,7 +3863,7 @@ VIEWS.melding = () => {
   const ms=MSG.meldinger.filter(m=>m.traad_id===t.id);
   return `${tilbakeKnapp('hjelp')}<h1 style="margin-top:2px">${esc(MSG_TYPE[t.type]||'Melding')}</h1>
     <div class="small muted" style="margin-bottom:12px">Sendt ${esc(fmtTs(t.opprettet))} · ${esc(MSG_STATUS[t.status]||'')}</div>
-    <div class="traad">${ms.map(m=>`<div class="boble ${m.fra==='support'?'fra-support':'fra-meg'}"><div class="ts">${m.fra==='support'?'Vet-oppdrag':'Du'} · ${esc(fmtTs(m.opprettet))}</div><div class="bobletekst">${esc(m.tekst)}</div>${vedlVis(m)}</div>`).join('')}</div>
+    <div class="traad">${ms.map(m=>`<div class="boble ${m.fra==='support'?'fra-support':'fra-meg'}"><div class="ts">${m.fra==='support'?'ViaVet':'Du'} · ${esc(fmtTs(m.opprettet))}</div><div class="bobletekst">${esc(m.tekst)}</div>${vedlVis(m)}</div>`).join('')}</div>
     ${t.status==='lukket'?'<p class="small muted">Saken er lukket. Skriver du et svar, åpnes den igjen.</p>':(t.status==='ny'?`<p class="small muted">${esc(svartidTekst())}</p>`:'')}
     <label class="f" for="sm-svar">Skriv et svar</label><textarea id="sm-svar" rows="3" maxlength="4000" oninput="MSG.svar=this.value" onpaste="vedlLim(event,'svar')">${esc(MSG.svar)}</textarea>
     <p class="ts" style="margin:6px 0 0">${MSG_PERSON}</p>
@@ -3870,10 +4029,10 @@ function vedlFyll(){
 function bildeApne(p){ const u=VEDL.cache[p]; if(!u || u==='slettet') return;
   modal(`<h2 style="margin:0;font-size:19px">Skjermbilde</h2><div class="bildevis"><img src="${u}" alt="Skjermbildet i full størrelse"></div><button type="button" class="btn" onclick="closeModal()">Lukk</button>`); }
 const hjelpSpm = (vet, sp) => `
-    ${sp('Kan jeg bruke appen uten nett?','Ja. Endringene lagres på enheten og sendes når nettet er tilbake. Kortet øverst i Mer viser om alt er lagret.')}
+    ${sp('Kan jeg bruke appen uten nett?','Ja, også når appen har vært lukket. Du må ha logget inn og låst opp journalen på enheten før. Endringene lagres på enheten og sendes når nettet er tilbake. Kortet øverst i Mer viser om alt er lagret. Ikke logg ut uten nett.')}
     ${vet?sp('Jeg har glemt journalpassordet','Trykk «Glemt journalpassordet?» når appen ber om passordet, og skriv inn gjenopprettingsnøkkelen. Deretter lager du et nytt passord.'):''}
     ${vet?sp('Gjenopprettingsnøkkelen kan ha kommet på avveie','Gå til Mer → Innstillinger → Journalpassord og lag en ny gjenopprettingsnøkkel. Den gamle slutter da å virke. Oppbevar den nye trygt, og aldri sammen med sikkerhetskopiene.'):''}
-    ${sp('Jeg har fått ny telefon','Flytt autentiseringsappen til den nye telefonen først. Åpne så Vet-oppdrag og logg inn med e-post, passord og koden fra autentiseringsappen.'+(vet?' Til slutt skriver du journalpassordet.':''))}
+    ${sp('Jeg har fått ny telefon','Flytt autentiseringsappen til den nye telefonen først. Åpne så ViaVet og logg inn med e-post, passord og koden fra autentiseringsappen.'+(vet?' Til slutt skriver du journalpassordet.':''))}
     ${vet?sp('Hvordan legger jeg inn en ny kunde?','Trykk «+ Ny kunde» under Kunder, eller skriv navnet i Ny bestilling og trykk «+ Ny kunde». Du kan registrere oppdrag med en gang. Har kunden ikke kundenummer fra Duett ennå, står den som «Mangler kundenr.», og oppdragene faktureres ikke før nummeret er lagt inn. Opprett kunden i Duett, og trykk «Legg inn kundenummer» på kunden. Eller importer kundelisten fra Duett under Kunder → «Importer kunder fra fil», så kobles kunden til nummeret av seg selv når navnet eller telefonnummeret er det samme.'):''}
     ${vet?sp('Hvordan legger jeg opp dagens rute?','Legg inn bestillingene uten klokkeslett når du ikke vet det: la tid stå tom (fleksibelt), eller velg «Tidlig» eller «Sent», og trykk «Haster» for akutte saker. Arbeidsdagen viser haster først, deretter etter tid på dagen. Trykk «Endre rekkefølge» over «Senere i dag» og flytt dem i den rekkefølgen du kjører. Nye som haster, legger seg øverst. «Kjør dagens rute» følger samme rekkefølge.'):''}
     ${vet?sp('Hva gjør «Ring før»?','Velg 15 min, 30 min eller 1 time under «Ring før» i bestillingen når bonden vil ha en telefon før du kommer. Ring-knappen fremheves, og trykker du Naviger før du har ringt, spør appen om du vil ringe først. Neste gang du legger inn en bestilling hos samme kunde, er det samme valgt fra start.'):''}
@@ -3891,7 +4050,7 @@ const hjelpSpm = (vet, sp) => `
 VIEWS.hjelp = () => {
   const vet=kanSkrive(), adr=supportEpost();
   if(!MSG.lastet && MSG.db!==false && !MSG.henter){ MSG.henter=true; meldHent().then(()=>{ MSG.henter=false; if(UI.view==='hjelp') render(); }); }
-  const emne=encodeURIComponent('Vet-oppdrag: spørsmål eller feil');
+  const emne=encodeURIComponent('ViaVet: spørsmål eller feil');
   const kropp=encodeURIComponent(`Hva gjorde du, og hva skjedde?\n\n\nHva forventet du?\n\n\n(Ikke skriv kundenavn, journaltekst eller andre personopplysninger.)\n---\nVersjon: ${APP_VERSJON}\nRolle: ${vet?'veterinær':'fakturering'}\nEnhet: ${navigator.userAgent}`);
   const sp=(q,a)=>`<details class="faq"><summary>${q}</summary><p>${a}</p></details>`;
   const kontakt = adr
@@ -3906,9 +4065,10 @@ VIEWS.hjelp = () => {
     <p class="small muted" style="margin:12px 0 0">E-post er ikke kryptert. Ikke skriv kundenavn, journaltekst eller andre personopplysninger. Beskriv heller hva du gjorde og hva som skjedde. Skjermbilder må ikke vise kundenavn eller journaltekst.</p></div>
   <h3>Vanlige spørsmål</h3><div class="card list0">${hjelpSpm(vet, sp)}</div><div style="height:40px"></div>`;
 };
-VIEWS.om = () => `${tilbakeKnapp('meny')}<h1 style="margin-top:2px">Om Vet-oppdrag</h1>
+VIEWS.om = () => `${tilbakeKnapp('meny')}<h1 style="margin-top:2px">Om ViaVet</h1>
   <div class="card"><div class="kv">
     <div>Versjon</div><div>${esc(APP_VERSJON)}</div>
+    <div>Start uten nett</div><div>${navigator.serviceWorker&&navigator.serviceWorker.controller?'Klar på denne enheten':'Ikke klar ennå. Åpne appen én gang til med nett'}</div>
     ${ME.praksis?`<div>Praksis</div><div>${esc(ME.praksis)}${ME.medlem&&!ME.medlem.live?' (test)':''}</div>`:''}
     <div>Support</div><div>Se Hjelp og kontakt</div></div></div>
   <h3>Hva er nytt</h3><div class="card list0">${HVA_NYTT.map(([d,t])=>`<div class="rad" style="align-items:flex-start"><span class="grow"><strong class="blk small">${esc(d)}</strong><span class="sub" style="color:var(--ink)">${esc(t)}</span></span></div>`).join('')}</div>
@@ -3919,7 +4079,7 @@ VIEWS.medisiner = () => {
   const q=UI.mq.toLowerCase(), ed=kanSkrive();
   const l=S.medisiner.filter(m=>!q||m.navn.toLowerCase().includes(q)).sort((a,b)=>(b.aktiv!==false)-(a.aktiv!==false)||a.navn.localeCompare(b.navn,'nb'));
   return `${tilbakeKnapp('meny')}<h1 style="margin-top:2px">Medisinliste</h1>
-  <p class="small muted" style="margin-top:-4px">Prisene er uten mva.${ed?' Endret pris gjelder medisiner som legges til fra nå av. Medisiner som allerede er registrert, beholder prisen sin.':''}</p>
+  <p class="small muted forkl" style="margin-top:-4px">Salgspriser uten mva, regnet ut fra innkjøpspris og påslag.${ed?' Endret pris gjelder medisiner som legges til fra nå av.':''}</p>
   <div class="row" style="gap:8px;margin-bottom:10px"><input type="search" placeholder="Søk medisin" value="${esc(UI.mq)}" oninput="UI.mq=this.value;sokRes()">${ed?'<button class="btn primary" onclick="medDialog()">+ Ny</button>':''}</div>
   <div class="card" style="padding:4px 14px;overflow-x:auto"><table class="lines">${l.map(m=>`<tr class="${ed?'item':''}" ${ed?`onclick="medDialog('${m.id}')"`:''} style="${m.aktiv===false?'opacity:.5':''}"><td>${esc(m.navn)}${m.aktiv===false?' <span class="merke">Inaktiv</span>':''}</td><td class="right">${prisTekst(m)}</td></tr>`).join('')}</table></div>
   ${ed && medEnheterPa() && !q ? dublettKort() : ''}
@@ -3937,7 +4097,7 @@ function dublettGrupper(){
 function dublettKort(){
   const gr=dublettGrupper(); if(!gr.length) return '';
   return `<h3>Mulige dubletter</h3><div class="card list0">${gr.map((l,gi)=>`<div class="rad"><span class="grow">${l.map(x=>`<strong class="blk">${esc(x.m.navn)}</strong>`).join('')}</span><button class="btn sm" onclick="visSlaSammen(${gi})">Slå sammen</button></div>`).join('')}</div>
-    <div class="ts" style="margin:6px 2px 0">Samme medisin i ulik pakning kan bli én medisin med flere enheter. Oppdrag som allerede er registrert, beholder medisin, enhet og pris.</div>`;
+    <div class="ts forkl" style="margin:6px 2px 0">Samme medisin i ulik pakning kan bli én medisin med flere enheter. Oppdrag som allerede er registrert, beholder medisin, enhet og pris.</div>`;
 }
 function visSlaSammen(gi){
   const l=dublettGrupper()[gi]; if(!l) return;
@@ -3951,7 +4111,7 @@ function visSlaSammenDialog(){
     <label class="f" for="ss-n">Navn på medisinen</label><input type="text" id="ss-n" value="${esc(d.navn)}" oninput="UI.ss.navn=this.value">
     <label class="f">Enheter og pris uten mva</label>
     ${d.enheter.map((u,k)=>`<div class="enhetrad"><span class="ts enhetfra">${esc(u.fra)}</span><input type="text" value="${esc(u.enhet)}" oninput="UI.ss.enheter[${k}].enhet=this.value" aria-label="Enhet for ${esc(u.fra)}"><span class="enhetpris">${kr(u.pris)} kr</span></div>`).join('')}
-    <div class="ts" style="margin-top:6px">Den første enheten blir standard. Prisene kan endres etterpå under Medisinliste.</div>
+    <div class="ts forkl" style="margin-top:6px">Den første enheten blir standard. Prisene kan endres etterpå under Medisinliste.</div>
     <div class="row" style="justify-content:flex-end;gap:8px;margin-top:14px"><button class="btn" onclick="UI.ss=null;closeModal()">Avbryt</button><button class="btn primary" onclick="slaSammen()">Slå sammen</button></div>`);
 }
 function slaSammen(){
@@ -3968,10 +4128,34 @@ function slaSammen(){
 }
 function medDialog(id){
   const m = id ? S.medisiner.find(x=>x.id===id) : null;
-  UI.md={id:id||'', navn:m?m.navn:'', aktiv:m?m.aktiv!==false:true, enheter:(m?medEnheter(m):[{enhet:'',pris:0}]).map(u=>({enhet:u.enhet||'', pris:+u.pris||0}))};
+  let k=m && kalkAv(m), fast=m && k ? kalkFast(m).map(u=>({enhet:u.enhet,pris:+u.pris||0})) : null, foreslatt=false;
+  if(m && !k){ const x=kalkFraPriser(m); if(x){ k=x.k; fast=x.fast; foreslatt=true; } else { fast=medEnheter(m).filter(u=>u.enhet||u.pris).map(u=>({enhet:u.enhet||'stk',pris:+u.pris||0})); } }
+  k = k ? {...k} : {pakning:'flaske', innhold:null, innkjop:0, paPakke:10, paMl:10};
+  UI.md={id:id||'', navn:m?m.navn:'', aktiv:m?m.aktiv!==false:true, k, fast:fast||[], foreslatt};
   visMedDialog();
 }
+const mdTall = v => { const x=+String(v??'').replace(',','.'); return isFinite(x)?x:0; };
+function mdKalkVis(){ const d=UI.md, k=d.k, el=document.getElementById('md-kalk'); if(!el) return;
+  const pp=kalkPris(k,k.pakning), pm=+k.innhold>0?kalkPris(k,'ml'):null;
+  el.innerHTML=`<strong>Salgspris uten mva:</strong> ${esc(k.pakning||'pakning')} ${krPris(pp)} kr${pm!=null?` · ml ${krPris(pm)} kr`:''}`;
+  const r=document.getElementById('md-paml-rad'); if(r) r.hidden=!(+k.innhold>0); }
 function visMedDialog(){
+  const d=UI.md, k=d.k;
+  modal(`<h2>${d.id?'Endre medisin':'Ny medisin'}</h2>
+    <label class="f" for="md-n">Navn</label><input type="text" id="md-n" value="${esc(d.navn)}" oninput="UI.md.navn=this.value">
+    ${d.foreslatt?'<div class="banner info" style="margin-top:8px">Regnet om fra prisene som var lagt inn, med 10 % påslag. Sjekk innkjøpsprisen og lagre.</div>':''}
+    <div class="grid2"><div><label class="f" for="md-pk">Pakning</label><input type="text" id="md-pk" list="md-pkl" value="${esc(k.pakning||'')}" placeholder="flaske" oninput="UI.md.k.pakning=this.value.trim();mdKalkVis()"><datalist id="md-pkl">${['flaske','pakke','pose','stk','tube','boks'].map(e=>`<option value="${e}">`).join('')}</datalist></div>
+      <div><label class="f" for="md-inn">Innhold (ml)</label><input type="number" step="any" min="0" inputmode="decimal" id="md-inn" value="${k.innhold??''}" placeholder="for eksempel 50" oninput="UI.md.k.innhold=mdTall(this.value)||null;mdKalkVis()"></div></div>
+    <label class="f" for="md-ik">Innkjøpspris per ${esc(k.pakning||'pakning')} uten mva (kr)</label><input type="number" step="any" min="0" inputmode="decimal" id="md-ik" value="${k.innkjop||''}" oninput="UI.md.k.innkjop=mdTall(this.value);mdKalkVis()">
+    <div class="grid2"><div><label class="f" for="md-pap">Påslag på pakning (%)</label><input type="number" step="any" inputmode="decimal" id="md-pap" value="${k.paPakke??''}" oninput="UI.md.k.paPakke=mdTall(this.value);mdKalkVis()"></div>
+      <div id="md-paml-rad" ${+k.innhold>0?'':'hidden'}><label class="f" for="md-pam">Påslag per ml (%)</label><input type="number" step="any" inputmode="decimal" id="md-pam" value="${k.paMl??''}" oninput="UI.md.k.paMl=mdTall(this.value);mdKalkVis()"></div></div>
+    <div class="small" id="md-kalk" style="margin-top:10px" aria-live="polite"></div>
+    ${d.fast.length?`<label class="f">Andre enheter med fast pris</label>${d.fast.map((u,j)=>`<div class="row between" style="gap:8px"><span>${esc(u.enhet)}: ${krPris(u.pris)} kr</span><button class="linkbtn" onclick="UI.md.fast.splice(${j},1);visMedDialog()">Fjern</button></div>`).join('')}`:''}
+    <label class="check" style="margin-top:12px"><input type="checkbox" ${d.aktiv?'checked':''} onchange="UI.md.aktiv=this.checked"> Aktiv (kan velges på oppdrag)</label>
+    <div class="row" style="justify-content:flex-end;gap:8px;margin-top:14px"><button class="btn" onclick="UI.md=null;closeModal()">Avbryt</button><button class="btn primary" onclick="lagreMed()">Lagre</button></div>`);
+  mdKalkVis();
+}
+function visMedDialogGammel(){
   const d=UI.md, fler=medEnheterPa();
   modal(`<h2>${d.id?'Endre medisin':'Ny medisin'}</h2>
     <label class="f" for="md-n">Navn</label><input type="text" id="md-n" value="${esc(d.navn)}" oninput="UI.md.navn=this.value">
@@ -3979,7 +4163,7 @@ function visMedDialog(){
       ${d.enheter.map((u,k)=>`<div class="enhetrad"><input type="text" list="enhetsliste" value="${esc(u.enhet)}" placeholder="stk, ml, flaske" oninput="UI.md.enheter[${k}].enhet=this.value" aria-label="Enhet ${k+1}"><input type="number" step="any" min="0" inputmode="decimal" value="${u.pris}" oninput="UI.md.enheter[${k}].pris=+String(this.value).replace(',','.')||0" aria-label="Pris for enhet ${k+1}"><span class="ts">kr</span>${d.enheter.length>1?`<button class="x" onclick="UI.md.enheter.splice(${k},1);visMedDialog()" aria-label="Fjern enheten">×</button>`:''}</div>`).join('')}
       <datalist id="enhetsliste">${enhetsliste().map(e=>`<option value="${esc(e)}">`).join('')}</datalist>
       <button class="btn sm" style="margin-top:4px" onclick="UI.md.enheter.push({enhet:'',pris:0});visMedDialog()">+ Legg til enhet</button>
-      <div class="ts" style="margin-top:6px">Den første enheten er standard. På oppdraget er enheten du brukte sist for medisinen, valgt på forhånd.</div>`
+      <div class="ts forkl" style="margin-top:6px">Den første enheten er standard. På oppdraget er enheten du brukte sist for medisinen, valgt på forhånd.</div>`
     : `<div class="grid2"><div><label class="f" for="md-p">Pris uten mva (kr)</label><input type="number" step="any" min="0" id="md-p" value="${d.enheter[0].pris}" oninput="UI.md.enheter[0].pris=+String(this.value).replace(',','.')||0"></div>
        <div><label class="f" for="md-e">Enhet (valgfritt)</label><input type="text" id="md-e" value="${esc(d.enheter[0].enhet)}" placeholder="stk, ml, tube" oninput="UI.md.enheter[0].enhet=this.value"></div></div>`}
     <label class="check" style="margin-top:12px"><input type="checkbox" ${d.aktiv?'checked':''} onchange="UI.md.aktiv=this.checked"> Aktiv (kan velges på oppdrag)</label>
@@ -3987,6 +4171,15 @@ function visMedDialog(){
 }
 function lagreMed(){
   const d=UI.md, navn=String(d.navn||'').trim(); if(!navn){ toast('Skriv inn et navn'); return; }
+  if(d.k){ const k={pakning:String(d.k.pakning||'').trim(), innhold:+d.k.innhold>0?+d.k.innhold:null, innkjop:+d.k.innkjop||0, paPakke:+d.k.paPakke||0, paMl:+d.k.innhold>0?(d.k.paMl==null?+d.k.paPakke||0:+d.k.paMl):null};
+    if(!k.pakning){ toast('Skriv inn pakningen, for eksempel flaske'); document.getElementById('md-pk')?.focus(); return; }
+    if(k.pakning.toLowerCase()==='ml'){ toast('Pakningen kan ikke være ml. Skriv for eksempel flaske, og innholdet i ml.'); return; }
+    if(!(k.innkjop>0)){ toast('Skriv inn innkjøpsprisen'); document.getElementById('md-ik')?.focus(); return; }
+    const dobbel=S.medisiner.find(x=>x.id!==d.id && x.aktiv!==false && x.navn.trim().toLowerCase()===navn.toLowerCase());
+    if(dobbel){ toast('Det finnes allerede en medisin med det navnet'); return; }
+    let med=d.id ? S.medisiner.find(x=>x.id===d.id) : null; if(!med){ med={id:uid()}; S.medisiner.push(med); }
+    Object.assign(med,{navn, aktiv:d.aktiv}); settKalk(med, k, d.fast);
+    UI.md=null; save(); closeModal(); render(); toast('Medisinlisten er oppdatert'); return; }
   const enheter=d.enheter.map(u=>({enhet:String(u.enhet||'').trim(), pris:Math.round((+u.pris||0)*100)/100})).filter((u,k)=>k===0 || u.enhet || u.pris);
   if(enheter.length>1 && enheter.some(u=>!u.enhet)){ toast('Gi hver enhet et navn, for eksempel ml eller flaske'); return; }
   if(new Set(enheter.map(u=>u.enhet.toLowerCase())).size!==enheter.length){ toast('To enheter har samme navn'); return; }
@@ -4018,7 +4211,7 @@ function vareDialog(nr){
     <div><label class="f">Enhet</label><input type="text" id="vd-e" value="${esc(v.enhet||'')}" placeholder="Km, stk"></div>
     <div><label class="f">Inntektskonto</label><select id="vd-k"><option value="3020" ${v.konto==3020?'selected':''}>3020 Tjenester</option><option value="3000" ${v.konto==3000?'selected':''}>3000 Varer</option></select></div></div>
     <label class="check" style="margin-top:12px"><input type="checkbox" id="vd-a" ${v.aktiv!==false?'checked':''}> Aktiv (kan velges på oppdrag)</label>
-    <div class="ts" style="margin-top:6px">Alle varer har høy mva-sats (25 %).</div>
+    <div class="ts forkl" style="margin-top:6px">Alle varer har høy mva-sats (25 %).</div>
     <div class="row" style="justify-content:flex-end;gap:8px;margin-top:14px"><button class="btn" onclick="closeModal()">Avbryt</button><button class="btn primary" onclick="lagreVare(${ny?'null':v.nr})">Lagre</button></div>`);
 }
 function lagreVare(nr){
@@ -4151,7 +4344,7 @@ VIEWS.eksport = () => {
         <tr class="delsum"><td class="small muted">Sum ${esc(oNr(o).toLowerCase())}</td><td></td><td class="right"><strong>${kr(osum)}</strong></td></tr></table></div>`; }).join('')}${(()=>{ const sp=samletMedSpek(v); return sp.length?`<div class="fktmedspek"><strong class="small">Medisiner i perioden</strong><span class="small muted"> · står nederst på fakturaen</span>${sp.map(m=>`<div class="small">${esc(medSpekTekst(m))}</div>`).join('')}</div>`:''; })()}</div>`;
   });
   h+=`<div class="fktrad fktbunn"><span class="fktvalg"></span><span class="grow"><strong>Sum valgt</strong> <span class="ts">${valgte.length} oppdrag</span></span><span class="fktsum"><strong>${kr(sum)}</strong></span><span style="width:20px"></span></div></div>
-  <div class="ts" style="margin:8px 2px 0">Kryss av for det som skal faktureres nå. Det du tar bort, venter til neste gang. Hver kunde får én faktura med hvert oppdrag som egen del med delsum, slik som i ordrefilen.</div>
+  <div class="ts forkl" style="margin:8px 2px 0">Kryss av for det som skal faktureres nå. Det du tar bort, venter til neste gang. Hver kunde får én faktura med hvert oppdrag som egen del med delsum, slik som i ordrefilen.</div>
   ${os.length>ikke.length+venter && valgte.some(o=>o.fakturert)?`<div class="ts" style="margin:6px 2px 0">${valgte.filter(o=>o.fakturert).length} av de valgte er allerede fakturert. De blir med i ordrefilen, men merkes ikke på nytt.</div>`:''}
   <div class="banner info" style="margin-top:12px">Sjekk at «Priser registrert som» står på netto under Firmaoppsett faktura i Duett. Kunde- og varenumrene må finnes i Duett.</div><div style="height:40px"></div>`;
   return h;
@@ -4239,7 +4432,7 @@ function lonnEkstra(){
       ${linje('Fra Geno (anslag)', g.satser?krHel(g.kr)+' kr':'–', `<div class="ts">${deler.length?deler.join(', '):'Ingen seminoppdrag'}${g.apne?` · ${g.apne} ikke avsluttet`:''}</div>${g.satser||!g.os.length?'':`<div class="ts">${satsTekst('Geno')}</div>`}`)}
       ${linje('Vaktgodtgjørelse fra kommunen (anslag)', v.satser?krHel(v.kr)+' kr':'–', `<div class="ts">${v.sum>0?`${fmtTimer(v.sum)} vakt: ${fmtTimer(v.timer.hverdag)} hverdag, ${fmtTimer(v.timer.helg)} helg, ${fmtTimer(v.timer.helligdag)} helligdag`:'Ingen vakter i perioden'}</div>${v.satser||!(v.sum>0)?'':`<div class="ts">${satsTekst('vakt')}</div>`}`)}
       ${linje('Sum lønn før skatt', krHel(L)+' kr', '', true)}
-    <p class="ts" style="margin:0;padding:10px 14px 12px">Geno og kommunen betaler dette som lønn, med skattetrekk og uten mva. Det er derfor ikke med i fordelingen over. Anslaget for Geno tar ikke med fradrag for sammenfallende inseminering.</p></div>
+    <p class="ts forkl" style="margin:0;padding:10px 14px 12px">Geno og kommunen betaler dette som lønn, med skattetrekk og uten mva. Det er derfor ikke med i fordelingen over. Anslaget for Geno tar ikke med fradrag for sammenfallende inseminering.</p></div>
   <h3>Samlet i perioden, før skatt</h3><div class="card list0">
     ${linje('Overskudd i foretaket', krHel(b.O)+' kr', '<div class="ts">Fakturert og klart, minus kostnader</div>')}
     ${linje('Lønn fra Geno og kommunen', krHel(L)+' kr')}
@@ -4299,7 +4492,7 @@ const LONN_MVA_HAND = 'Mva er skrevet inn for hånd. <button class="linkbtn" onc
 VIEWS.lonn = () => {
   const b=lonnBeregn(), c=b.c, std = c.skatt===LONN_STD.skatt && c.spar===LONN_STD.spar;
   return `${isMia()?tilbakeKnapp('meny'):''}<h1${isMia()?' style="margin-top:2px"':''}>Lønnsberegning</h1>
-    <p class="small muted" style="margin-top:-4px">Hva ${kanSkrive()?'du':'veterinæren'} kan ta ut i lønn for perioden, og hva som skal settes av til skatt, mva og sparing.</p>
+    <p class="small muted forkl" style="margin-top:-4px">Hva ${kanSkrive()?'du':'veterinæren'} kan ta ut i lønn for perioden, og hva som skal settes av til skatt, mva og sparing.</p>
     ${periodeVelger(true)}
     <div class="card"><p class="lbl">Grunnlag i perioden</p><div class="kv lonnkv" style="margin-top:6px">
       <div>Fakturert</div><div>${krHel(b.Ff)} kr</div>
@@ -4310,15 +4503,15 @@ VIEWS.lonn = () => {
       <div class="grid2"><div><label class="f" for="lonn-k">Kostnader, eks. mva</label><input type="number" id="lonn-k" inputmode="decimal" min="0" step="any" value="${c.kost||''}" placeholder="0" oninput="lonnKost(this.value)"></div>
       <div><label class="f" for="lonn-i">Mva på kostnadene</label><input type="number" id="lonn-i" inputmode="decimal" min="0" step="any" value="${c.kmva==null?(c.kost?Math.round(c.kost*MVA):''):c.kmva}" placeholder="0" oninput="lonnKostMva(this.value)"></div></div>
       <div class="ts" id="lonn-i-tekst" style="margin-top:6px">${c.kmva==null?LONN_MVA_AUTO:LONN_MVA_HAND}</div>
-      <div class="ts" style="margin-top:4px">Ta med regninger som betales fra bedriftskontoen, for eksempel medisininnkjøp, drivstoff og forsikring. Uten kostnader blir beløpet til privat konto for høyt.</div></div>
+      <div class="ts forkl" style="margin-top:4px">Ta med regninger som betales fra bedriftskontoen, for eksempel medisininnkjøp, drivstoff og forsikring. Uten kostnader blir beløpet til privat konto for høyt.</div></div>
     <div class="card"><p class="lbl">Satser</p>
       <div class="grid2"><div><label class="f" for="lonn-s">Skattesats</label><div class="row" style="gap:6px;align-items:center"><input type="number" id="lonn-s" inputmode="decimal" min="0" max="100" step="0.1" value="${c.skatt}" oninput="lonnSats('skatt',this.value)"><span>%</span></div></div>
       <div><label class="f" for="lonn-p">Sparing</label><div class="row" style="gap:6px;align-items:center"><input type="number" id="lonn-p" inputmode="decimal" min="0" max="100" step="1" value="${c.spar}" oninput="lonnSats('spar',this.value)"><span>%</span></div></div></div>
-      <div class="ts" style="margin-top:6px">Standard skattesats er 36 %. Den gjelder for om lag 1,25 mill. kr i overskudd i året og 2,6 mill. kr i gjeld, etter skattereglene for 2026. Sparing er en andel av det som er igjen etter mva, kostnader og skatt.</div>
+      <div class="ts forkl" style="margin-top:6px">Standard skattesats er 36 %. Den gjelder for om lag 1,25 mill. kr i overskudd i året og 2,6 mill. kr i gjeld, etter skattereglene for 2026. Sparing er en andel av det som er igjen etter mva, kostnader og skatt.</div>
       <div class="ts" id="lonn-std" style="margin-top:4px">Satsene huskes på denne enheten.${std?'':` <button class="linkbtn" onclick="lonnStandard()">Tilbake til standard</button>`}</div></div>
     <div id="lonn-res">${lonnResultat()}</div>
     <div id="lonn-ekstra">${lonnEkstra()}</div>
-    <p class="ts">Beregningen bygger på det som er fakturert, ikke det som er betalt. Overfør når pengene er kommet inn på bedriftskontoen. Det er et anslag og erstatter ikke regnskapsfører eller skattemeldingen.</p>
+    <p class="ts forkl">Beregningen bygger på det som er fakturert, ikke det som er betalt. Overfør når pengene er kommet inn på bedriftskontoen. Det er et anslag og erstatter ikke regnskapsfører eller skattemeldingen.</p>
     <div style="height:40px"></div>`;
 };
 function lonnOppdater(){
@@ -4373,7 +4566,7 @@ VIEWS.dhp = () => {
   const mangler=rader.filter(r=>!r.prod).length, uIndivid=rader.filter(r=>r.utenId).length, uAntall=rader.filter(r=>r.gruppeUtenAntall).length, uArt=rader.filter(r=>!r.art).length;
   const ko=f.kun ? S.oppdrag.find(o=>o.id===f.kun) : null;
   let h=`${f.tilbake?`<div class="noprint tilbake"><button class="linkbtn" onclick="tilbakeFraDhp()">← Oppdraget</button></div>`:tilbakeKnapp('meny')}<h1 style="margin-top:2px">Rapport til Dyrehelseportalen</h1>
-  <p class="small muted" style="margin-top:-4px">Én rad per legemiddel per dyr. Kolonnen «På vakt» viser om oppdraget var på vakt, for rapportering av kjøring.</p>`;
+  <p class="small muted forkl" style="margin-top:-4px">Én rad per legemiddel per dyr. Kolonnen «På vakt» viser om oppdraget var på vakt, for rapportering av kjøring.</p>`;
   if(ko) h+=`<div class="banner info">Viser bare ${esc(oNr(ko).toLowerCase())} hos ${esc(kunde(ko.kundenr).navn)}. <button class="linkbtn" style="font-size:inherit" onclick="dhpVisAlle()">Vis alle som ikke er rapportert</button></div>`;
   else h+=`<div class="card"><div class="grid2"><div><label class="f" style="margin-top:0">Fra dato</label><input type="date" value="${f.fra}" onchange="UI.dhp.fra=this.value;render()"></div>
   <div><label class="f" style="margin-top:0">Til dato</label><input type="date" value="${f.til}" onchange="UI.dhp.til=this.value;render()"></div></div>
@@ -4387,7 +4580,7 @@ VIEWS.dhp = () => {
   if(uArt) h+=`<div class="banner">${uArt} rader mangler dyreart.</div>`;
   // Knappene står over radene, så de alltid er synlige uten å rulle
   h+=`<div class="dhphandling"><button class="btn primary" onclick="kopierDhp()" ${valgte.length?'':'disabled'}>Kopier rapport (${valgte.length} ${valgte.length===1?'rad':'rader'})</button><button class="btn" onclick="merkDhp()" ${aMerke?'':'disabled'}>Merk ${aMerke} oppdrag som rapportert</button></div>
-  <div class="ts" style="margin:-4px 2px 12px">Kryss av for oppdragene du vil kopiere og merke. Alle som ikke er rapportert, er valgt fra start. «Kopier rapport» kopierer radene med tabulator mellom kolonnene, så de kan limes inn i Dyrehelseportalen eller i Excel.</div>`;
+  <div class="ts forkl" style="margin:-4px 2px 12px">Kryss av for oppdragene du vil kopiere og merke. Alle som ikke er rapportert, er valgt fra start. «Kopier rapport» kopierer radene med tabulator mellom kolonnene, så de kan limes inn i Dyrehelseportalen eller i Excel.</div>`;
   const boks = r => `<input type="checkbox" class="dhpboks" ${dhpValgt(r)?'checked':''} onclick="event.stopPropagation()" onchange="dhpVelg('${r.oid}',this.checked)" aria-label="Velg ${esc(r.nr||'oppdraget')}: ${esc(r.legemiddel)}">`;
   const alle = `<label class="check dhpalle"><input type="checkbox" ${alleValgt?'checked':''} onchange="dhpVelgAlle(this.checked)"> Velg alle (${oppd.length} ${oppd.length===1?'oppdrag':'oppdrag'})</label>`;
   // Smal skjerm: ett kort per rad. Bred skjerm: tabell.
@@ -4471,7 +4664,7 @@ VIEWS.journallogg = () => {
   if(!UI.jl) UI.jl={fra:addDays(-30), til:TODAY, kunde:'', rader:null};
   const f=UI.jl;
   let h=`${tilbakeKnapp('meny')}<h1 style="margin-top:2px">Journallogg</h1>
-  <p class="small muted" style="margin-top:-4px">Alle endringer i journalene: hva som ble endret, når og av hvem. Loggen lagres av databasen og kan ikke endres av noen. Den låses opp på denne enheten.</p>
+  <p class="small muted forkl" style="margin-top:-4px">Alle endringer i journalene: hva som ble endret, når og av hvem. Loggen lagres av databasen og kan ikke endres av noen. Den låses opp på denne enheten.</p>
   <div class="card"><div class="grid2"><div><label class="f" style="margin-top:0" for="jl-fra">Fra dato</label><input type="date" id="jl-fra" value="${f.fra}" onchange="UI.jl.fra=this.value;UI.jl.rader=null;render()"></div>
   <div><label class="f" style="margin-top:0" for="jl-til">Til dato</label><input type="date" id="jl-til" value="${f.til}" onchange="UI.jl.til=this.value;UI.jl.rader=null;render()"></div></div>
   <label class="f" for="jl-k">Kunde</label><select id="jl-k" onchange="UI.jl.kunde=this.value;render()"><option value="">Alle kunder</option>${[...S.kunder].sort((a,b)=>String(a.navn).localeCompare(String(b.navn),'nb')).map(k=>`<option value="${k.nr}" ${String(f.kunde)===String(k.nr)?'selected':''}>${esc(k.navn)}</option>`).join('')}</select></div>`;
@@ -4491,6 +4684,84 @@ VIEWS.journallogg = () => {
       <span class="sub">${x.endr.map(esc).join('<br>')}</span><span class="ts blk">${esc(hvem)}</span></span>${o?IK.pil:''}</button>`; });
   return h+'</div><div style="height:40px"></div>';
 };
+// ================= Utskrift av journal og fakturagrunnlag (ønske 16.12) =================
+// Velg periode, kunde og hva som skal med. Forhåndsvisningen er det som skrives ut. «Skriv ut» åpner utskriftsvinduet,
+// der man også kan velge «Lagre som PDF». Journalen kan bare skrives ut av veterinæren med opplåst journal.
+function utOppdrag(f){ return S.oppdrag.filter(o=>o.dato>=f.fra && o.dato<=f.til && (!f.kunde || String(o.kundenr)===String(f.kunde)))
+  .sort((a,b)=>String(kunde(a.kundenr).navn).localeCompare(String(kunde(b.kundenr).navn),'nb') || (a.dato+(a.tid||'')).localeCompare(b.dato+(b.tid||''))); }
+const utTxt = v => esc(String(v??'').trim());
+function utJournal(f){
+  const os=utOppdrag(f).filter(o=>!apen(o) || (o.dyr||[]).length), per=new Map(); os.forEach(o=>{ if(!per.has(o.kundenr)) per.set(o.kundenr,[]); per.get(o.kundenr).push(o); });
+  let h=`<h2>Journal</h2><div class="ut-meta">${esc(fmtNo(f.fra))}–${esc(fmtNo(f.til))}${f.kunde?' · '+esc(kunde(+f.kunde).navn):''} · ${os.length} oppdrag</div>`;
+  if(!os.length) return h+'<p>Ingen oppdrag i perioden.</p>';
+  let forste=true;
+  per.forEach((l,nr)=>{ const k=kunde(nr);
+    h+=`<h3${f.sideKunde&&!forste?' class="ny-side"':''}>${esc(k.navn)} <span style="font-weight:400">· kundenr. ${esc(nrTekst(k))}${k.produsentnr?' · produsentnr. '+esc(k.produsentnr):''}</span></h3>`; forste=false;
+    l.forEach(o=>{
+      h+=`<div class="ut-o"><div class="ut-oh">${esc(fmtNo(o.dato))} · ${esc(oNr(o))} · ${esc(typeTekst(o))}${o.status==='avlyst'?' · Avlyst':apen(o)?' · Ikke fullført':''}</div>`;
+      if(o.ulest){ h+='<div><em>Journalen kan ikke leses på denne enheten.</em></div></div>'; return; }
+      if((o.henvendelse||'').trim()) h+=`<div>Henvendelse: ${utTxt(o.henvendelse)}</div>`;
+      (o.dyr||[]).forEach(d=>{ const dg=alleDiag(d).map(x=>`${x.diagKode?'('+esc(x.diagKode)+') ':''}${esc(x.diagnose)}`).join(' + ');
+        h+=`<div class="ut-dyr"><div><strong>${esc(d.art||'Dyr')}${d.gruppe?` (gruppe${d.antall?', '+esc(d.antall)+' dyr':''})`:(erTomId(d.individ)?(d.idSenere?' · øremerke kommer senere':''):' '+esc(d.individ))}</strong>${d.ins?' · Inseminasjon':''}</div>
+          ${dg?`<div>Diagnose: ${dg}</div>`:''}${(d.behandling||'').trim()?`<div>Behandling: ${utTxt(d.behandling)}</div>`:''}${(d.notat||'').trim()?`<div>Notat: ${utTxt(d.notat)}</div>`:''}${(d.resultat||'').trim()?`<div>Resultat: ${utTxt(d.resultat)}</div>`:''}
+          ${(d.medisiner||[]).length?`<div>Medisiner: ${d.medisiner.map(m=>esc(m.navn)+' '+esc(medMengde(m))).join(', ')}</div>`:''}</div>`; });
+      (o.flokk||[]).forEach(m=>{ h+=`<div class="ut-dyr"><div>Flokkbehandling: ${esc(m.navn)} ${esc(medMengde(m))}${m.art?' · '+esc(m.art):''}${m.antallDyr?' · '+esc(m.antallDyr)+' dyr':''}</div></div>`; });
+      if(o.dvp && (o.dvp.notat||'').trim()) h+=`<div class="ut-dyr"><div>DVP: ${utTxt(o.dvp.notat)}</div></div>`;
+      h+='</div>'; }); });
+  return h;
+}
+function utFaktura(f){
+  const os=utOppdrag(f).filter(o=>(f.medFakt || !o.fakturert) && (o.fakturert || fakturerbar(o)) && fakturaLinjer(o).length), per=new Map();
+  os.forEach(o=>{ if(!per.has(o.kundenr)) per.set(o.kundenr,[]); per.get(o.kundenr).push(o); });
+  const tot=os.reduce((a,o)=>a+fakturaSum(o),0);
+  let h=`<h2>Fakturagrunnlag</h2><div class="ut-meta">${esc(fmtNo(f.fra))}–${esc(fmtNo(f.til))}${f.kunde?' · '+esc(kunde(+f.kunde).navn):''} · ${per.size} ${per.size===1?'kunde':'kunder'} · ${os.length} oppdrag · ${f.medFakt?'medregnet fakturerte oppdrag':'bare ikke fakturerte oppdrag'}. Beløp uten mva.</div>`;
+  if(!os.length) return h+'<p>Ingen oppdrag å vise i perioden.</p>';
+  let forste=true;
+  per.forEach((l,nr)=>{ const k=kunde(nr), ks=l.reduce((a,o)=>a+fakturaSum(o),0);
+    h+=`<h3${f.sideKunde&&!forste?' class="ny-side"':''}>${esc(k.navn)} <span style="font-weight:400">· kundenr. ${esc(nrTekst(k))}</span></h3>`; forste=false;
+    h+='<table><tr><th>Oppdrag / linje</th><th class="r">Antall</th><th class="r">Pris</th><th class="r">Beløp</th></tr>';
+    l.forEach(o=>{ const fl=fakturaLinjer(o);
+      h+=`<tr><td colspan="4"><strong>${esc(oNr(o))} · ${esc(fmtNo(o.dato))}</strong>${o.status==='avlyst'?' · Avlyst':''}${o.fakturert?' · Fakturert':''}</td></tr>`;
+      fl.forEach(x=>{ h+=`<tr><td style="padding-left:14px">${esc(x.navn)}</td><td class="r">${x.belop?'':esc(fmtTall(x.antall))}</td><td class="r">${x.belop?'':esc(kr(x.pris))}</td><td class="r">${esc(kr(x.antall*x.pris))}</td></tr>`; }); });
+    h+=`<tr class="sumrad"><td>Sum ${esc(k.navn)}</td><td></td><td></td><td class="r">${esc(kr(ks))}</td></tr><tr><td class="small">Inkl. mva</td><td></td><td></td><td class="r">${esc(kr(ks*(1+MVA)))}</td></tr></table>`;
+    const sp=samletMedSpek(l); if(sp.length) h+=`<div style="font-size:12.5px;margin-top:4px"><strong>Medisiner i perioden:</strong> ${sp.map(m=>esc(medSpekTekst(m))).join(' · ')}</div>`; });
+  h+=`<table style="margin-top:16px"><tr class="sumrad"><td>Sum alle kunder</td><td class="r">${esc(kr(tot))} kr</td></tr><tr><td>Inkl. mva</td><td class="r">${esc(kr(tot*(1+MVA)))} kr</td></tr></table>`;
+  return h;
+}
+function utDokument(f){
+  const jn=f.journal && kanSkrive() && JN, parts=[];
+  if(jn) parts.push(utJournal(f));
+  if(f.faktura) parts.push(utFaktura(f));
+  return `<div class="utdok"><div class="ut-meta" style="font-size:13px;color:#111"><strong>${esc(ME.praksis||'')}</strong>${ME.medlem?.navn?' · '+esc(ME.medlem.navn):''}</div>${parts.join('<div class="ny-side"></div>')||'<p>Velg journal eller fakturagrunnlag.</p>'}
+    <div class="ut-meta" style="margin-top:16px">ViaVet · ${esc(ME.praksis||'')} · skrevet ut ${esc(new Date().toLocaleString('nb-NO',{dateStyle:'short',timeStyle:'short'}))} av ${esc(ME.medlem?.navn||'')}</div></div>`;
+}
+function skrivUtDokument(){
+  const f=UI.ut; if(!f) return; let el=document.getElementById('utskrift');
+  if(!el){ el=document.createElement('div'); el.id='utskrift'; document.body.appendChild(el); }
+  el.innerHTML=utDokument(f); document.body.classList.add('skriverut');
+  const ferdig=()=>{ document.body.classList.remove('skriverut'); el.innerHTML=''; window.removeEventListener('afterprint', ferdig); };
+  window.addEventListener('afterprint', ferdig); setTimeout(()=>window.print(), 50);
+}
+VIEWS.utskrift = () => {
+  if(!UI.ut){ const p=mndPeriode(-1); UI.ut={fra:p.fra, til:p.til, kunde:'', journal:kanSkrive(), faktura:true, medFakt:true, sideKunde:false}; }
+  const f=UI.ut, vet=kanSkrive(), sett=(k,v)=>`UI.ut.${k}=${v};render()`;
+  let h=`${tilbakeKnapp('meny')}<h1 style="margin-top:2px">Skriv ut</h1>
+  <div class="card noprint"><div class="row wrapf" style="gap:8px;margin-bottom:8px">${[[-1,'Forrige måned'],[0,'Denne måneden']].map(([n,t])=>`<button class="chip" onclick="const p=mndPeriode(${n});UI.ut.fra=p.fra;UI.ut.til=p.til;render()">${t}</button>`).join('')}<button class="chip" onclick="UI.ut.fra=TODAY.slice(0,4)+'-01-01';UI.ut.til=TODAY;render()">I år</button></div>
+    <div class="grid2"><div><label class="f" style="margin-top:0" for="ut-fra">Fra dato</label><input type="date" id="ut-fra" value="${f.fra}" onchange="${sett('fra','this.value')}"></div>
+    <div><label class="f" style="margin-top:0" for="ut-til">Til dato</label><input type="date" id="ut-til" value="${f.til}" onchange="${sett('til','this.value')}"></div></div>
+    <label class="f" for="ut-k">Kunde</label><select id="ut-k" onchange="${sett('kunde','this.value')}"><option value="">Alle kunder</option>${[...S.kunder].sort((a,b)=>String(a.navn).localeCompare(String(b.navn),'nb')).map(k=>`<option value="${k.nr}" ${String(f.kunde)===String(k.nr)?'selected':''}>${esc(k.navn)}</option>`).join('')}</select>
+    <label class="f">Hva skal med</label>
+    ${vet?`<label class="check"><input type="checkbox" ${f.journal?'checked':''} onchange="${sett('journal','this.checked')}"> Journal</label>`:''}
+    <label class="check"><input type="checkbox" ${f.faktura?'checked':''} onchange="${sett('faktura','this.checked')}"> Fakturagrunnlag</label>
+    ${f.faktura?`<label class="check" style="margin-left:26px"><input type="checkbox" ${f.medFakt?'checked':''} onchange="${sett('medFakt','this.checked')}"> Ta med oppdrag som er fakturert</label>`:''}
+    <label class="check"><input type="checkbox" ${f.sideKunde?'checked':''} onchange="${sett('sideKunde','this.checked')}"> Ny side for hver kunde</label>
+    ${vet&&f.journal&&!JN?'<div class="banner" style="margin-top:8px">Lås opp journalen for å skrive ut journal.</div>':''}
+    ${f.fra>f.til?'<div class="banner" style="margin-top:8px">Fra-datoen er etter til-datoen.</div>':''}
+    <button class="btn primary stor" style="width:100%;margin-top:14px" onclick="skrivUtDokument()" ${(!f.faktura&&!(f.journal&&vet&&JN))||f.fra>f.til?'disabled':''}>${IK.kopi||''}<span>Skriv ut eller lagre som PDF</span></button>
+    ${vet&&f.journal?'<p class="ts" style="margin:8px 2px 0">Journalen inneholder helseopplysninger. Oppbevar utskriften trygt.</p>':''}</div>
+  <h3>Forhåndsvisning</h3>${utDokument(f)}<div style="height:40px"></div>`;
+  return h;
+};
 let JN = null;            // opplåst journalnøkkel (CryptoKey)
 let NOKLER = null;        // raden fra tabellen nokler (de låste kopiene av nøkkelen)
 const nokkelId = () => 'jn-'+ME.user.id+'-'+ME.medlem.praksis_id;
@@ -4499,7 +4770,7 @@ const radFraWrap = (w,p) => ({[p+'_salt']:w.salt, [p+'_iter']:w.iter, [p+'_iv']:
 
 async function journalnokkel(){
   // Returnerer true når nøkkelen er klar, ellers vises riktig skjerm
-  const lagret = await NOKKELLAGER.hent(nokkelId()); JN=null;
+  const lagret = await NOKKELLAGER.hent(nokkelId()); if(!LOKAL_START) JN=null;
   let rad=null, nett=true;
   try{ const r=await sb.from('nokler').select('*').eq('praksis_id',ME.medlem.praksis_id).maybeSingle(); if(r.error) throw r.error; rad=r.data; }
   catch(e){ nett=false; }
@@ -4513,7 +4784,7 @@ async function journalnokkel(){
 }
 function visOpprettJournalpassord(){
   loginBody(`<p><strong>Lag journalpassord</strong></p>
-    <p class="small">Journalene krypteres på enheten før de lagres. Bare den som kan journalpassordet eller gjenopprettingsnøkkelen, kan lese dem. Verken leverandøren av Vet-oppdrag, Supabase eller andre kan lese dem.</p>
+    <p class="small">Journalene krypteres på enheten før de lagres. Bare den som kan journalpassordet eller gjenopprettingsnøkkelen, kan lese dem. Verken leverandøren av ViaVet, Supabase eller andre kan lese dem.</p>
     <p class="small">Bruk et annet passord enn det du logger inn med, og minst 12 tegn. Gjerne en setning, for eksempel «Fire kuer på tunet i Follebu».</p>
     <form onsubmit="event.preventDefault();opprettJournalpassord()">
     <label class="f">Journalpassord</label><input type="password" id="jp-1" autocomplete="new-password">
@@ -4548,7 +4819,7 @@ function visGjenopprettingsnokkel(gjen, forsteGang){
 }
 function skrivUtGjen(){
   const w=window.open('','_blank'); if(!w){ toast('Utskrift ble blokkert. Bruk Kopier i stedet.'); return; }
-  w.document.write(`<html><head><title>Gjenopprettingsnøkkel – Vet-oppdrag</title></head><body style="font-family:sans-serif;padding:40px"><h2>Gjenopprettingsnøkkel for journal – Vet-oppdrag</h2><p>${esc(ME.praksis||'')}</p><p>Laget ${new Date().toLocaleDateString('nb-NO')}</p><p style="font:600 22px monospace;border:2px dashed #333;padding:16px;letter-spacing:2px">${esc(UI._gjen)}</p><p>Oppbevares i lukket konvolutt på et trygt sted. Brukes hvis journalpassordet er glemt.</p></body></html>`);
+  w.document.write(`<html><head><title>Gjenopprettingsnøkkel – ViaVet</title></head><body style="font-family:sans-serif;padding:40px"><h2>Gjenopprettingsnøkkel for journal – ViaVet</h2><p>${esc(ME.praksis||'')}</p><p>Laget ${new Date().toLocaleDateString('nb-NO')}</p><p style="font:600 22px monospace;border:2px dashed #333;padding:16px;letter-spacing:2px">${esc(UI._gjen)}</p><p>Oppbevares i lukket konvolutt på et trygt sted. Brukes hvis journalpassordet er glemt.</p></body></html>`);
   w.document.close(); w.focus(); w.print();
 }
 function bekreftGjen(forsteGang){
@@ -4666,7 +4937,7 @@ async function lastNedKopi(){
 async function gjenopprettFil(fil){
   if(!fil) return;
   let data; try{ data=JSON.parse(await fil.text()); }catch(e){ toast('Filen kunne ikke leses'); return; }
-  if(data.app!=='vet-oppdrag' || !data.tabeller){ toast('Dette er ikke en sikkerhetskopi fra Vet-oppdrag'); return; }
+  if(data.app!=='vet-oppdrag' || !data.tabeller){ toast('Dette er ikke en sikkerhetskopi fra ViaVet'); return; }
   if(data.antall){ const feil=Object.entries(data.antall).filter(([t,n])=>(data.tabeller[t]||[]).length!==n); if(feil.length){ toast('Kopien er ufullstendig ('+feil.map(f=>f[0]).join(', ')+'). Velg en annen kopi.'); return; } }
   UI._gjen_data=data;
   const n=KOPI_TABELLER.filter(t=>!KUN_I_KOPI.includes(t)).map(t=>`${t}: ${(data.tabeller[t]||[]).length}`).join(' · ');
@@ -4736,7 +5007,10 @@ function bekreftImport(){
 
 // ================= Innlogging (Supabase) =================
 const hashType = new URLSearchParams(location.hash.slice(1)).get('type');
-const sb = window.supabase.createClient(SB_URL, SB_KEY, {auth:{persistSession:true, autoRefreshToken:true, detectSessionInUrl:true, flowType:'implicit'}});
+// Uten tidsgrense kan en forespørsel henge i det uendelige på dårlig dekning og stoppe all lagring
+const hentMedGrense = (u,o={}) => { const t=AbortSignal.timeout ? AbortSignal.timeout(90000) : undefined;
+  return fetch(u, Object.assign({}, o, t ? {signal: o.signal && AbortSignal.any ? AbortSignal.any([o.signal,t]) : (o.signal||t)} : {})); };
+const sb = window.supabase.createClient(SB_URL, SB_KEY, {global:{fetch:hentMedGrense}, auth:{persistSession:true, autoRefreshToken:true, detectSessionInUrl:true, flowType:'implicit'}});
 const ME = {user:null, medlem:null, praksis:'', trengerPassord: hashType==='invite' || hashType==='recovery'};
 const loginEl = () => document.getElementById('login');
 const loginBody = h => { document.getElementById('login-body').innerHTML=h; document.getElementById('login-err').textContent=''; loginEl().classList.remove('login-bred'); loginEl().style.display='flex'; loginEl().scrollTop=0; loginTastatur(); };
@@ -4853,16 +5127,55 @@ async function bekreftMfaKode(){
   const {error}=await sb.auth.mfa.challengeAndVerify({factorId:f.id, code:document.getElementById('mk-c').value.trim()});
   if(error) return loginErr(oversett(error.message)); fortsett();
 }
+// ---------- Start uten nett ----------
+// Har brukeren logget inn med to-trinns kode og låst opp journalen på denne enheten før, åpnes appen med det som ligger der.
+// LOKAL_START=true: appen er åpnet uten at serveren er spurt. Ingenting sendes før innlogging, tilgang og avtale er sjekket (nettStart).
+let LOKAL_START=false, NETT_START=null;
+const VENT_START_MS=4000;
+const lesLokal = k => { try{ return JSON.parse(localStorage.getItem(k)||'null'); }catch(e){ return null; } };
+async function lokalKlar(){
+  const okt=lesLokal('sb-'+new URL(SB_URL).hostname.split('.')[0]+'-auth-token'), user=okt&&okt.user; if(!user||!user.id||!okt.refresh_token) return null;
+  let krav={}; try{ krav=JSON.parse(atob(okt.access_token.split('.')[1].replace(/-/g,'+').replace(/_/g,'/'))); }catch(e){}
+  if(krav.aal!=='aal2' || krav.sub!==user.id) return null;
+  const m=lesLokal('vet5-medlem-'+user.id); if(!m || m.user_id!==user.id || m.aktiv===false || (m.status && m.status!=='aktiv')) return null;
+  if(!localStorage.getItem('vet5-cache-'+user.id)) return null;
+  if(m.rolle!=='veterinaer') return {user, m};
+  const n=lesLokal('vet5-nokler-'+m.praksis_id), l=await NOKKELLAGER.hent('jn-'+user.id+'-'+m.praksis_id);
+  return n && l && l.k && l.id===n.opprettet ? {user, m, n, k:l.k} : null;
+}
+function startLokalt(lok){
+  if(LOKAL_START) return;
+  LOKAL_START=true; ME.user=lok.user; ME.medlem=lok.m; ME.praksis=lok.m.praksisNavn||'';
+  if(lok.n){ NOKLER=lok.n; JN=lok.k; }
+  UI.role = lok.m.rolle==='veterinaer' ? lagretModus() : 'erik'; UI.view = UI.role==='mia' ? 'idag' : 'eksport'; UI.current=null; UI.retur=null;
+  loginEl().style.display='none'; cacheLoad(); innLastLokal(); render();
+}
 async function fortsett(){
-  const {data:{session}}=await sb.auth.getSession();
-  if(!session){ ME.user=null; return visLogin(); }
+  const lok = LOKAL_START || ME.medlem || ME.trengerPassord ? null : await lokalKlar();
+  if(lok && navigator.onLine===false) return startLokalt(lok);
+  const p=nettStart(lok);
+  if(!lok) return p;
+  // Dekning på skjermen, men ingen svar: åpne med det som ligger på enheten, og fortsett å spørre serveren i bakgrunnen
+  setTimeout(()=>{ const el=document.getElementById('main'); if(!S_EIER && loginEl().style.display==='none' && !el.innerHTML) el.innerHTML='<div class="empty" role="status">Åpner appen …</div>'; }, 700);
+  let ferdig=false; p.then(()=>{ ferdig=true; }, ()=>{ ferdig=true; });
+  await Promise.race([p.catch(()=>{}), new Promise(ok=>setTimeout(ok,VENT_START_MS))]);
+  if(!ferdig) startLokalt(lok);
+}
+// Bare én om gangen, så to forsøk ikke går i beina på hverandre
+function nettStart(lok){ if(!NETT_START) NETT_START=nettStartInn(lok).finally(()=>{ NETT_START=null; }); return NETT_START; }
+async function nettStartInn(lok){
+  const {data:{session}, error:oktFeil}=await sb.auth.getSession();
+  if(!session){
+    if(oktFeil && oktFeil.name==='AuthRetryableFetchError'){ if(LOKAL_START) return renderSync(); if(lok) return startLokalt(lok); visLogin(); return loginErr('Ingen kontakt med serveren. Sjekk nettet, og prøv igjen.'); }
+    ME.user=null; return visLogin(); }
   ME.user=session.user;
   const {data:aal}=await sb.auth.mfa.getAuthenticatorAssuranceLevel();
+  if(!aal){ if(LOKAL_START) return renderSync(); if(lok) return startLokalt(lok); }
   const harFaktor = aal && aal.nextLevel==='aal2';
   if(harFaktor && aal.currentLevel!=='aal2') return visMfaKode();
   if(ME.trengerPassord) return visNyttPassord();
   if(!harFaktor) return visMfaOppsett();
-  let m=null;
+  let m=null, spurt=true;
   try{
     const {data,error}=await sb.from('medlemmer').select('*').eq('user_id',ME.user.id).maybeSingle(); if(error) throw error; m=data;
     // select('*'): appen virker også før kolonnen «nullstilt» finnes. Feiler oppslaget, brukes lagret medlemskap, slik at appen aldri tror at en live praksis er i test.
@@ -4871,9 +5184,13 @@ async function fortsett(){
     // Overgang fra test til ekte drift, eller blank start (golive.sql kjørt på nytt): kast data som ligger lagret på denne enheten,
     // så de verken vises eller lastes opp igjen. Lagret medlemskap uten «nullstilt» er fra en eldre versjon og regnes som uendret.
     if(m && m.live){ try{ const f=JSON.parse(localStorage.getItem('vet5-medlem-'+ME.user.id)||'null');
-      if(!f || !f.live || (f.nullstilt!==undefined && (f.nullstilt||null)!==m.nullstilt)) localStorage.removeItem('vet5-cache-'+ME.user.id); }catch(e){} }
+      if(!f || !f.live || (f.nullstilt!==undefined && (f.nullstilt||null)!==m.nullstilt)) { localStorage.removeItem('vet5-cache-'+ME.user.id);
+        // Appen er alt åpnet med de gamle dataene: lagre den nye statusen og start på nytt uten dem
+        if(LOKAL_START){ localStorage.setItem('vet5-medlem-'+ME.user.id, JSON.stringify(m)); ME.user=null; ME.medlem=null; SYNC.dirty=false; return location.reload(); } } }catch(e){} }
     if(m) try{ localStorage.setItem('vet5-medlem-'+ME.user.id, JSON.stringify(m)); }catch(e){}
-  }catch(e){ try{ m=JSON.parse(localStorage.getItem('vet5-medlem-'+ME.user.id)||'null'); }catch(x){} }
+  }catch(e){ spurt=false; m=lesLokal('vet5-medlem-'+ME.user.id); }
+  if(!spurt && LOKAL_START) return renderSync();
+  if(!spurt && lok) return startLokalt(lok);
   if(!m) return loginBody(`<p><strong>Kontoen din har ikke tilgang ennå.</strong></p><p class="small muted">Du er logget inn som ${esc(ME.user.email)}, men kontoen er ikke koblet til en praksis. Be administrator kjøre roller.sql med denne e-postadressen.</p><button class="btn" onclick="loggUtNa()">Logg ut</button>`);
   if(m.aktiv===false || (m.status && m.status!=='aktiv')) return visStengt(m);
   // Veterinæren får arbeidsmodusen hun brukte sist på denne enheten (Klinikk eller Kontor). Regnskapsføreren har bare Kontor.
@@ -4883,6 +5200,9 @@ async function fortsett(){
   ME.medlem=m; ME.praksis=m.praksisNavn||''; UI.role = rolle;
   AVTALE_TID=0; if(!(await avtaleSjekk())) return;
   if(m.rolle==='veterinaer' && !(await journalnokkel())) return;
+  // Appen er alt åpnet uten nett: behold det som er skrevet, og begynn å lagre. Ikke tegn skjermen på nytt mens noen skriver.
+  if(LOKAL_START && S_EIER===ME.user.id){ LOKAL_START=false; loginEl().style.display='none'; renderSync(); return sync(); }
+  LOKAL_START=false;
   loginEl().style.display='none'; cacheLoad(); innLastLokal(); render(); sync();
 }
 // ================= Stengt tilgang og avtale =================
@@ -4892,7 +5212,7 @@ function visStengt(m){
   const hva = deakt ? 'Brukeren din er deaktivert.' : m.status==='opphort' ? `Kundeforholdet for ${navn} er avsluttet.` : `Tilgangen til ${navn} er stengt.`;
   const data = m.data_slettet ? 'Dataene er slettet etter avtalen.' : 'Dataene er ikke slettet.';
   loginBody(`<p><strong>${hva}</strong></p>${!deakt && m.status_grunn?`<p class="small">${esc(m.status_grunn)}</p>`:''}
-    <p class="small muted">${data} Ta kontakt med den som leverer Vet-oppdrag til dere.</p>
+    <p class="small muted">${data} Ta kontakt med den som leverer ViaVet til dere.</p>
     <button class="btn" onclick="fortsett()">Prøv igjen</button> <button class="btn" onclick="loggUtNa()">Logg ut</button>`);
 }
 let AVTALE = null, AVTALE_TID = 0, AVTALE_SPERRET = false;
@@ -4921,9 +5241,9 @@ function avtaleLoggUt(b){
 }
 function visAvtale(st){
   const v=st.siste, ny=st.har_godtatt_noen, vent=avtaleKanVente(st);
-  loginBody(`<p><strong>${ny?'Oppdaterte vilkår for Vet-oppdrag':'Avtale før dere tar i bruk Vet-oppdrag'}</strong></p>
-    <p class="small">${ny?`Dere har godtatt versjon ${esc(st.godtatt.versjon)}. Nå er versjon ${esc(v.versjon)} klar${v.gjelder_fra?', og den gjelder fra '+fmtDateKort(v.gjelder_fra):''}. ${vent?'Les gjennom og godta den, eller gjør det senere.':'Les gjennom og godta den for å fortsette å bruke Vet-oppdrag.'}`
-      :`Les avtalen og godta den på vegne av ${esc(st.praksis_navn)}. Den inneholder databehandleravtalen som må være på plass før Vet-oppdrag lagrer opplysninger om kundene deres.`}</p>
+  loginBody(`<p><strong>${ny?'Oppdaterte vilkår for ViaVet':'Avtale før dere tar i bruk ViaVet'}</strong></p>
+    <p class="small">${ny?`Dere har godtatt versjon ${esc(st.godtatt.versjon)}. Nå er versjon ${esc(v.versjon)} klar${v.gjelder_fra?', og den gjelder fra '+fmtDateKort(v.gjelder_fra):''}. ${vent?'Les gjennom og godta den, eller gjør det senere.':'Les gjennom og godta den for å fortsette å bruke ViaVet.'}`
+      :`Les avtalen og godta den på vegne av ${esc(st.praksis_navn)}. Den inneholder databehandleravtalen som må være på plass før ViaVet lagrer opplysninger om kundene deres.`}</p>
     <div class="avtaletekst">${mdTilHtml(v.tekst)}</div>
     <p class="small muted" style="text-align:left">Versjon ${esc(v.versjon)} · fingeravtrykk ${esc(String(v.sha256).slice(0,16))} · <button class="linkbtn" onclick="lastNedAvtale()">Last ned avtalen</button></p>
     <label class="check" style="text-align:left"><input type="checkbox" id="av-ok" onchange="document.getElementById('av-b').disabled=!this.checked"> Jeg har lest avtalen og godtar den på vegne av ${esc(st.praksis_navn)}</label>
@@ -4934,7 +5254,7 @@ function visAvtale(st){
 function visAvtaleVenter(st){
   const ny=st.har_godtatt_noen;
   loginBody(`<p><strong>${ny?'De nye vilkårene er ikke godtatt ennå':'Avtalen er ikke godtatt ennå'}</strong></p>
-    <p class="small">${esc(st.eier_navn||'Eieren av praksisen')} må logge inn og godta ${ny?'de nye vilkårene':'avtalen'} for ${esc(st.praksis_navn)} før Vet-oppdrag kan ${ny?'brukes videre':'tas i bruk'}.</p>
+    <p class="small">${esc(st.eier_navn||'Eieren av praksisen')} må logge inn og godta ${ny?'de nye vilkårene':'avtalen'} for ${esc(st.praksis_navn)} før ViaVet kan ${ny?'brukes videre':'tas i bruk'}.</p>
     <button class="btn primary" onclick="fortsett()">Prøv igjen</button> <button class="btn" onclick="avtaleLoggUt(this)">Logg ut</button>`);
 }
 async function godtaAvtale(){
@@ -4951,7 +5271,7 @@ function loggUt(){
 async function loggUtNa(){
   if(SYNC.dirty){ try{ await sync(); }catch(e){} }
   if(ME.user){ try{ localStorage.removeItem('vet5-cache-'+ME.user.id); localStorage.removeItem('vet5-medlem-'+ME.user.id); sessionStorage.removeItem(mfaNokkel()); }catch(e){} if(ME.medlem) await NOKKELLAGER.slett(nokkelId()); }
-  JN=null; NOKLER=null;
+  JN=null; NOKLER=null; LOKAL_START=false; S_EIER=null;
   await sb.auth.signOut();
   S={kunder:[],oppdrag:[],maler:[],varer:[],medisiner:[],vakter:[]}; SYNC.base={}; ME.user=null; ME.medlem=null;
   document.getElementById('main').innerHTML=''; document.getElementById('syncbar').innerHTML=''; const hl=document.getElementById('handling'); if(hl) hl.remove(); document.body.classList.remove('besok'); visLogin();
@@ -4963,16 +5283,18 @@ const TOM = () => ({kunder:[],oppdrag:[],maler:[],varer:[],medisiner:[],vakter:[
 let SISTE_KOPI = null;
 // Full lagring på enheten: da lagres bare det som ikke er sendt til serveren. Resten hentes derfra.
 // LOKAL: '' = alt er lagret, 'delvis' = bare det usendte, 'feil' = ingenting kunne lagres.
-let LOKAL='', LOKAL_OK=false;
+let LOKAL='', LOKAL_OK=false, S_EIER=null, S_DELVIS=false;   // S_EIER: brukeren dataene i minnet tilhører. S_DELVIS: bare det usendte lå på enheten
 function settLokal(v){ if(LOKAL===v) return; LOKAL=v; LOKAL_OK=false; renderSync(); }
 function cacheSave(){ if(!ME.user) return; const nk='vet5-cache-'+ME.user.id;
-  try{ localStorage.setItem(nk, JSON.stringify({S, base:SYNC.base})); settLokal(''); return; }catch(e){}
+  try{ localStorage.setItem(nk, JSON.stringify({S, base:SYNC.base, delvis:S_DELVIS||undefined})); settLokal(''); return; }catch(e){}
   const usendt=endredeNokler(), d=TOM(), base={};
   for(const [p,a,key] of SAML) d[a]=(S[a]||[]).filter(x=>{ const k=p+':'+key(x); if(!(k in usendt)) return false; if(SYNC.base[k]!==undefined) base[k]=SYNC.base[k]; return true; });
-  try{ localStorage.setItem(nk, JSON.stringify({S:d, base})); settLokal('delvis'); }
+  try{ localStorage.setItem(nk, JSON.stringify({S:d, base, delvis:true})); settLokal('delvis'); }
   catch(e){ console.error('Lokal lagring', e); settLokal('feil'); } }
 function cacheLoad(){
-  try{ const c=JSON.parse(localStorage.getItem('vet5-cache-'+ME.user.id)||'null'); if(c && c.S){ S=Object.assign(TOM(), c.S); SYNC.base=c.base||{}; S.oppdrag.forEach(migrerFlokk);
+  if(S_EIER && S_EIER!==ME.user.id){ S=TOM(); SYNC.base={}; }   // aldri ta med data fra en annen bruker
+  S_EIER=ME.user.id; S_DELVIS=false;
+  try{ const c=JSON.parse(localStorage.getItem('vet5-cache-'+ME.user.id)||'null'); if(c && c.S){ S=Object.assign(TOM(), c.S); SYNC.base=c.base||{}; S_DELVIS=!!c.delvis; S.oppdrag.forEach(migrerFlokk);
     // Lagret av en eldre versjon, som ikke merket journaler den ikke kunne lese
     S.oppdrag.forEach(o=>{ if(!o.ulest && o.henvendelse===ULEST_TEKST && !(o.dyr||[]).length){ const k='o:'+o.id, uendret=JSON.stringify(o)===SYNC.base[k]; o.ulest=true; if(uendret) SYNC.base[k]=JSON.stringify(o); } }); } }catch(e){}
   SYNC.dirty = Object.keys(endredeNokler()).length>0;
@@ -5030,6 +5352,57 @@ const settV9 = v => { if(DB.v9===v) return; const var_=DB.v9; DB.v9=v; try{ loca
   if(v===true && var_===false) S.vakter.filter(erHendelse).forEach(w=>{ delete SYNC.base['w:'+w.id]; }); };
 const v9Feil = e => !!e && /emne|vakter_type_check/i.test(e.message||'');
 const erHendelse = w => w && w.type==='hendelse';
+// ================= Kalenderfil (.ics) til egen kalender (ønske 17.12) =================
+// Lages på enheten og lastes ned eller deles. Filen er et øyeblikksbilde: senere endringer kommer ikke med av seg selv.
+// Oppdrag tas bare med når brukeren krysser av, og da bare kundenavn og sted, aldri henvendelse eller journal.
+function icsDialog(){
+  if(!UI.ics) UI.ics={vakter:true, hendelser:true, oppdrag:false, fra:addDays(-7), til:addDays(90)};
+  const f=UI.ics, sett=k=>`UI.ics.${k}=this.checked;icsDialog()`;
+  const n=icsHendelser(f).length;
+  modal(`<h2>Eksporter kalender</h2>
+    <p class="small muted forkl" style="margin-top:0">Lag en kalenderfil som telefonen eller Google Kalender kan legge inn. Filen viser det som ligger i ViaVet nå. Endringer senere må legges inn med en ny fil.</p>
+    <label class="check"><input type="checkbox" ${f.vakter?'checked':''} onchange="${sett('vakter')}"> Mine vakter</label>
+    <label class="check"><input type="checkbox" ${f.hendelser?'checked':''} onchange="${sett('hendelser')}"> Hendelser</label>
+    <label class="check"><input type="checkbox" ${f.oppdrag?'checked':''} onchange="${sett('oppdrag')}"> Oppdrag (bare kundenavn og sted)</label>
+    ${f.oppdrag?'<p class="ts" style="margin:4px 2px 0">Kundenavn kommer da inn i kalenderen på telefonen, og i Google Kalender hvis du bruker den. Henvendelse og journal kommer aldri med.</p>':''}
+    <div class="grid2" style="margin-top:8px"><div><label class="f" for="ics-fra">Fra</label><input type="date" id="ics-fra" value="${f.fra}" onchange="UI.ics.fra=this.value;icsDialog()"></div>
+      <div><label class="f" for="ics-til">Til</label><input type="date" id="ics-til" value="${f.til}" onchange="UI.ics.til=this.value;icsDialog()"></div></div>
+    <p class="small" style="margin:10px 2px 0">${n} ${n===1?'oppføring':'oppføringer'}</p>
+    <div class="row" style="justify-content:flex-end;gap:8px;margin-top:14px"><button class="btn" onclick="closeModal()">Lukk</button><button class="btn primary" onclick="icsLastNed()" ${n?'':'disabled'}>Last ned kalenderfil</button></div>`);
+}
+function icsHendelser(f){
+  const ut=[], fraMs=new Date(f.fra+'T00:00').getTime(), tilMs=new Date(addDays(1,f.til)+'T00:00').getTime();
+  const iPeriode=(a,b)=>a<tilMs && b>fraMs;
+  if(f.vakter) aktiveVakter().forEach(v=>{ const a=new Date(v.fra).getTime(), b=new Date(v.til).getTime(); if(iPeriode(a,b)) ut.push({uid:'vakt-'+v.id, fra:new Date(a), til:new Date(b), tittel:'Vakt'}); });
+  if(f.hendelser) S.vakter.filter(v=>!v.deleted && erHendelse(v) && !v.kollegaId).forEach(v=>{ const a=new Date(v.fra).getTime(), b=new Date(v.til).getTime(); if(!iPeriode(a,b)) return;
+    const heldag=new Date(v.fra).getHours()===0 && new Date(v.fra).getMinutes()===0 && (b-a)%864e5===0;
+    ut.push({uid:'hendelse-'+v.id, fra:new Date(a), til:new Date(b), heldag, tittel:v.emne||'Hendelse'}); });
+  if(f.oppdrag) S.oppdrag.filter(o=>o.status!=='avlyst' && o.dato>=f.fra && o.dato<=f.til).forEach(o=>{ const k=kunde(o.kundenr);
+    const tid=o.startTs || o.tid; const fra=tid?oppdragTid(o):null;
+    ut.push({uid:'oppdrag-'+o.id, fra:fra||new Date(o.dato+'T00:00'), til:fra?new Date(fra.getTime()+36e5):new Date(addDays(1,o.dato)+'T00:00'), heldag:!fra, tittel:`${typeTekst(o)}: ${k.navn}`, sted:[k.adresse,k.sted].filter(Boolean).join(', ')}); });
+  return ut;
+}
+const icsTekst = t => String(t||'').replace(/\\/g,'\\\\').replace(/;/g,'\\;').replace(/,/g,'\\,').replace(/\r?\n/g,'\\n');
+const icsUtc = d => d.toISOString().replace(/[-:]/g,'').replace(/\.\d{3}/,'');
+const icsDato = d => iso(d).replace(/-/g,'');
+function icsFold(l){ const ut=[]; while(l.length>74){ ut.push(l.slice(0,74)); l=' '+l.slice(74); } ut.push(l); return ut.join('\r\n'); }
+function icsFil(f){
+  const naa=icsUtc(new Date()), l=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Daltek//ViaVet//NO','CALSCALE:GREGORIAN','METHOD:PUBLISH','X-WR-CALNAME:ViaVet'];
+  icsHendelser(f).forEach(e=>{ l.push('BEGIN:VEVENT','UID:'+e.uid+'@viavet.no','DTSTAMP:'+naa);
+    if(e.heldag){ l.push('DTSTART;VALUE=DATE:'+icsDato(e.fra),'DTEND;VALUE=DATE:'+icsDato(e.til)); } else { l.push('DTSTART:'+icsUtc(e.fra),'DTEND:'+icsUtc(e.til)); }
+    l.push('SUMMARY:'+icsTekst(e.tittel)); if(e.sted) l.push('LOCATION:'+icsTekst(e.sted)); l.push('END:VEVENT'); });
+  l.push('END:VCALENDAR'); return l.map(icsFold).join('\r\n')+'\r\n';
+}
+async function icsLastNed(){
+  const f=UI.ics, tekst=icsFil(f), navn=`viavet-kalender-${TODAY}.ics`, blob=new Blob([tekst],{type:'text/calendar;charset=utf-8'});
+  // iPhone/iPad: åpne filen direkte, så viser iOS avtalene med «Legg til alle» i stedet for delingsmenyen
+  const ios=/iPhone|iPad|iPod/i.test(navigator.userAgent) || (navigator.platform==='MacIntel' && navigator.maxTouchPoints>1);
+  if(ios){ closeModal(); location.href='data:text/calendar;charset=utf-8,'+encodeURIComponent(tekst); return; }
+  try{ const fil=new File([blob], navn, {type:'text/calendar'});
+    if(navigator.canShare && navigator.canShare({files:[fil]}) && /Android/i.test(navigator.userAgent)){ await navigator.share({files:[fil], title:'ViaVet-kalender'}); closeModal(); return; } }catch(e){ if(e && e.name==='AbortError') return; }
+  const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=navn; document.body.appendChild(a); a.click(); setTimeout(()=>{ URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+  closeModal(); toast('Kalenderfilen er lastet ned. Åpne den for å legge inn i kalenderen.');
+}
 const v6Feil = e => !!e && (manglerTabell(e) || /kollega_id|'type'|semin/i.test(e.message||''));
 const tilVakt = w => Object.assign({id:w.id, praksis_id:P(), fra:w.fra, til:w.til, serie:w.serie||null, deleted:!!w.deleted},
   DB.v6===false ? {} : {kollega_id:w.kollegaId||null, type:w.type||'vakt'}, erHendelse(w) ? {emne:w.emne||''} : {});
@@ -5058,6 +5431,7 @@ const fraVakt = r => Object.assign({id:r.id, fra:new Date(r.fra).toISOString(), 
 
 function scheduleSync(){ SYNC.dirty=true; clearTimeout(SYNC.timer); SYNC.timer=setTimeout(()=>sync(),1200); renderSync(); }
 async function sync(){
+  if(LOKAL_START){ if(navigator.onLine!==false) nettStart().catch(e=>{ console.error(e); }); renderSync(); return; }
   if(!ME.medlem || AVTALE_SPERRET) return;
   if(SYNC.running){ SYNC.again=true; return; }
   // Avtalen: sjekkes før noe sendes hvis appen ble åpnet uten nett, og ellers hvert kvarter.
@@ -5070,6 +5444,8 @@ async function sync(){
   const vet = ME.medlem.rolle==='veterinaer';
   const chk = r => { if(r.error) throw r.error; return r; };
   try{
+    // Uten gyldig økt ville spørringene gått som ikke innlogget
+    { const {data:{session}, error}=await sb.auth.getSession(); if(!session) throw error || new Error('Innloggingen er utløpt'); if(session.user.id!==ME.user.id) throw new Error('En annen bruker er logget inn i et annet vindu. Last siden på nytt.'); }
     // 1. Send lokale endringer
     const ch=endredeNokler(), sendt={}, b={k:[],o:[],u:[],j:[],m:[],v:[],l:[],w:[],c:[],f:[]};
     for(const k in ch){ const x=ch[k], p=k[0];
@@ -5142,6 +5518,8 @@ async function sync(){
       if(!ME.medlem.live && rc && !rc.length && !S.kolleger.length && !lagGjort){ S.kolleger=seedKolleger(); S.vakter=S.vakter.concat(seedLagVakter(S.kolleger)); try{ localStorage.setItem(lagDemo,'1'); }catch(e){} ny=true; }
       if(!rv.length && !S.varer.length){ S.varer=seedVarer(); ny=true; }
       if(!rl.length && !S.medisiner.length){ S.medisiner=seedMedisiner(); ny=true; }
+      // Medisinpriser fra innkjøp og påslag (16.12): regn om medisinlisten én gang. Kan kjøres på nytt uten skade.
+      if(DB.enheter!==false && S.medisiner.length && !INN.p.medPrisV2){ const n=migrerMedPriser(); settPraksis(p=>{ p.medPrisV2=true; }); if(n) ny=true; }
       if(!rm.length && !S.maler.length){ S.maler=seedMaler(); ny=true; }
       if(ny){ SYNC.running=false; cacheSave(); return sync(); }
     }
@@ -5175,7 +5553,7 @@ async function sync(){
     const forJSON=JSON.stringify(S), ny=TOM(), map={k:'kunder',o:'oppdrag',m:'maler',v:'varer',l:'medisiner',w:'vakter',c:'kolleger'};
     for(const k in ut) ny[map[k[0]]].push(ut[k]);
     ny.kunder.sort((a,b)=>a.nr-b.nr); ny.varer.sort((a,b)=>a.nr-b.nr);
-    S=ny; cacheSave(); SYNC.dirty=Object.keys(endredeNokler()).length>0; SYNC.state='ok'; SYNC.feil=''; SYNC.last=new Date();
+    S=ny; S_DELVIS=false; cacheSave(); SYNC.dirty=Object.keys(endredeNokler()).length>0; SYNC.state='ok'; SYNC.feil=''; SYNC.last=new Date();
     let innEndret=false; try{ innEndret=await innHent(); }catch(e){}
     let meldEndret=false; try{ meldEndret=await meldSjekk(); }catch(e){}
     if((JSON.stringify(S)!==forJSON || innEndret || meldEndret) && !erIRedigering()) render(); else { if(meldEndret) renderFrame(); renderSync(); }
@@ -5184,6 +5562,7 @@ async function sync(){
 }
 const erIRedigering = () => { const a=document.activeElement; return (a && /INPUT|TEXTAREA|SELECT/.test(a.tagName)) || !!document.querySelector('#modal .modal'); };
 function syncStatus(){
+  if(LOKAL_START) return {dot:'err', txt:'Uten kontakt med serveren. Det du skriver, lagres på enheten'+(S_DELVIS?'. Tidligere oppdrag vises når du har nett':'')};
   if(SYNC.state==='busy') return {dot:'busy', txt:'Lagrer …'};
   if(SYNC.state==='err') return {dot:'err', txt: navigator.onLine===false ? 'Uten nett – endringer lagres på enheten' : 'Kunne ikke lagre: '+esc(SYNC.feil)};
   if(SYNC.dirty) return {dot:'busy', txt:'Venter med å lagre …'};
@@ -5200,7 +5579,7 @@ function lagreIkon(s){
 function renderSync(){
   const el=document.getElementById('syncbar'), kn=document.getElementById('lagre'); if(!el) return;
   if(!ME.user||!ME.medlem){ el.innerHTML=''; if(kn) kn.style.display='none'; maalTopp(); return; }
-  const s=syncStatus(), feil=SYNC.state==='err';
+  const s=syncStatus(), feil=SYNC.state==='err'||LOKAL_START;
   if(kn){ kn.style.display=''; kn.className='lagre s-'+(feil?(navigator.onLine===false?'off':'err'):(s.dot||'vent')); kn.innerHTML=lagreIkon(s).replace('width="22" height="22"',''); kn.setAttribute('aria-label',s.txt.replace(/<[^>]+>/g,'')); kn.title=s.txt.replace(/<[^>]+>/g,''); }
   el.innerHTML = feil ? `<div class="syncbar" role="status"><span class="grow">${s.txt}</span>${navigator.onLine===false?'':`<button class="linkbtn" onclick="sync()">Prøv igjen</button>`}</div>` : '';
   if(LOKAL==='feil') el.innerHTML += `<div class="syncbar" role="alert"><span class="grow">Enheten er full. Det du skriver, lagres ikke på enheten. ${SYNC.dirty||feil?'La appen stå åpen til du har nett og alt er lagret.':'Alt er lagret på serveren, men ikke skriv uten nett.'}</span></div>`;
@@ -5217,8 +5596,36 @@ window.addEventListener('online',()=>{ if(ME.medlem) sync(); });
 window.addEventListener('beforeunload',e=>{ if(SYNC.dirty){ e.preventDefault(); e.returnValue=''; } });
 sb.auth.onAuthStateChange(ev=>{ if(ev==='PASSWORD_RECOVERY'){ ME.trengerPassord=true; setTimeout(fortsett,0); } if(ev==='SIGNED_OUT' && ME.medlem){ ME.medlem=null; visLogin(); } });
 document.addEventListener('keydown',e=>{ if(e.key==='Escape') closeModal(); });
+
+// ================= Ny adresse =================
+// Appen flytter fra plompage.github.io/vet-oppdrag til app.viavet.no. En app som er lagt på hjemskjermen fra den gamle adressen,
+// får ikke lenger oppdateringer når GitHub sender den gamle adressen videre. Derfor sjekker den gamle adressen om den nye svarer,
+// og viser da en melding som ber brukeren åpne den nye. Ingenting vises før app.viavet.no faktisk virker.
+const NY_ADRESSE = 'https://app.viavet.no/';
+async function flyttemelding(){
+  if(location.hostname!=='plompage.github.io') return;
+  try{
+    const r = await fetch(NY_ADRESSE+'manifest.webmanifest?sjekk='+Date.now(), {cache:'no-store', mode:'cors', credentials:'omit'});
+    if(!r.ok) return;
+  }catch(e){ return; }
+  const d=document.createElement('div');
+  d.className='flytt'; d.setAttribute('role','dialog'); d.setAttribute('aria-modal','true'); d.setAttribute('aria-labelledby','flytt-tittel');
+  d.innerHTML=`<div class="flytt-boks">
+    <h2 id="flytt-tittel">ViaVet har fått ny adresse</h2>
+    <p>Appen ligger nå på <strong>app.viavet.no</strong>. Denne utgaven får ikke flere oppdateringer.</p>
+    <ol><li>Trykk på knappen under og logg inn som vanlig.</li><li>Legg appen på hjemskjermen fra den nye adressen.</li><li>Slett det gamle ikonet.</li></ol>
+    <p class="small muted">Dataene dine ligger trygt lagret og følger med. Du må skrive inn journalpassordet på nytt.</p>
+    <a class="btn primary" href="${NY_ADRESSE}" style="display:block;text-align:center">Åpne app.viavet.no</a>
+    <button type="button" class="btn" style="width:100%;margin-top:8px" onclick="this.closest('.flytt').remove()">Ikke nå</button></div>`;
+  document.body.appendChild(d);
+  d.querySelector('a').focus();
+}
 brukTema();
 fortsett();
+setTimeout(flyttemelding, 1500);
+if('serviceWorker' in navigator) window.addEventListener('load',()=>{ navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).catch(e=>console.warn('Start uten nett er ikke klar', e)); });
+// Be nettleseren om ikke å slette det som ligger på enheten når den trenger plass
+try{ if(navigator.storage&&navigator.storage.persist) navigator.storage.persist().catch(()=>{}); }catch(e){}
 
 </script>
 </body>

@@ -1,0 +1,32 @@
+name: Tester
+# Kjører på hver pull request og når main endres. Bruker bare oppdiktede data og når aldri Supabase.
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+concurrency:
+  group: tester-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  tester:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install playwright==1.58.0
+      - name: Journaler, full enhet, biblioteker og riktig database
+        run: python3 tests/robusthet.py
+      - name: Start og bruk uten nett
+        if: always()
+        run: python3 tests/uten_nett.py
+      - name: Bestillinger og onboarding på adminsiden
+        if: always()
+        run: python3 tests/bestillinger.py
+      - name: Ny adresse app.viavet.no og flyttemelding
+        if: always()
+        run: python3 tests/ny_adresse.py

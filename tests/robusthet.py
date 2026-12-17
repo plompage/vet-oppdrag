@@ -53,7 +53,7 @@ BOOT='''async raw=>{ JN=await crypto.subtle.importKey('raw',Uint8Array.from(raw)
  avtaleSjekk=async()=>{AVTALE_TID=Date.now();return true}; AVTALE_TID=Date.now(); cacheLoad(); await sync(); await new Promise(r=>setTimeout(r,200)); }'''
 RAW=list(range(32)); RAW2=list(range(1,33))
 async def ctx(b, boot=True, raw=RAW, ekte=False):
-    c=await b.new_context(service_workers='allow'); 
+    c=await b.new_context(service_workers='block'); 
     async def h(r):
         u=r.request.url
         if 'supabase-js' in u and ekte is False: await r.fulfill(body=MOCK,content_type='text/javascript')
@@ -80,7 +80,7 @@ async def main():
         ny="async()=>{ S.oppdrag.push(("+OPP+")(1)); await sync(); }"
         # 1. Ekte biblioteker lastes fra lib/, ingenting fra andre nettsteder
         for side in ['index.html','admin.html']:
-            c=await b.new_context(timezone_id='Europe/Oslo'); p=await c.new_page(); ute=[]; feil=[]
+            c=await b.new_context(timezone_id='Europe/Oslo',service_workers='block'); p=await c.new_page(); ute=[]; feil=[]
             p.on('request',lambda r:ute.append(r.url) if '127.0.0.1' not in r.url and '.supabase.co' not in r.url and not r.url.startswith(('data:','blob:')) else None); p.on('pageerror',lambda e:feil.append(str(e)))
             await c.route('**/*',lambda r: r.continue_() if '127.0.0.1' in r.request.url else r.abort())
             await p.goto('http://127.0.0.1:8123/'+side); await p.wait_for_timeout(800)

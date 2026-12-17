@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
-<title>Vet-oppdrag – administrasjon</title>
+<title>ViaVet – administrasjon</title>
 <meta name="theme-color" content="#1E4230">
 <link rel="icon" href="icon-192.png">
 <script src="lib/supabase-js-2.120.0.js"></script>
@@ -109,6 +109,11 @@ pre.out{white-space:pre-wrap;background:#fff;border:1px solid var(--line);border
 .dot.ok{background:#3c8a4a}.dot.busy{background:#d49a2a}.dot.err{background:#c0472c}
 .linkbtn{border:0;background:none;color:var(--brand);font-weight:600;cursor:pointer;padding:0;font-size:12px}
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 6px}
+.samtale{display:flex;flex-direction:column;gap:10px}
+.boble{border:1px solid var(--line,#e2ddd2);border-radius:12px;padding:10px 14px;background:#fff;max-width:92%}
+.boble.inn{align-self:flex-start}
+.boble.ut{align-self:flex-end;background:#EAF3EC;border-color:#CFE3D4}
+.boble.feilet{border-color:#E7B9A0;background:#FFF4EE}
 .chip{border:1px solid #bcd3c8;background:var(--brand-2);color:var(--brand);border-radius:99px;padding:4px 11px;font-size:13px;font-weight:600;cursor:pointer}
 .chip.x{background:#fff;border-color:var(--line);color:var(--ink);font-weight:500}
 @media print{header.top,nav.tabs,.fab,.noprint{display:none!important}}
@@ -308,6 +313,18 @@ body.admin .modal{max-width:620px}
 /* Meldinger fra kundene */
 .ateller{display:inline-block;background:var(--warn);color:#fff;border-radius:99px;font-size:12px;font-weight:700;padding:0 7px;line-height:18px;vertical-align:1px}
 .atabell tr.ulest td{font-weight:600}
+/* Bestillinger og onboarding */
+.osteg{list-style:none;margin:0;padding:0}
+.osteg li{display:flex;gap:12px;align-items:flex-start;padding:10px 14px;border-top:1px solid var(--line)}
+.osteg li:first-child{border-top:0}
+.osteg .hake{flex:0 0 22px;height:22px;border-radius:50%;border:2px solid var(--line);margin-top:1px;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;color:#fff}
+.osteg li.ok .hake{background:var(--ok);border-color:var(--ok)}
+.osteg li.neste .hake{border-color:var(--warn)}
+.osteg li.neste{background:var(--warn-2)}
+.osteg .sub{display:block;font-size:13px;color:var(--muted);margin-top:2px;overflow-wrap:anywhere}
+.osteg .gjor{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.ofram{display:inline-block;width:64px;height:6px;border-radius:3px;background:var(--line);vertical-align:middle;margin-right:6px;overflow:hidden}
+.ofram i{display:block;height:100%;background:var(--ok)}
 .traad{display:flex;flex-direction:column;gap:10px;margin-bottom:14px}
 .boble{max-width:88%;border-radius:14px;padding:10px 14px;border:1px solid var(--line);background:var(--card)}
 .boble.fra-meg{align-self:flex-end;background:var(--brand-2);border-color:transparent}
@@ -323,14 +340,14 @@ body.admin .modal{max-width:620px}
 </head>
 <body class="admin">
 <header class="top"><div class="top-in">
-  <span class="logo">Vet-oppdrag</span><span class="pill s-fakturert">Administrasjon</span>
+  <span class="logo">ViaVet</span><span class="pill s-fakturert">Administrasjon</span>
   <nav class="afaner" id="faner"></nav><span class="grow"></span><span class="small" id="meg"></span>
 </div></header>
 <main class="wrap" id="main"></main>
 <div class="login" id="login" style="display:none"><div class="login-card">
   <div class="login-logo">V</div>
   <h1>Administrasjon</h1>
-  <div class="muted" style="margin-bottom:18px">Vet-oppdrag for leverandøren</div>
+  <div class="muted" style="margin-bottom:18px">ViaVet for leverandøren</div>
   <div id="login-body" style="text-align:left"></div>
   <div id="login-err" class="small" style="color:var(--warn);margin-top:12px"></div>
 </div></div>
@@ -380,12 +397,12 @@ function mdTilHtml(md){
 // Egen side for den som leverer Vet-oppdrag. Alt går gjennom admin-funksjonene i databasen (schema_v4.sql),
 // som krever administrator med to-trinns innlogging. Nøkkelen med full tilgang ligger aldri her.
 // Miljø: bare den ekte adressen bruker databasen med ekte data. Alle andre adresser (forhåndsvisning, egen maskin) bruker testdatabasen.
-const EKTE_ADRESSER = ['plompage.github.io'];
+const EKTE_ADRESSER = ['app.viavet.no', 'plompage.github.io'];
 const ER_TEST = !EKTE_ADRESSER.includes(location.hostname);
 const SB_URL = ER_TEST ? 'https://mmfgmayxrgaqtzkhtovu.supabase.co' : 'https://tqevdxcoiotqxascdbxj.supabase.co';
 const SB_KEY = ER_TEST ? 'sb_publishable_x97kpHLbWo1lC4bgtcs8Ag_5ciIZ3ie' : 'sb_publishable_j1oPE5y9maDECOlNxyPxyg_RNAm9fJ_';
 if(ER_TEST){ document.title='TEST – '+document.title; document.querySelectorAll('header.top .logo, .login-logo').forEach(e=>e.insertAdjacentHTML('afterend','<span class="testmiljo">Testmiljø</span>')); }
-const APP_URL = ER_TEST ? new URL('.', location.href).href : 'https://plompage.github.io/vet-oppdrag/';
+const APP_URL = ER_TEST ? new URL('.', location.href).href : 'https://app.viavet.no/';
 const sb = window.supabase.createClient(SB_URL, SB_KEY, {auth:{persistSession:true, autoRefreshToken:true, detectSessionInUrl:false, storageKey:'vet-oppdrag-admin'}});
 
 // ---------- Hjelpere ----------
@@ -410,7 +427,7 @@ async function gjor(fn, ok){ try{ await fn(); if(ok) toast(ok); return true; }ca
 
 // ---------- Tilstand ----------
 const A = {me:null, fane:'kunder', valgt:null, praksiser:[], brukere:[], avtaler:{versjoner:[],aksept:[]}, logg:[],
-  kf:{status:'alle', sok:''}, bf:{praksis:'', sok:''}, utkast:null, sup:{db:null, liste:[], valgt:null, meldinger:[], filter:'apne'}, kopi:{valgt:null, periode:'alt', fra:'', til:''}, ab:{mnd:'', mva:false, test:false, rader:[]}};
+  kf:{status:'alle', sok:''}, bf:{praksis:'', sok:''}, utkast:null, sup:{db:null, liste:[], valgt:null, meldinger:[], filter:'apne'}, best:{db:null, liste:[], valgt:null, filter:'apne'}, henv:{db:null, liste:[], valgt:null, filter:'apne', utkast:{}}, kopi:{valgt:null, periode:'alt', fra:'', til:''}, ab:{mnd:'', mva:false, test:false, rader:[]}};
 
 // ---------- Innlogging ----------
 const loginEl = () => document.getElementById('login');
@@ -442,7 +459,7 @@ async function start(){
   if(!session) return visLogin();
   A.me=session.user;
   const {data:aal}=await sb.auth.mfa.getAuthenticatorAssuranceLevel();
-  if(!aal || aal.nextLevel!=='aal2') return visMelding('To-trinns innlogging er ikke satt opp for denne kontoen. Sett det opp i Vet-oppdrag først, og logg inn her etterpå.');
+  if(!aal || aal.nextLevel!=='aal2') return visMelding('To-trinns innlogging er ikke satt opp for denne kontoen. Sett det opp i ViaVet først, og logg inn her etterpå.');
   if(aal.currentLevel!=='aal2') return visMfa();
   let admin=false;
   try{ admin = await rpc('er_admin'); }catch(e){ return visMelding('Fikk ikke sjekket tilgangen: '+esc(feiltekst(e))); }
@@ -454,7 +471,9 @@ async function start(){
 
 // ---------- Data ----------
 async function lastAlt(){
-  const [p,b,a,l,m]=await Promise.allSettled([rpc('admin_praksiser'), rpc('admin_brukere'), rpc('admin_avtaler'), rpc('admin_logg_liste',{p_antall:300}), rpc('admin_support_liste')]);
+  const [p,b,a,l,m,o]=await Promise.allSettled([rpc('admin_praksiser'), rpc('admin_brukere'), rpc('admin_avtaler'), rpc('admin_logg_liste',{p_antall:300}), rpc('admin_support_liste'), rpc('admin_bestillinger')]);
+  if(o.status==='fulfilled'){ A.best.db=true; A.best.liste=o.value||[]; } else A.best.db=false;
+  await lastHenvendelser();
   if(m.status==='fulfilled'){ A.sup.db=true; A.sup.liste=m.value||[]; } else A.sup.db=false;
   try{ A.sup.svartid=await rpc('support_svartid'); }catch(e){ A.sup.svartid=null; }
   if(p.status==='fulfilled') A.praksiser=p.value||[]; else toast(feiltekst(p.reason));
@@ -467,17 +486,17 @@ const praksis = id => A.praksiser.find(p=>p.id===id);
 const sistePublisert = () => A.avtaler.versjoner.filter(v=>v.publisert).sort((a,b)=>String(b.publisert).localeCompare(String(a.publisert)))[0]||null;
 
 // ---------- Visning ----------
-const FANER = [['kunder','Kunder'],['brukere','Brukere'],['meldinger','Meldinger'],['avtaler','Avtaler'],['kopi','Sikkerhetskopi'],['abonnement','Abonnement'],['logg','Logg']];
+const FANER = [['kunder','Kunder'],['bestillinger','Bestillinger'],['henvendelser','Henvendelser'],['brukere','Brukere'],['meldinger','Meldinger'],['avtaler','Avtaler'],['kopi','Sikkerhetskopi'],['abonnement','Abonnement'],['logg','Logg']];
 const nyeSaker = () => A.sup.liste.filter(t=>t.uleste>0).length;
 function render(){ renderFaner(); renderInnhold(); }
 function renderFaner(){
-  const n=nyeSaker();
-  document.getElementById('faner').innerHTML = FANER.map(([k,t])=>`<button class="${A.fane===k?'on':''}" onclick="byttFane('${k}')"${k==='meldinger'&&n?` aria-label="Meldinger, ${n} med nye meldinger"`:''}>${t}${k==='meldinger'&&n?` <span class="ateller">${n}</span>`:''}</button>`).join('');
-  
+  const tall={meldinger:[nyeSaker(),'med nye meldinger'], bestillinger:[nyeBestillinger(),'nye'], henvendelser:[nyeHenvendelser(),'nye']};
+  document.getElementById('faner').innerHTML = FANER.map(([k,t])=>{ const [n,hva]=tall[k]||[0,''];
+    return `<button class="${A.fane===k?'on':''}" onclick="byttFane('${k}')"${n?` aria-label="${t}, ${n} ${hva}"`:''}>${t}${n?` <span class="ateller">${n}</span>`:''}</button>`; }).join('');
 }
-function byttFane(k){ A.fane=k; A.valgt=null; A.utkast=null; A.sup.valgt=null; render(); window.scrollTo(0,0); if(k==='meldinger') lastSupport().then(render); }
+function byttFane(k){ A.fane=k; A.valgt=null; A.utkast=null; A.sup.valgt=null; A.best.valgt=null; A.henv.valgt=null; render(); window.scrollTo(0,0); if(k==='henvendelser') lastHenvendelser().then(render); if(k==='meldinger') lastSupport().then(render); if(k==='bestillinger') lastBestillinger().then(render); }
 function renderInnhold(){
-  const v = {kunder: A.valgt ? visPraksis : visKunder, brukere: visBrukere, meldinger: A.sup.valgt ? visSak : visMeldinger, avtaler: A.utkast ? visUtkast : visAvtaler, kopi: visKopi, abonnement: visAbonnement, logg: visLogg}[A.fane];
+  const v = {kunder: A.valgt ? visPraksis : visKunder, bestillinger: A.best.valgt ? visBestilling : visBestillinger, henvendelser: A.henv.valgt ? visHenvendelse : visHenvendelser, brukere: visBrukere, meldinger: A.sup.valgt ? visSak : visMeldinger, avtaler: A.utkast ? visUtkast : visAvtaler, kopi: visKopi, abonnement: visAbonnement, logg: visLogg}[A.fane];
   document.getElementById('main').innerHTML = v();
   if(A.fane==='abonnement' && !A.ab.lastet) lastAbonnement();
 }
@@ -488,6 +507,234 @@ function avtaleTekst(p){
   if(!p.avtale) return '<span class="pill s-utsatt">Ikke godtatt</span>';
   const siste = p.avtale.versjon_id===s.id;
   return `${siste?'':'<span class="pill s-utsatt">Eldre versjon</span> '}v${esc(p.avtale.versjon)} · ${fmtD(p.avtale.tid)}`;
+}
+
+// ---------- Bestillinger fra nettsiden og onboarding ----------
+// Nettsiden (Bli kunde) sender bestillingen til databasen. Her følges den til kunden er i ekte drift.
+const BEST_STATUS = {ny:'Ny', kontaktet:'Kontaktet', kunde:'Kunde opprettet', avvist:'Ikke aktuell'};
+const PROVEDAGER = 30;
+const bestPill = b => b.status==='ny' ? '<span class="pill s-utsatt">Ny</span>' : b.status==='kontaktet' ? '<span class="pill s-bestilt">Kontaktet</span>' : b.status==='kunde' ? '<span class="pill s-fullfort">Kunde opprettet</span>' : '<span class="pill s-avlyst">Ikke aktuell</span>';
+const nyeBestillinger = () => A.best.liste.filter(b=>b.status==='ny').length;
+const bestilling = id => A.best.liste.find(b=>b.id===id);
+async function lastBestillinger(){ try{ A.best.liste=await rpc('admin_bestillinger')||[]; A.best.db=true; }catch(e){ A.best.db=false; } }
+// Stegene fra bestilling til ekte drift. De fleste leses av det som alt ligger på kunden og brukerne.
+function onboardingSteg(b){
+  const p = b.praksis_id ? praksis(b.praksis_id) : null;
+  const br = p ? A.brukere.filter(x=>x.praksis_id===p.id) : [];
+  const s = sistePublisert();
+  const inne = br.filter(x=>x.bekreftet && x.to_trinn);
+  return [
+    {k:'mottatt', t:'Bestilling mottatt', ok:true, sub:fmtTs(b.opprettet)},
+    {k:'kontaktet', t:'Kontaktet', ok:b.status==='kontaktet'||b.status==='kunde'||!!p, sub:(b.status==='kontaktet'||b.status==='kunde'||p)?'':'Svar raskt. Interessen er størst rett etter at skjemaet er sendt.'},
+    {k:'kunde', t:'Kunde opprettet', ok:!!p, sub:p?p.navn+(p.live?'':' (testmodus med demodata)'):'Kunden starter i testmodus med demodata.'},
+    {k:'invitert', t:'Bruker invitert', ok:br.length>0, sub:br.length?br.map(x=>x.epost).join(', '):'Brukeren får en e-post med lenke.'},
+    {k:'inne', t:'Logget inn med to-trinns innlogging', ok:inne.length>0, sub:inne.length?'Sist innlogget '+fmtTs(inne.map(x=>x.sist_innlogget).filter(Boolean).sort().pop()):'Kunden gjør dette selv fra invitasjonen.'},
+    {k:'avtale', t:'Avtalen godtatt', ok:!!(p&&p.avtale&&(!s||p.avtale.versjon_id===s.id)), sub:p&&p.avtale?'Versjon '+p.avtale.versjon+', '+fmtD(p.avtale.tid):'Eieren får avtalen opp ved første innlogging.'},
+    {k:'nokkel', t:'Journalpassord laget', ok:!!(p&&p.har_nokkel), sub:'Kunden lager det selv. Du kan ikke se eller gjenopprette det.'},
+    {k:'pris', t:'Pris lagt inn på kunden', ok:!!(p&&p.pris_mnd!=null), sub:p&&p.pris_mnd!=null?kr(p.pris_mnd)+' kr per måned':'Send prisen skriftlig, og legg den inn under Kunder.'},
+    {k:'live', t:'Ekte drift startet', ok:!!(p&&p.live), sub:'Demodataene fjernes, og kunden legger inn egne kunder.'},
+    {k:'oppdrag', t:'Første oppdrag i ekte drift', ok:!!(p&&p.live&&p.oppdrag>0), sub:p&&p.live?p.kunder+' kunder og '+p.oppdrag+' oppdrag':''}
+  ];
+}
+function onboardingFramdrift(b){ const st=onboardingSteg(b), n=st.filter(x=>x.ok).length; return {n, av:st.length, neste:st.find(x=>!x.ok)||null}; }
+function proveperiode(b){
+  const p = b.praksis_id ? praksis(b.praksis_id) : null; if(!p) return null;
+  const fra = new Date(String(p.startdato||p.opprettet).slice(0,10)+'T12:00:00'); if(isNaN(fra)) return null;
+  const til = new Date(fra); til.setDate(til.getDate()+PROVEDAGER);
+  return {til:iso(til), igjen:Math.ceil((til - new Date())/86400000)};
+}
+const bestFilter = (b,f) => f==='alle' || (f==='apne' ? b.status==='ny'||b.status==='kontaktet' : f==='kunde' ? b.status==='kunde' : b.status==='avvist');
+function visBestillinger(){
+  if(A.best.db===false) return `<h1>Bestillinger</h1><div class="card">Bestillinger er ikke slått på ennå. Kjør <span class="mono">bestillinger_v1.sql</span> i Supabase → SQL Editor, og last siden på nytt.</div>`;
+  const f=A.best.filter, l=A.best.liste.filter(b=>bestFilter(b,f)), ant = k => A.best.liste.filter(b=>bestFilter(b,k)).length;
+  return `<div class="row between"><h1>Bestillinger</h1><button class="btn" onclick="lastBestillinger().then(render)">Oppdater</button></div>
+  <div class="chips" style="margin:0 0 10px">${[['apne','Nye og kontaktet'],['kunde','Kunde opprettet'],['avvist','Ikke aktuelle'],['alle','Alle']].map(([k,t])=>`<button class="chip ${f===k?'on':'x'}" onclick="A.best.filter='${k}';renderInnhold()">${t} (${ant(k)})</button>`).join('')}</div>
+  ${l.length ? `<div class="card list0 tabellramme"><table class="atabell"><thead><tr><th>Status</th><th>Navn</th><th>Praksis</th><th>Svar fra skjemaet</th><th>Mottatt</th><th>Onboarding</th></tr></thead><tbody>
+    ${l.map(b=>{ const o=onboardingFramdrift(b), pr=proveperiode(b);
+      return `<tr class="klikk${b.lest?'':' ulest'}" onclick="apneBestilling(${js(b.id)})"><td>${bestPill(b)}</td>
+      <td><strong>${esc(b.navn)}</strong><div class="small muted">${esc(b.epost)}</div></td><td>${esc(b.praksis_navn||b.praksis||'–')}</td>
+      <td class="small" style="max-width:320px">${esc([b.vet,b.dyr,b.regnskap,b.kundeliste].filter(Boolean).join(' · ')||'–')}</td><td class="small">${esc(fmtTs(b.opprettet))}</td>
+      <td class="small" style="white-space:nowrap">${b.status==='avvist'?'–':`<span class="ofram"><i style="width:${Math.round(o.n/o.av*100)}%"></i></span>${o.n} av ${o.av}${pr&&!(praksis(b.praksis_id)||{}).live?`<div class="muted">Prøveperiode til ${fmtD(pr.til)}</div>`:''}`}</td></tr>`; }).join('')}</tbody></table></div>`
+    : `<div class="card muted">Ingen bestillinger${A.best.liste.length?' med dette filteret':' ennå'}.</div>`}
+  <p class="small muted">Bestillingene kommer fra skjemaet «Bli kunde» på nettsiden. Åpne en bestilling for å følge kunden fra første svar til ekte drift.</p>`;
+}
+async function apneBestilling(id){
+  A.best.valgt=id; renderInnhold(); window.scrollTo(0,0);
+  const b=bestilling(id); if(b && !b.lest){ b.lest=new Date().toISOString(); try{ await rpc('admin_bestilling_sett',{p_id:id, d:{lest:true}}); }catch(e){} renderFaner(); }
+}
+function bestSvarLenke(b){
+  const fornavn=String(b.navn||'').split(' ')[0];
+  const tekst=['Hei '+fornavn+',','','Takk for at du vil prøve ViaVet. Jeg setter opp tilgangen din nå. Du får en egen e-post med en lenke der du lager passord og setter opp to-trinns innlogging.','',
+    /^Ja/.test(b.kundeliste||'')?'Send meg gjerne kundelisten din som fil, så hjelper jeg deg å få den inn.\n':'', 'Si fra hvis du lurer på noe.','','Hilsen'].filter(x=>x!==null).join('\n');
+  return 'mailto:'+encodeURIComponent(b.epost)+'?subject='+encodeURIComponent('ViaVet: prøvetilgangen din')+'&body='+encodeURIComponent(tekst);
+}
+function visBestilling(){
+  const b=bestilling(A.best.valgt); if(!b){ A.best.valgt=null; return visBestillinger(); }
+  const p = b.praksis_id ? praksis(b.praksis_id) : null, id=js(b.id), st=onboardingSteg(b), neste=st.find(x=>!x.ok), pr=proveperiode(b);
+  const knapper = k => {
+    if(b.status==='avvist') return '';
+    if(k==='kontaktet') return `<a class="btn sm primary" href="${esc(bestSvarLenke(b))}">Svar på e-post</a><button class="btn sm" onclick="settBestilling(${id},{status:'kontaktet'},'Merket som kontaktet')">Merk som kontaktet</button>`;
+    if(k==='kunde') return `<button class="btn sm primary" onclick="kundeFraBestilling(${id})">Opprett kunde fra bestillingen</button>${A.praksiser.length?`<button class="btn sm" onclick="knyttBestillingDialog(${id})">Knytt til en kunde som finnes …</button>`:''}`;
+    if(k==='invitert' && p) return `<button class="btn sm primary" onclick="inviterDialog(${js(p.id)},{epost:${js(b.epost)},navn:${js(b.navn)},eier:true})">Inviter ${esc(b.epost)}</button>`;
+    if((k==='pris'||k==='live') && p) return `<button class="btn sm" onclick="A.fane='kunder';velgPraksis(${js(p.id)});renderFaner()">Åpne kunden</button>`;
+    return '';
+  };
+  return `<button class="linkbtn" onclick="A.best.valgt=null;renderInnhold()">← Alle bestillinger</button>
+  <div class="row between" style="margin-top:6px"><h1 style="margin:0">${esc(b.navn)}</h1><div>${bestPill(b)}</div></div>
+  ${pr && p && !p.live ? `<div class="banner"${pr.igjen>7?' style="background:var(--brand-2);color:var(--brand)"':''}>Prøveperioden varer til ${fmtD(pr.til)}${pr.igjen>0?` (${pr.igjen} ${pr.igjen===1?'dag':'dager'} igjen)`:' og er over'}. Den regnes fra startdatoen på kunden.</div>`:''}
+  <div class="todelt">
+  <div>
+    <h3>Bestillingen</h3><div class="card"><div class="kv">
+      <div>Navn</div><div>${esc(b.navn)}</div>
+      <div>E-post</div><div><a href="mailto:${esc(b.epost)}">${esc(b.epost)}</a></div>
+      <div>Mobil</div><div>${b.mobil?`<a href="tel:${esc(String(b.mobil).replace(/[^+0-9]/g,''))}">${esc(b.mobil)}</a>`:'–'}</div>
+      <div>Praksis</div><div>${esc(b.praksis||'–')}</div>
+      <div>Veterinærer</div><div>${esc(b.vet||'–')}</div>
+      <div>Dyr</div><div>${esc(b.dyr||'–')}</div>
+      <div>Regnskap</div><div>${esc(b.regnskap||'–')}</div>
+      <div>Kundeliste</div><div>${esc(b.kundeliste||'–')}</div>
+      <div>Mottatt</div><div>${esc(fmtTs(b.opprettet))}${b.endret?` · endret ${esc(fmtTs(b.endret))}`:''}</div>
+      <div>Kunde</div><div>${p?`<button class="linkbtn" onclick="A.fane='kunder';velgPraksis(${js(p.id)});renderFaner()">${esc(p.navn)}</button> · <button class="linkbtn" onclick="settBestilling(${id},{praksis_id:null,status:'kontaktet'},'Løsnet fra kunden')">Løsne</button>`:'Ikke opprettet'}</div></div></div>
+    <h3>Notat</h3><div class="card"><label class="f" for="bn-notat" style="margin-top:0">Bare for deg</label><textarea id="bn-notat" rows="4">${esc(b.notat||'')}</textarea>
+      <button class="btn sm" style="margin-top:10px" onclick="settBestilling(${id},{notat:verdi('bn-notat')},'Notatet er lagret')">Lagre notat</button></div>
+    <h3>Avslutte</h3><div class="card"><div class="row" style="gap:8px;flex-wrap:wrap">
+      ${b.status==='avvist'?`<button class="btn sm" onclick="settBestilling(${id},{status:${p?"'kunde'":"'kontaktet'"}},'Bestillingen er åpnet igjen')">Åpne igjen</button>`:`<button class="btn sm warn" onclick="settBestilling(${id},{status:'avvist'},'Merket som ikke aktuell')">Ikke aktuell</button>`}
+      <button class="btn sm warn" onclick="slettBestillingDialog(${id})">Slett bestillingen …</button></div>
+      <p class="small muted" style="margin:10px 0 0">Slett bestillinger som ikke ble noe av. Da fjernes navn, e-post og mobil. En opprettet kunde blir stående.</p></div>
+  </div>
+  <div>
+    <h3>Onboarding</h3><div class="card list0"><ol class="osteg">
+      ${st.map(x=>{ const erNeste = neste && x.k===neste.k && b.status!=='avvist', kn = x.ok ? '' : knapper(x.k);
+        return `<li class="${x.ok?'ok':erNeste?'neste':''}"><span class="hake" aria-hidden="true">${x.ok?'✓':''}</span><span class="grow"><strong class="blk">${esc(x.t)}</strong><span class="small muted">${x.ok?'Ferdig':erNeste?'Neste steg':'Gjenstår'}</span>${x.sub?`<span class="sub">${esc(x.sub)}</span>`:''}${kn && (erNeste || x.k==='kontaktet')?`<span class="gjor">${kn}</span>`:''}</span></li>`; }).join('')}
+    </ol></div>
+    <p class="small muted">Stegene hakes av når det skjer i appen. «Kontaktet» merker du selv.</p>
+  </div></div><div style="height:40px"></div>`;
+}
+async function settBestilling(id, d, ok){
+  if(await gjor(()=>rpc('admin_bestilling_sett',{p_id:id, d}), ok)){ await lastBestillinger(); if('praksis_id' in d || 'status' in d) await lastAlt(); render(); }
+}
+function kundeFraBestilling(id){
+  const b=bestilling(id); if(!b) return;
+  nyPraksis({navn:b.praksis||b.navn, kontakt_navn:b.navn, kontakt_epost:b.epost, kontakt_tlf:b.mobil||'', notat:['Fra bestilling '+fmtD(b.opprettet), b.vet?'Veterinærer: '+b.vet:'', b.dyr?'Dyr: '+b.dyr:'', b.regnskap?'Regnskap: '+b.regnskap:'', b.kundeliste?'Kundeliste: '+b.kundeliste:''].filter(Boolean).join('\n')}, id);
+}
+function knyttBestillingDialog(id){
+  modal(`<h2>Knytt bestillingen til en kunde</h2><p class="small muted">Bruk dette når kunden alt er lagt inn under Kunder.</p>
+    <label class="f" for="bk-p">Kunde</label><select id="bk-p">${A.praksiser.filter(p=>p.status!=='opphort').map(p=>`<option value="${esc(p.id)}">${esc(p.navn)}</option>`).join('')}</select>
+    <div class="row" style="justify-content:flex-end;gap:8px;margin-top:14px"><button class="btn" onclick="closeModal()">Avbryt</button><button class="btn primary" onclick="knyttBestilling(${js(id)})">Knytt</button></div>`);
+}
+function knyttBestilling(id){ const pid=verdi('bk-p'); closeModal(); settBestilling(id,{praksis_id:pid,status:'kunde'},'Knyttet til kunden'); }
+function slettBestillingDialog(id){
+  const b=bestilling(id); if(!b) return;
+  modal(`<h2>Slette bestillingen?</h2><p class="small">Bestillingen fra ${esc(b.navn)} (${esc(b.epost)}) slettes helt og kan ikke hentes tilbake.${b.praksis_id?' Kunden som er opprettet, blir stående.':''}</p>
+    <div class="row" style="justify-content:flex-end;gap:8px;margin-top:14px"><button class="btn" onclick="closeModal()">Avbryt</button><button class="btn primary" onclick="slettBestilling(${js(id)})">Slett</button></div>`);
+}
+async function slettBestilling(id){
+  if(await gjor(()=>rpc('admin_slett_bestilling',{p_id:id}), 'Bestillingen er slettet')){ closeModal(); A.best.valgt=null; await lastBestillinger(); render(); }
+}
+
+// ---------- Henvendelser fra kontaktskjemaet på nettsiden ----------
+// Nettsiden (Kontakt oss) sender meldingen til databasen. Et varsel går til kontakt@daltek.no.
+const henvPill = h => h.status==='ny' ? '<span class="pill s-utsatt">Ny</span>' : h.status==='besvart' ? '<span class="pill s-fullfort">Besvart</span>' : '<span class="pill s-avlyst">Lukket</span>';
+const nyeHenvendelser = () => A.henv.liste.filter(h=>h.status==='ny').length;
+const henvendelse = id => A.henv.liste.find(h=>h.id===id);
+async function lastHenvendelser(){ try{ A.henv.liste=await rpc('admin_henvendelser')||[]; A.henv.db=true; }catch(e){ A.henv.db=false; } }
+const henvFilter = (h,f) => f==='alle' || (f==='apne' ? h.status==='ny' : f==='besvart' ? h.status==='besvart' : h.status==='lukket');
+function visHenvendelser(){
+  if(A.henv.db===false) return `<h1>Henvendelser</h1><div class="card">Henvendelser er ikke slått på ennå. Kjør <span class="mono">henvendelser_v1.sql</span> i Supabase → SQL Editor, og last siden på nytt.</div>`;
+  const f=A.henv.filter, l=A.henv.liste.filter(h=>henvFilter(h,f)), ant = k => A.henv.liste.filter(h=>henvFilter(h,k)).length;
+  return `<div class="row between"><h1>Henvendelser</h1><button class="btn" onclick="lastHenvendelser().then(render)">Oppdater</button></div>
+  <div class="chips" style="margin:0 0 10px">${[['apne','Nye'],['besvart','Besvart'],['lukket','Lukket'],['alle','Alle']].map(([k,t])=>`<button class="chip ${f===k?'on':'x'}" onclick="A.henv.filter='${k}';renderInnhold()">${t} (${ant(k)})</button>`).join('')}</div>
+  ${l.length ? `<div class="card list0 tabellramme"><table class="atabell"><thead><tr><th>Status</th><th>Tema</th><th>Fra</th><th>Melding</th><th>Mottatt</th></tr></thead><tbody>
+    ${l.map(h=>`<tr class="klikk${h.lest?'':' ulest'}" onclick="apneHenvendelse(${js(h.id)})"><td>${henvPill(h)}</td><td>${esc(h.tema)}</td>
+      <td><strong>${esc(h.navn)}</strong><div class="small muted">${esc(h.epost)}</div>${(h.meldinger||[]).length?`<div class="small muted">${(h.meldinger||[]).length+1} meldinger${(h.meldinger||[]).slice(-1)[0].retning==='inn'?' · nytt svar fra kunden':''}</div>`:''}</td>
+      <td class="small" style="max-width:360px">${(()=>{ const s=String(((h.meldinger||[]).slice(-1)[0]||{}).tekst||h.melding||''); return esc(s.slice(0,140))+(s.length>140?' …':''); })()}</td><td class="small">${esc(fmtTs(h.opprettet))}</td></tr>`).join('')}</tbody></table></div>`
+    : `<div class="card muted">Ingen henvendelser${A.henv.liste.length?' med dette filteret':' ennå'}.</div>`}
+  <p class="small muted">Henvendelsene kommer fra skjemaet «Kontakt oss» på nettsiden. Du får et varsel på kontakt@daltek.no når det kommer en ny, og når en kunde svarer. <button class="linkbtn small" onclick="kobleTilEpostsvar()">Koble til svar på e-post</button> (trengs bare én gang).</p>`;
+}
+async function apneHenvendelse(id){
+  A.henv.valgt=id; renderInnhold(); window.scrollTo(0,0);
+  const h=henvendelse(id); if(h && !h.lest){ h.lest=new Date().toISOString(); try{ await rpc('admin_henvendelse_sett',{p_id:id, d:{lest:true}}); }catch(e){} renderFaner(); }
+}
+function huskUtkast(){ const e=document.getElementById('hn-svar'); if(e && A.henv.valgt) A.henv.utkast[A.henv.valgt]=e.value; }
+function henvSvarLenke(h){
+  const fornavn=String(h.navn||'').split(' ')[0];
+  const sitat=String(h.melding||'').split('\n').map(l=>'> '+l).join('\n');
+  const tekst=['Hei '+fornavn+',','','Takk for meldingen.','','','Hilsen','ViaVet','','','Du skrev '+fmtTs(h.opprettet)+':',sitat].join('\n');
+  return 'mailto:'+encodeURIComponent(h.epost)+'?subject='+encodeURIComponent('Re: '+h.tema+' (ViaVet)')+'&body='+encodeURIComponent(tekst);
+}
+function visHenvendelse(){
+  const h=henvendelse(A.henv.valgt); if(!h){ A.henv.valgt=null; return visHenvendelser(); }
+  const id=js(h.id);
+  return `<button class="linkbtn" onclick="huskUtkast();A.henv.valgt=null;renderInnhold()">← Alle henvendelser</button>
+  <div class="row between" style="margin-top:6px"><h1 style="margin:0">${esc(h.tema)}</h1><div>${henvPill(h)}</div></div>
+  <div class="todelt">
+  <div>
+    <h3>Samtalen</h3>
+    <div class="samtale">
+      ${henvBoble('inn', h.navn, h.opprettet, h.melding)}
+      ${(h.meldinger||[]).map(m=>henvBoble(m.retning, m.retning==='ut'?'ViaVet':(m.fra_epost||h.navn), m.opprettet, m.tekst, m)).join('')}
+    </div>
+    <div class="card" style="margin-top:12px"><label class="f" for="hn-svar" style="margin-top:0">Svar til ${esc(h.navn)}</label>
+      <textarea id="hn-svar" rows="6" placeholder="Skriv svaret ditt her">${esc(A.henv.utkast[h.id]||'')}</textarea>
+      <div class="row" style="gap:8px;flex-wrap:wrap;margin-top:10px;align-items:center">
+        <button class="btn primary" id="hn-send" onclick="sendHenvendelseSvar(${id})">Send svar</button>
+        <span class="small muted">Sendes fra post@viavet.no til ${esc(h.epost)}. Svarer kunden, kommer svaret hit.</span></div></div>
+    <div class="row" style="gap:8px;flex-wrap:wrap;margin-top:12px">
+      ${h.status!=='besvart'?`<button class="btn" onclick="settHenvendelse(${id},{status:'besvart'},'Merket som besvart')">Merk som besvart</button>`:''}
+      ${h.status!=='lukket'?`<button class="btn" onclick="settHenvendelse(${id},{status:'lukket'},'Henvendelsen er lukket')">Lukk</button>`:''}
+      ${h.status!=='ny'?`<button class="btn" onclick="settHenvendelse(${id},{status:'ny'},'Satt tilbake til ny')">Sett tilbake til ny</button>`:''}</div>
+    <p class="small muted">Vil du heller skrive fra ditt eget e-postprogram: <a href="${esc(henvSvarLenke(h))}">åpne et utkast der</a>. Det svaret lagres ikke her.</p>
+  </div>
+  <div>
+    <h3>Fra</h3><div class="card"><div class="kv">
+      <div>Navn</div><div>${esc(h.navn)}</div>
+      <div>E-post</div><div><a href="mailto:${esc(h.epost)}">${esc(h.epost)}</a></div>
+      <div>Telefon</div><div>${h.telefon?`<a href="tel:${esc(String(h.telefon).replace(/[^+0-9]/g,''))}">${esc(h.telefon)}</a>`:'–'}</div>
+      <div>Praksis</div><div>${esc(h.praksis||'–')}</div>
+      <div>Mottatt</div><div>${esc(fmtTs(h.opprettet))}${h.endret?` · endret ${esc(fmtTs(h.endret))}`:''}</div></div></div>
+    <h3>Notat</h3><div class="card"><label class="f" for="hn-notat" style="margin-top:0">Bare for deg</label><textarea id="hn-notat" rows="4">${esc(h.notat||'')}</textarea>
+      <button class="btn sm" style="margin-top:10px" onclick="settHenvendelse(${id},{notat:verdi('hn-notat')},'Notatet er lagret')">Lagre notat</button></div>
+    <h3>Slette</h3><div class="card"><button class="btn sm warn" onclick="slettHenvendelseDialog(${id})">Slett henvendelsen …</button>
+      <p class="small muted" style="margin:10px 0 0">Slett henvendelser du ikke trenger lenger. Da fjernes navn, e-post og meldingen.</p></div>
+  </div></div><div style="height:40px"></div>`;
+}
+function henvBoble(retning, hvem, tid, tekst, m){
+  const feil = m && m.status==='feilet', venter = m && m.status==='venter';
+  return `<div class="boble ${retning==='ut'?'ut':'inn'}${feil?' feilet':''}"><div class="small muted">${esc(hvem)} · ${esc(fmtTs(tid))}${feil?' · <strong style="color:var(--warn,#a5521b)">ikke sendt</strong>':''}${venter?' · sendes …':''}</div>
+    <div style="white-space:pre-wrap;overflow-wrap:anywhere;margin-top:4px">${esc(tekst)}</div>${feil&&m.feil?`<div class="small muted" style="margin-top:6px">${esc(m.feil)}</div>`:''}</div>`;
+}
+async function kallFunksjon(navn, body){
+  const {data,error}=await sb.functions.invoke(navn,{body});
+  if(error){
+    let m=error.message||String(error);
+    try{ if(error.context && typeof error.context.json==='function'){ const j=await error.context.json(); if(j && j.error) m=j.error; } }catch(e){}
+    if(/not found|404|Failed to send a request/i.test(m)) m='Serverfunksjonen «'+navn+'» er ikke lagt inn i Supabase ennå. Se oppskriften for henvendelser.';
+    throw new Error(m);
+  }
+  if(data && data.error) throw new Error(data.error);
+  return data;
+}
+async function sendHenvendelseSvar(id){
+  const t=verdi('hn-svar'); if(!t){ toast('Skriv et svar først'); return; }
+  A.henv.utkast[id]=t;
+  const k=document.getElementById('hn-send'); if(k){ k.disabled=true; k.textContent='Sender …'; }
+  const ok=await gjor(()=>kallFunksjon('henvendelse-epost',{handling:'send', id, tekst:t}), 'Svaret er sendt');
+  if(ok) delete A.henv.utkast[id];
+  await lastHenvendelser(); render();
+}
+async function kobleTilEpostsvar(){
+  try{ const r=await kallFunksjon('henvendelse-epost',{handling:'oppsett'}); toast(r.melding||'Ferdig'); }catch(e){ toast(feiltekst(e)); }
+}
+async function settHenvendelse(id, d, ok){
+  if(await gjor(()=>rpc('admin_henvendelse_sett',{p_id:id, d}), ok)){ await lastHenvendelser(); render(); }
+}
+function slettHenvendelseDialog(id){
+  const h=henvendelse(id); if(!h) return;
+  modal(`<h2>Slette henvendelsen?</h2><p class="small">Henvendelsen fra ${esc(h.navn)} (${esc(h.epost)}) slettes helt og kan ikke hentes tilbake.</p>
+    <div class="row" style="justify-content:flex-end;gap:8px;margin-top:14px"><button class="btn" onclick="closeModal()">Avbryt</button><button class="btn primary" onclick="slettHenvendelse(${js(id)})">Slett</button></div>`);
+}
+async function slettHenvendelse(id){
+  if(await gjor(()=>rpc('admin_slett_henvendelse',{p_id:id}), 'Henvendelsen er slettet')){ closeModal(); A.henv.valgt=null; await lastHenvendelser(); render(); }
 }
 
 // ---------- Meldinger fra kundene ----------
@@ -577,7 +824,9 @@ async function settSakStatus(st){
 }
 // Nye meldinger hentes hvert annet minutt mens siden er åpen
 // Bare listen tegnes på nytt, så et svar du holder på å skrive, ikke forsvinner
-setInterval(()=>{ if(A.me && document.visibilityState==='visible' && A.sup.db) lastSupport().then(()=>{ if(A.fane==='meldinger' && !A.sup.valgt) render(); else renderFaner(); }); }, 120000);
+setInterval(()=>{ if(A.me && document.visibilityState==='visible' && A.sup.db) lastSupport().then(()=>{ if(A.fane==='meldinger' && !A.sup.valgt) render(); else renderFaner(); });
+  if(A.me && document.visibilityState==='visible' && A.best.db) lastBestillinger().then(()=>{ if(A.fane==='bestillinger' && !A.best.valgt) render(); else renderFaner(); });
+  if(A.me && document.visibilityState==='visible' && A.henv.db) lastHenvendelser().then(()=>{ if(A.fane==='henvendelser' && !A.henv.valgt) render(); else renderFaner(); }); }, 120000);
 
 // ---------- Kunder ----------
 function visKunder(){
@@ -609,15 +858,18 @@ function skjemaPraksis(p){
     <label class="f" for="pf-notat">Notat (bare for deg)</label><textarea id="pf-notat" rows="3">${esc(p.notat||'')}</textarea>`;
 }
 const lesSkjema = () => { const d={}; FELT.forEach(([k])=>d[k]=verdi('pf-'+k)); d.notat=verdi('pf-notat'); return d; };
-function nyPraksis(){
+function nyPraksis(forhand, bestId){
   modal(`<h2>Ny kunde</h2><p class="small muted">Praksisen starter i testmodus med demodata, slik at kunden kan prøve appen. Trykk «Start ekte drift» når kunden er klar.</p>
-    ${skjemaPraksis({inkl_brukere:2, startdato:iso(new Date())})}
-    <div class="row" style="justify-content:flex-end;gap:8px;margin-top:14px"><button class="btn" onclick="closeModal()">Avbryt</button><button class="btn primary" onclick="lagreNyPraksis()">Lagre</button></div>`);
+    ${skjemaPraksis(Object.assign({inkl_brukere:2, startdato:iso(new Date())}, forhand||{}))}
+    <div class="row" style="justify-content:flex-end;gap:8px;margin-top:14px"><button class="btn" onclick="closeModal()">Avbryt</button><button class="btn primary" onclick="lagreNyPraksis(${bestId?js(bestId):''})">Lagre</button></div>`);
 }
-async function lagreNyPraksis(){
+async function lagreNyPraksis(bestId){
   const d=lesSkjema(); if(!d.navn) return toast('Skriv navnet på praksisen');
   let id=null; if(!await gjor(async()=>{ id=await rpc('admin_lagre_praksis',{d}); }, 'Kunden er lagt inn')) return;
-  closeModal(); await lastAlt(); A.fane='kunder'; A.valgt=id; render();
+  closeModal();
+  // Kom kunden fra en bestilling, knyttes de sammen, og du blir stående i bestillingen
+  if(bestId){ await gjor(()=>rpc('admin_bestilling_sett',{p_id:bestId, d:{praksis_id:id, status:'kunde'}})); await lastAlt(); A.fane='bestillinger'; A.best.valgt=bestId; render(); return; }
+  await lastAlt(); A.fane='kunder'; A.valgt=id; render();
 }
 async function lagrePraksis(id){
   const d=lesSkjema(); d.id=id; if(!d.navn) return toast('Navnet kan ikke være tomt');
@@ -724,14 +976,16 @@ async function sendPassordlenke(epost){
 }
 function rolleValg(){ return `<label class="f" for="iv-r">Rolle</label><select id="iv-r"><option value="veterinaer">Veterinær (journal, oppdrag, kunder)</option><option value="fakturering">Fakturering (oppdrag og fakturagrunnlag, ikke journal)</option></select>
   <label class="check" style="margin-top:10px"><input type="checkbox" id="iv-eier"> Eier: godtar avtalen på vegne av praksisen</label>`; }
-function inviterDialog(praksisId){
+function inviterDialog(praksisId, forhand){
+  const fh=forhand||{};
   if(!A.praksiser.length) return toast('Legg inn en kunde først');
   modal(`<h2>Inviter bruker</h2><p class="small muted">Brukeren får en e-post med lenke. Der lager hun passord, setter opp to-trinns innlogging og kommer inn i appen.</p>
-    <label class="f" for="iv-e">E-post</label><input type="text" id="iv-e" inputmode="email">
-    <label class="f" for="iv-n">Navn</label><input type="text" id="iv-n">
+    <label class="f" for="iv-e">E-post</label><input type="text" id="iv-e" inputmode="email" value="${esc(fh.epost||'')}">
+    <label class="f" for="iv-n">Navn</label><input type="text" id="iv-n" value="${esc(fh.navn||'')}">
     <label class="f" for="iv-p">Kunde</label><select id="iv-p">${A.praksiser.filter(p=>p.status!=='opphort').map(p=>`<option value="${esc(p.id)}"${p.id===praksisId?' selected':''}>${esc(p.navn)}</option>`).join('')}</select>
     ${rolleValg()}
     <div class="row" style="justify-content:flex-end;gap:8px;margin-top:14px"><button class="btn" onclick="closeModal()">Avbryt</button><button class="btn primary" id="iv-b" onclick="inviter()">Send invitasjon</button></div>`);
+  if(fh.eier){ const e=document.getElementById('iv-eier'); if(e) e.checked=true; }
 }
 async function kallServer(body){
   const {data,error}=await sb.functions.invoke('admin-bruker',{body});
@@ -788,7 +1042,7 @@ function visAvtaler(){
     ${A.avtaler.aksept.map(a=>`<tr><td class="small">${fmtTs(a.tid)}</td><td>${esc(a.praksis)}</td><td>${esc(a.versjon)}</td><td class="small">${esc(a.navn||'')} ${esc(a.epost||'')}</td><td class="small mono">${esc(a.ip||'–')}</td><td class="small mono">${esc(String(a.sha256).slice(0,12))}</td></tr>`).join('')}</tbody></table></div>`:'<div class="card muted small">Ingen godkjenninger ennå.</div>'}
   <div style="height:40px"></div>`;
 }
-function nyttUtkast(){ const s=sistePublisert(); A.utkast={id:null, versjon:'', tittel:s?s.tittel:'Kundeavtale med databehandleravtale for Vet-oppdrag', gjelder_fra:'', tekst:s?s.tekst:''}; renderInnhold(); }
+function nyttUtkast(){ const s=sistePublisert(); A.utkast={id:null, versjon:'', tittel:s?s.tittel:'Kundeavtale med databehandleravtale for ViaVet', gjelder_fra:'', tekst:s?s.tekst:''}; renderInnhold(); }
 function redigerUtkast(id){ const v=A.avtaler.versjoner.find(x=>x.id===id); A.utkast={id:v.id, versjon:v.versjon, tittel:v.tittel, gjelder_fra:v.gjelder_fra||'', tekst:v.tekst}; renderInnhold(); }
 function visUtkast(){
   const u=A.utkast;
