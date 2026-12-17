@@ -27,3 +27,6 @@ jobs:
       - name: Bestillinger og onboarding på adminsiden
         if: always()
         run: python3 tests/bestillinger.py
+      - name: Ny adresse app.viavet.no og flyttemelding
+        if: always()
+        run: python3 tests/ny_adresse.py

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
-<title>Vet-oppdrag – administrasjon</title>
+<title>ViaVet – administrasjon</title>
 <meta name="theme-color" content="#1E4230">
 <link rel="icon" href="icon-192.png">
 <script src="lib/supabase-js-2.120.0.js"></script>
@@ -340,14 +340,14 @@ body.admin .modal{max-width:620px}
 </head>
 <body class="admin">
 <header class="top"><div class="top-in">
-  <span class="logo">Vet-oppdrag</span><span class="pill s-fakturert">Administrasjon</span>
+  <span class="logo">ViaVet</span><span class="pill s-fakturert">Administrasjon</span>
   <nav class="afaner" id="faner"></nav><span class="grow"></span><span class="small" id="meg"></span>
 </div></header>
 <main class="wrap" id="main"></main>
 <div class="login" id="login" style="display:none"><div class="login-card">
   <div class="login-logo">V</div>
   <h1>Administrasjon</h1>
-  <div class="muted" style="margin-bottom:18px">Vet-oppdrag for leverandøren</div>
+  <div class="muted" style="margin-bottom:18px">ViaVet for leverandøren</div>
   <div id="login-body" style="text-align:left"></div>
   <div id="login-err" class="small" style="color:var(--warn);margin-top:12px"></div>
 </div></div>
@@ -397,12 +397,12 @@ function mdTilHtml(md){
 // Egen side for den som leverer Vet-oppdrag. Alt går gjennom admin-funksjonene i databasen (schema_v4.sql),
 // som krever administrator med to-trinns innlogging. Nøkkelen med full tilgang ligger aldri her.
 // Miljø: bare den ekte adressen bruker databasen med ekte data. Alle andre adresser (forhåndsvisning, egen maskin) bruker testdatabasen.
-const EKTE_ADRESSER = ['plompage.github.io'];
+const EKTE_ADRESSER = ['app.viavet.no', 'plompage.github.io'];
 const ER_TEST = !EKTE_ADRESSER.includes(location.hostname);
 const SB_URL = ER_TEST ? 'https://mmfgmayxrgaqtzkhtovu.supabase.co' : 'https://tqevdxcoiotqxascdbxj.supabase.co';
 const SB_KEY = ER_TEST ? 'sb_publishable_x97kpHLbWo1lC4bgtcs8Ag_5ciIZ3ie' : 'sb_publishable_j1oPE5y9maDECOlNxyPxyg_RNAm9fJ_';
 if(ER_TEST){ document.title='TEST – '+document.title; document.querySelectorAll('header.top .logo, .login-logo').forEach(e=>e.insertAdjacentHTML('afterend','<span class="testmiljo">Testmiljø</span>')); }
-const APP_URL = ER_TEST ? new URL('.', location.href).href : 'https://plompage.github.io/vet-oppdrag/';
+const APP_URL = ER_TEST ? new URL('.', location.href).href : 'https://app.viavet.no/';
 const sb = window.supabase.createClient(SB_URL, SB_KEY, {auth:{persistSession:true, autoRefreshToken:true, detectSessionInUrl:false, storageKey:'vet-oppdrag-admin'}});
 
 // ---------- Hjelpere ----------
@@ -459,7 +459,7 @@ async function start(){
   if(!session) return visLogin();
   A.me=session.user;
   const {data:aal}=await sb.auth.mfa.getAuthenticatorAssuranceLevel();
-  if(!aal || aal.nextLevel!=='aal2') return visMelding('To-trinns innlogging er ikke satt opp for denne kontoen. Sett det opp i Vet-oppdrag først, og logg inn her etterpå.');
+  if(!aal || aal.nextLevel!=='aal2') return visMelding('To-trinns innlogging er ikke satt opp for denne kontoen. Sett det opp i ViaVet først, og logg inn her etterpå.');
   if(aal.currentLevel!=='aal2') return visMfa();
   let admin=false;
   try{ admin = await rpc('er_admin'); }catch(e){ return visMelding('Fikk ikke sjekket tilgangen: '+esc(feiltekst(e))); }
@@ -1042,7 +1042,7 @@ function visAvtaler(){
     ${A.avtaler.aksept.map(a=>`<tr><td class="small">${fmtTs(a.tid)}</td><td>${esc(a.praksis)}</td><td>${esc(a.versjon)}</td><td class="small">${esc(a.navn||'')} ${esc(a.epost||'')}</td><td class="small mono">${esc(a.ip||'–')}</td><td class="small mono">${esc(String(a.sha256).slice(0,12))}</td></tr>`).join('')}</tbody></table></div>`:'<div class="card muted small">Ingen godkjenninger ennå.</div>'}
   <div style="height:40px"></div>`;
 }
-function nyttUtkast(){ const s=sistePublisert(); A.utkast={id:null, versjon:'', tittel:s?s.tittel:'Kundeavtale med databehandleravtale for Vet-oppdrag', gjelder_fra:'', tekst:s?s.tekst:''}; renderInnhold(); }
+function nyttUtkast(){ const s=sistePublisert(); A.utkast={id:null, versjon:'', tittel:s?s.tittel:'Kundeavtale med databehandleravtale for ViaVet', gjelder_fra:'', tekst:s?s.tekst:''}; renderInnhold(); }
 function redigerUtkast(id){ const v=A.avtaler.versjoner.find(x=>x.id===id); A.utkast={id:v.id, versjon:v.versjon, tittel:v.tittel, gjelder_fra:v.gjelder_fra||'', tekst:v.tekst}; renderInnhold(); }
 function visUtkast(){
   const u=A.utkast;

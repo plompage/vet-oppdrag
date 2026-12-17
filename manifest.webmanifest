@@ -1,6 +1,6 @@
 {
- "name": "Vet-oppdrag",
- "short_name": "Vet-oppdrag",
+ "name": "ViaVet",
+ "short_name": "ViaVet",
  "start_url": "./",
  "scope": "./",
  "display": "standalone",
