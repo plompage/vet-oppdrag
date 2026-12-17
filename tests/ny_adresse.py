@@ -1,5 +1,6 @@
 # Tester flyttingen til app.viavet.no: riktig database på hver adresse, og flyttemeldingen på den gamle adressen.
 # Bare oppdiktede data, og ingen ekte nettforbindelse. Kjør: python3 tests/ny_adresse.py (krever playwright og Chrome)
+import shutil
 import asyncio, os
 from playwright.async_api import async_playwright
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); FEIL = []
@@ -34,7 +35,7 @@ async def apne(b, adresse, ny_virker):
 
 async def main():
     async with async_playwright() as pw:
-        b = await pw.chromium.launch()
+        b = await pw.chromium.launch(executable_path=shutil.which('google-chrome') or None)
         c, p = await apne(b, 'https://app.viavet.no/', True)
         sjekk('app.viavet.no bruker den ekte databasen', await p.evaluate('!ER_TEST && SB_URL.includes("tqevdxcoiotqxascdbxj")'))
         sjekk('app.viavet.no viser ingen flyttemelding', await p.locator('.flytt').count() == 0)
