@@ -3471,7 +3471,7 @@ const MI = {
 };
 ICON.dhp = ICON.dhp || MI.dhp;
 
-const APP_VERSJON = '17.12.2026 07.40';
+const APP_VERSJON = '17.12.2026 07.45';
 // Supportadressen står ikke i koden, som er offentlig på GitHub. Den hentes fra avtalen (Del 1, punkt 7),
 // som bare innloggede brukere kan lese. Endres adressen i en ny avtaleversjon, følger appen med.
 function supportEpost(){
@@ -5333,8 +5333,11 @@ function icsFil(f){
 }
 async function icsLastNed(){
   const f=UI.ics, tekst=icsFil(f), navn=`viavet-kalender-${TODAY}.ics`, blob=new Blob([tekst],{type:'text/calendar;charset=utf-8'});
+  // iPhone/iPad: åpne filen direkte, så viser iOS avtalene med «Legg til alle» i stedet for delingsmenyen
+  const ios=/iPhone|iPad|iPod/i.test(navigator.userAgent) || (navigator.platform==='MacIntel' && navigator.maxTouchPoints>1);
+  if(ios){ closeModal(); location.href='data:text/calendar;charset=utf-8,'+encodeURIComponent(tekst); return; }
   try{ const fil=new File([blob], navn, {type:'text/calendar'});
-    if(navigator.canShare && navigator.canShare({files:[fil]}) && /Android|iPhone|iPad/i.test(navigator.userAgent)){ await navigator.share({files:[fil], title:'ViaVet-kalender'}); closeModal(); return; } }catch(e){ if(e && e.name==='AbortError') return; }
+    if(navigator.canShare && navigator.canShare({files:[fil]}) && /Android/i.test(navigator.userAgent)){ await navigator.share({files:[fil], title:'ViaVet-kalender'}); closeModal(); return; } }catch(e){ if(e && e.name==='AbortError') return; }
   const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=navn; document.body.appendChild(a); a.click(); setTimeout(()=>{ URL.revokeObjectURL(a.href); a.remove(); }, 1000);
   closeModal(); toast('Kalenderfilen er lastet ned. Åpne den for å legge inn i kalenderen.');
 }
