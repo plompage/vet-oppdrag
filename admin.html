@@ -109,6 +109,11 @@ pre.out{white-space:pre-wrap;background:#fff;border:1px solid var(--line);border
 .dot.ok{background:#3c8a4a}.dot.busy{background:#d49a2a}.dot.err{background:#c0472c}
 .linkbtn{border:0;background:none;color:var(--brand);font-weight:600;cursor:pointer;padding:0;font-size:12px}
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 6px}
+.samtale{display:flex;flex-direction:column;gap:10px}
+.boble{border:1px solid var(--line,#e2ddd2);border-radius:12px;padding:10px 14px;background:#fff;max-width:92%}
+.boble.inn{align-self:flex-start}
+.boble.ut{align-self:flex-end;background:#EAF3EC;border-color:#CFE3D4}
+.boble.feilet{border-color:#E7B9A0;background:#FFF4EE}
 .chip{border:1px solid #bcd3c8;background:var(--brand-2);color:var(--brand);border-radius:99px;padding:4px 11px;font-size:13px;font-weight:600;cursor:pointer}
 .chip.x{background:#fff;border-color:var(--line);color:var(--ink);font-weight:500}
 @media print{header.top,nav.tabs,.fab,.noprint{display:none!important}}
@@ -422,7 +427,7 @@ async function gjor(fn, ok){ try{ await fn(); if(ok) toast(ok); return true; }ca
 
 // ---------- Tilstand ----------
 const A = {me:null, fane:'kunder', valgt:null, praksiser:[], brukere:[], avtaler:{versjoner:[],aksept:[]}, logg:[],
-  kf:{status:'alle', sok:''}, bf:{praksis:'', sok:''}, utkast:null, sup:{db:null, liste:[], valgt:null, meldinger:[], filter:'apne'}, best:{db:null, liste:[], valgt:null, filter:'apne'}, henv:{db:null, liste:[], valgt:null, filter:'apne'}, kopi:{valgt:null, periode:'alt', fra:'', til:''}, ab:{mnd:'', mva:false, test:false, rader:[]}};
+  kf:{status:'alle', sok:''}, bf:{praksis:'', sok:''}, utkast:null, sup:{db:null, liste:[], valgt:null, meldinger:[], filter:'apne'}, best:{db:null, liste:[], valgt:null, filter:'apne'}, henv:{db:null, liste:[], valgt:null, filter:'apne', utkast:{}}, kopi:{valgt:null, periode:'alt', fra:'', til:''}, ab:{mnd:'', mva:false, test:false, rader:[]}};
 
 // ---------- Innlogging ----------
 const loginEl = () => document.getElementById('login');
@@ -641,15 +646,16 @@ function visHenvendelser(){
   <div class="chips" style="margin:0 0 10px">${[['apne','Nye'],['besvart','Besvart'],['lukket','Lukket'],['alle','Alle']].map(([k,t])=>`<button class="chip ${f===k?'on':'x'}" onclick="A.henv.filter='${k}';renderInnhold()">${t} (${ant(k)})</button>`).join('')}</div>
   ${l.length ? `<div class="card list0 tabellramme"><table class="atabell"><thead><tr><th>Status</th><th>Tema</th><th>Fra</th><th>Melding</th><th>Mottatt</th></tr></thead><tbody>
     ${l.map(h=>`<tr class="klikk${h.lest?'':' ulest'}" onclick="apneHenvendelse(${js(h.id)})"><td>${henvPill(h)}</td><td>${esc(h.tema)}</td>
-      <td><strong>${esc(h.navn)}</strong><div class="small muted">${esc(h.epost)}</div></td>
-      <td class="small" style="max-width:360px">${esc(String(h.melding||'').slice(0,140))}${String(h.melding||'').length>140?' …':''}</td><td class="small">${esc(fmtTs(h.opprettet))}</td></tr>`).join('')}</tbody></table></div>`
+      <td><strong>${esc(h.navn)}</strong><div class="small muted">${esc(h.epost)}</div>${(h.meldinger||[]).length?`<div class="small muted">${(h.meldinger||[]).length+1} meldinger${(h.meldinger||[]).slice(-1)[0].retning==='inn'?' · nytt svar fra kunden':''}</div>`:''}</td>
+      <td class="small" style="max-width:360px">${(()=>{ const s=String(((h.meldinger||[]).slice(-1)[0]||{}).tekst||h.melding||''); return esc(s.slice(0,140))+(s.length>140?' …':''); })()}</td><td class="small">${esc(fmtTs(h.opprettet))}</td></tr>`).join('')}</tbody></table></div>`
     : `<div class="card muted">Ingen henvendelser${A.henv.liste.length?' med dette filteret':' ennå'}.</div>`}
-  <p class="small muted">Henvendelsene kommer fra skjemaet «Kontakt oss» på nettsiden. Du får et varsel på kontakt@daltek.no når det kommer en ny.</p>`;
+  <p class="small muted">Henvendelsene kommer fra skjemaet «Kontakt oss» på nettsiden. Du får et varsel på kontakt@daltek.no når det kommer en ny, og når en kunde svarer. <button class="linkbtn small" onclick="kobleTilEpostsvar()">Koble til svar på e-post</button> (trengs bare én gang).</p>`;
 }
 async function apneHenvendelse(id){
   A.henv.valgt=id; renderInnhold(); window.scrollTo(0,0);
   const h=henvendelse(id); if(h && !h.lest){ h.lest=new Date().toISOString(); try{ await rpc('admin_henvendelse_sett',{p_id:id, d:{lest:true}}); }catch(e){} renderFaner(); }
 }
+function huskUtkast(){ const e=document.getElementById('hn-svar'); if(e && A.henv.valgt) A.henv.utkast[A.henv.valgt]=e.value; }
 function henvSvarLenke(h){
   const fornavn=String(h.navn||'').split(' ')[0];
   const sitat=String(h.melding||'').split('\n').map(l=>'> '+l).join('\n');
@@ -659,17 +665,25 @@ function henvSvarLenke(h){
 function visHenvendelse(){
   const h=henvendelse(A.henv.valgt); if(!h){ A.henv.valgt=null; return visHenvendelser(); }
   const id=js(h.id);
-  return `<button class="linkbtn" onclick="A.henv.valgt=null;renderInnhold()">← Alle henvendelser</button>
+  return `<button class="linkbtn" onclick="huskUtkast();A.henv.valgt=null;renderInnhold()">← Alle henvendelser</button>
   <div class="row between" style="margin-top:6px"><h1 style="margin:0">${esc(h.tema)}</h1><div>${henvPill(h)}</div></div>
   <div class="todelt">
   <div>
-    <h3>Meldingen</h3><div class="card"><div style="white-space:pre-wrap;overflow-wrap:anywhere">${esc(h.melding)}</div></div>
+    <h3>Samtalen</h3>
+    <div class="samtale">
+      ${henvBoble('inn', h.navn, h.opprettet, h.melding)}
+      ${(h.meldinger||[]).map(m=>henvBoble(m.retning, m.retning==='ut'?'ViaVet':(m.fra_epost||h.navn), m.opprettet, m.tekst, m)).join('')}
+    </div>
+    <div class="card" style="margin-top:12px"><label class="f" for="hn-svar" style="margin-top:0">Svar til ${esc(h.navn)}</label>
+      <textarea id="hn-svar" rows="6" placeholder="Skriv svaret ditt her">${esc(A.henv.utkast[h.id]||'')}</textarea>
+      <div class="row" style="gap:8px;flex-wrap:wrap;margin-top:10px;align-items:center">
+        <button class="btn primary" id="hn-send" onclick="sendHenvendelseSvar(${id})">Send svar</button>
+        <span class="small muted">Sendes fra post@viavet.no til ${esc(h.epost)}. Svarer kunden, kommer svaret hit.</span></div></div>
     <div class="row" style="gap:8px;flex-wrap:wrap;margin-top:12px">
-      <a class="btn primary" href="${esc(henvSvarLenke(h))}">Svar på e-post</a>
       ${h.status!=='besvart'?`<button class="btn" onclick="settHenvendelse(${id},{status:'besvart'},'Merket som besvart')">Merk som besvart</button>`:''}
       ${h.status!=='lukket'?`<button class="btn" onclick="settHenvendelse(${id},{status:'lukket'},'Henvendelsen er lukket')">Lukk</button>`:''}
       ${h.status!=='ny'?`<button class="btn" onclick="settHenvendelse(${id},{status:'ny'},'Satt tilbake til ny')">Sett tilbake til ny</button>`:''}</div>
-    <p class="small muted">«Svar på e-post» åpner et utkast i ditt eget e-postprogram, med meldingen sitert.</p>
+    <p class="small muted">Vil du heller skrive fra ditt eget e-postprogram: <a href="${esc(henvSvarLenke(h))}">åpne et utkast der</a>. Det svaret lagres ikke her.</p>
   </div>
   <div>
     <h3>Fra</h3><div class="card"><div class="kv">
@@ -683,6 +697,33 @@ function visHenvendelse(){
     <h3>Slette</h3><div class="card"><button class="btn sm warn" onclick="slettHenvendelseDialog(${id})">Slett henvendelsen …</button>
       <p class="small muted" style="margin:10px 0 0">Slett henvendelser du ikke trenger lenger. Da fjernes navn, e-post og meldingen.</p></div>
   </div></div><div style="height:40px"></div>`;
+}
+function henvBoble(retning, hvem, tid, tekst, m){
+  const feil = m && m.status==='feilet', venter = m && m.status==='venter';
+  return `<div class="boble ${retning==='ut'?'ut':'inn'}${feil?' feilet':''}"><div class="small muted">${esc(hvem)} · ${esc(fmtTs(tid))}${feil?' · <strong style="color:var(--warn,#a5521b)">ikke sendt</strong>':''}${venter?' · sendes …':''}</div>
+    <div style="white-space:pre-wrap;overflow-wrap:anywhere;margin-top:4px">${esc(tekst)}</div>${feil&&m.feil?`<div class="small muted" style="margin-top:6px">${esc(m.feil)}</div>`:''}</div>`;
+}
+async function kallFunksjon(navn, body){
+  const {data,error}=await sb.functions.invoke(navn,{body});
+  if(error){
+    let m=error.message||String(error);
+    try{ if(error.context && typeof error.context.json==='function'){ const j=await error.context.json(); if(j && j.error) m=j.error; } }catch(e){}
+    if(/not found|404|Failed to send a request/i.test(m)) m='Serverfunksjonen «'+navn+'» er ikke lagt inn i Supabase ennå. Se oppskriften for henvendelser.';
+    throw new Error(m);
+  }
+  if(data && data.error) throw new Error(data.error);
+  return data;
+}
+async function sendHenvendelseSvar(id){
+  const t=verdi('hn-svar'); if(!t){ toast('Skriv et svar først'); return; }
+  A.henv.utkast[id]=t;
+  const k=document.getElementById('hn-send'); if(k){ k.disabled=true; k.textContent='Sender …'; }
+  const ok=await gjor(()=>kallFunksjon('henvendelse-epost',{handling:'send', id, tekst:t}), 'Svaret er sendt');
+  if(ok) delete A.henv.utkast[id];
+  await lastHenvendelser(); render();
+}
+async function kobleTilEpostsvar(){
+  try{ const r=await kallFunksjon('henvendelse-epost',{handling:'oppsett'}); toast(r.melding||'Ferdig'); }catch(e){ toast(feiltekst(e)); }
 }
 async function settHenvendelse(id, d, ok){
   if(await gjor(()=>rpc('admin_henvendelse_sett',{p_id:id, d}), ok)){ await lastHenvendelser(); render(); }
