@@ -802,6 +802,7 @@ body.middels .wrap{max-width:960px}
 
 /* ---- Liste og detalj side om side fra 960 px (nettbrett liggende, Mac og PC) ---- */
   .rute-lukk{display:none}
+@media (max-width:480px){ .kfknapper{flex:1 1 100%} .kfknapper .btn{flex:1 1 auto} }
 @media (min-width:960px){
   .wrap.to{max-width:none;margin:0;padding:0;display:grid;grid-template-columns:minmax(340px,400px) minmax(0,1fr);height:calc(100vh - var(--over));height:calc(100dvh - var(--over))}
   .wrap.to>.rute-liste,.wrap.to>.rute-detalj{overflow-y:auto;overscroll-behavior:contain;padding:0 20px 32px;min-width:0}
@@ -3135,7 +3136,7 @@ function kalMnd(n){ const [y,m]=UI.kal.ym.split('-').map(Number); const d=new Da
 function nyVaktDialog(dag, hvem){
   const lag=vaktlagPa() && DB.v6===true, ks=aktiveKolleger();
   modal(`<h2>${lag?'Legg inn i vaktplanen':'Ny vakt'}</h2>
-    ${lag?`<div class="grid2"><div><label class="f" for="nv-h">Hvem</label><select id="nv-h"><option value="">${esc(minNavn())} (deg)</option>${ks.map(k=>`<option value="${k.id}"${hvem===k.id?' selected':''}>${esc(k.navn)}</option>`).join('')}</select></div>
+    ${lag?`<div class="grid2"><div><label class="f" for="nv-h">Hvem</label><select id="nv-h" onchange="if(this.value==='__ny') nyKollegaFraVakt('${dag}')"><option value="">${esc(minNavn())} (deg)</option>${ks.map(k=>`<option value="${k.id}"${hvem===k.id?' selected':''}>${esc(k.navn)}</option>`).join('')}<option value="__ny">+ Ny kollega …</option></select></div>
       <div><label class="f" id="nv-tl">Type</label><div class="seg" role="radiogroup" aria-labelledby="nv-tl" style="margin:0">${[['vakt','Vakt'],['jobber','Jobber']].map(([k,t],i)=>`<button type="button" role="radio" aria-checked="${!i}" class="${i?'':'on'}" data-type="${k}" onclick="vaktType('${k}','${dag}')">${t}</button>`).join('')}</div></div></div>`:''}
     <div class="grid2"><div><label class="f" for="nv-fd">Fra dato</label><input type="date" id="nv-fd" value="${dag}" onchange="vaktDato('fra')"></div><div class="nv-kl"><label class="f" for="nv-ft">Fra kl.<span class="valgfri" hidden> (valgfritt)</span></label><input type="time" id="nv-ft" value="${vaktStart(dag)}"></div>
     <div><label class="f" for="nv-td">Til dato</label><input type="date" id="nv-td" value="${addDays(1,dag)}" onchange="vaktDato('til')"></div><div class="nv-kl"><label class="f" for="nv-tt">Til kl.<span class="valgfri" hidden> (valgfritt)</span></label><input type="time" id="nv-tt" value="${vaktSlutt(addDays(1,dag))}"></div></div>
@@ -3147,8 +3148,22 @@ function nyVaktDialog(dag, hvem){
 function vaktInfo(t, lag){
   if(t==='jobber') return 'Klokkeslett er valgfritt. Uten klokkeslett vises bare at personen jobber den dagen. Velg flere dager med til-datoen.';
   return 'Vakt er satt fra kl. 09.30 til 09.30 dagen etter, og kan endres. Vaktskiftet mandag morgen er kl. 06.00: helgevakten slutter da, og mandagsvakten begynner.'
-    + (lag ? ' Bare dine egne vakter gjør at oppdrag merkes «på vakt».' : ' Oppdrag som ligger innenfor en vakt, merkes automatisk «på vakt».');
+    + (lag ? (aktiveKolleger().length ? ' Bare dine egne vakter gjør at oppdrag merkes «på vakt».' : '') : ' Oppdrag som ligger innenfor en vakt, merkes automatisk «på vakt».');
 }
+// Ny kollega rett fra «Hvem» i vaktvinduet: det som er fylt inn, tas vare på og settes tilbake etterpå (ønske 17.12)
+function nyKollegaFraVakt(dag){
+  const v=id=>{ const e=document.getElementById(id); return e?e.value:''; };
+  UI.vaktUtkast={dag, type:valgtVaktType(), fd:v('nv-fd'), ft:v('nv-ft'), td:v('nv-td'), tt:v('nv-tt'), g:v('nv-g'), n:v('nv-n')};
+  kollegaDialog(null, true);
+}
+function gjenopprettVakt(id){
+  const u=UI.vaktUtkast; UI.vaktUtkast=null; if(!u){ closeModal(); return; }
+  nyVaktDialog(u.dag, id||'');
+  if(u.type==='jobber') vaktType('jobber', u.fd||u.dag);
+  const set=(k,val)=>{ const e=document.getElementById(k); if(e && val!=null) e.value=val; };
+  set('nv-fd',u.fd); set('nv-ft',u.ft); set('nv-td',u.td); set('nv-tt',u.tt); set('nv-g',u.g); set('nv-n',u.n);
+}
+function kfAvbryt(){ if(UI.kf && UI.kf.fraVakt) gjenopprettVakt(UI.kf.sist); else closeModal(); }
 const valgtVaktType = () => { const b=document.querySelector('[data-type].on'); return b ? b.dataset.type : 'vakt'; };
 // Vakt: 09.30 til 09.30 neste dag, med skifte kl. 06.00 mandag. Jobber: hele dager uten klokkeslett.
 function vaktType(t, dag){
@@ -3257,9 +3272,18 @@ VIEWS.vaktlag = () => {
     <div style="height:40px"></div>`;
   return h;
 };
-function kollegaDialog(id){
+function kollegaDialog(id, fraVakt){
   const k=id ? kollega(id) : {navn:'', tlf:'', epost:'', sted:'', farge:Object.keys(FARGER).find(f=>!aktiveKolleger().some(x=>x.farge===f))||'turkis'};
-  UI.kf={id:id||null, farge:k.farge||'turkis'};
+  UI.kf={id:id||null, farge:k.farge||'turkis', fraVakt:!!fraVakt, sist:null};
+  // Fra vaktvinduet: bare navn og telefon, fargen velges automatisk
+  if(fraVakt){
+    modal(`<h2>Ny kollega</h2>
+    <label class="f" for="kf-n">Navn</label><input type="text" id="kf-n" value="" autocomplete="off" onkeydown="if(event.key==='Enter') lagreKollega()">
+    <label class="f" for="kf-t">Telefon</label><input type="tel" id="kf-t" value="" autocomplete="off" onkeydown="if(event.key==='Enter') lagreKollega()">
+    <div class="row wrapf kfknapper" style="justify-content:flex-end;gap:8px;margin-top:16px"><button class="btn" onclick="kfAvbryt()">Avbryt</button><button class="btn" onclick="lagreKollega(true)">Lagre og legg til en til</button><button class="btn primary" onclick="lagreKollega()">Lagre</button></div>`);
+    setTimeout(()=>{ const n=document.getElementById('kf-n'); if(n) n.focus(); }, 50);
+    return;
+  }
   modal(`<h2>${id?'Endre kollega':'Ny kollega'}</h2>
     <label class="f" for="kf-n">Navn</label><input type="text" id="kf-n" value="${esc(k.navn)}" autocomplete="off">
     <div class="grid2"><div><label class="f" for="kf-t">Telefon</label><input type="tel" id="kf-t" value="${esc(k.tlf||'')}" autocomplete="off"></div>
@@ -3268,15 +3292,18 @@ function kollegaDialog(id){
     <label class="f" id="kf-fl">Farge i kalenderen</label>
     <div class="row wrapf" style="gap:8px" role="radiogroup" aria-labelledby="kf-fl">${Object.keys(FARGER).map(f=>`<button type="button" class="fargevalg${UI.kf.farge===f?' on':''}" role="radio" aria-checked="${UI.kf.farge===f}" aria-label="${FARGE_NAVN[f]}" title="${FARGE_NAVN[f]}" style="${fargeStil({farge:f})}" onclick="UI.kf.farge='${f}';document.querySelectorAll('.fargevalg').forEach(b=>{const p=b.getAttribute('aria-label')==='${FARGE_NAVN[f]}';b.classList.toggle('on',p);b.setAttribute('aria-checked',p)})"></button>`).join('')}</div>
     <div class="row wrapf" style="justify-content:space-between;gap:8px;margin-top:16px">${id?`<button class="btn warn" onclick="slettKollega('${id}')">Fjern</button>`:'<span></span>'}
-      <span class="row" style="gap:8px"><button class="btn" onclick="closeModal()">Avbryt</button><button class="btn primary" onclick="lagreKollega()">Lagre</button></span></div>`);
+      <span class="row wrapf kfknapper" style="gap:8px;justify-content:flex-end"><button class="btn" onclick="kfAvbryt()">Avbryt</button>${id?'':'<button class="btn" onclick="lagreKollega(true)">Lagre og legg til en til</button>'}<button class="btn primary" onclick="lagreKollega()">Lagre</button></span></div>`);
   setTimeout(()=>{ const n=document.getElementById('kf-n'); if(n && !id) n.focus(); }, 50);
 }
-function lagreKollega(){
-  const v=i=>(document.getElementById(i).value||'').trim(), navn=v('kf-n');
+function lagreKollega(enTil){
+  const v=i=>{ const e=document.getElementById(i); return e?(e.value||'').trim():''; }, navn=v('kf-n');
   if(!navn){ toast('Skriv navnet'); return; }
-  const d={navn, tlf:v('kf-t'), epost:v('kf-e'), sted:v('kf-s'), farge:UI.kf.farge};
-  if(UI.kf.id) Object.assign(kollega(UI.kf.id), d); else S.kolleger.push(Object.assign({id:uid(), deleted:false}, d));
-  save(); closeModal(); render(); toast(UI.kf.id?'Lagret':navn+' er lagt til');
+  const d={navn, tlf:v('kf-t'), epost:v('kf-e'), sted:v('kf-s'), farge:UI.kf.farge}, fv=UI.kf.fraVakt;
+  let nyId=null;
+  if(UI.kf.id) Object.assign(kollega(UI.kf.id), d); else { nyId=uid(); S.kolleger.push(Object.assign({id:nyId, deleted:false}, d)); }
+  save(); render(); toast(UI.kf.id?'Lagret':navn+' er lagt til');
+  if(enTil && !UI.kf.id){ kollegaDialog(null, fv); UI.kf.sist=nyId; return; }   // neste kollega, ny farge velges automatisk
+  if(fv) gjenopprettVakt(nyId); else closeModal();
 }
 function slettKollega(id){
   const k=kollega(id), fremtid=alleVakter().filter(v=>v.kollegaId===id && v.til>nowTs());
@@ -3471,7 +3498,7 @@ const MI = {
 };
 ICON.dhp = ICON.dhp || MI.dhp;
 
-const APP_VERSJON = '17.12.2026 07.50';
+const APP_VERSJON = '17.12.2026 08.00';
 // Supportadressen står ikke i koden, som er offentlig på GitHub. Den hentes fra avtalen (Del 1, punkt 7),
 // som bare innloggede brukere kan lese. Endres adressen i en ny avtaleversjon, følger appen med.
 function supportEpost(){
@@ -3497,6 +3524,7 @@ function hjelpSkjul(id){ UI.hjelpApen[id]=false; const l=skjulteHjelp(); if(!l.i
   ['ht-','hk-'].forEach(p=>{ const el=document.getElementById(p+id); if(el) el.remove(); }); toast('Skjult. Du kan vise den igjen under Innstillinger.'); }
 function hjelpVisAlle(){ try{ localStorage.removeItem(HJELP_NOKKEL); }catch(e){} render(); toast('Hjelpetekstene vises igjen'); }
 const HVA_NYTT = [
+  ['17.12.2026', 'Kollegaer kan legges inn rett fra vaktvinduet i kalenderen: velg «+ Ny kollega» under «Hvem». Med «Lagre og legg til en til» legges hele vaktlaget inn på rad.'],
   ['17.12.2026', 'På bred skjerm har oppdraget til høyre fått «✕ Lukk», så kalenderen eller listen vises i full bredde igjen.'],
   ['17.12.2026', '«Eksporter kalender» under kalenderen: last ned en kalenderfil med vakter, hendelser og eventuelt oppdrag, og legg den inn i kalenderen på telefonen eller i Google Kalender.'],
   ['16.12.2026', 'Medisiner legges inn slik de kjøpes: pakning (for eksempel flaske), innhold i ml og innkjøpspris uten mva, med påslag i % på pakningen og per ml. Appen regner ut salgsprisene, uten avrunding. Medisinlisten er regnet om med 10 % påslag.'],
