@@ -36,3 +36,6 @@ jobs:
       - name: Kundeliste, mal og hjelp med import
         if: always()
         run: python3 tests/kundeliste.py
+      - name: Kom i gang, tomme sider og velkomst
+        if: always()
+        run: python3 tests/komigang.py

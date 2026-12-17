@@ -466,9 +466,20 @@ nav.tabs button>span{white-space:nowrap;letter-spacing:-.01em}
 .hjelpetikett label.f{margin:0}
 .hjelpikon{display:inline-grid;place-items:center;width:28px;height:28px;border-radius:50%;border:1.5px solid var(--brand);background:transparent;color:var(--brandink);font:700 15px/1 Georgia,serif;font-style:italic;cursor:pointer;position:relative}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.velkvalg{display:grid;gap:8px;margin-top:6px}.velkvalg .btn{width:100%;min-height:48px}
+.tomside{border:1px dashed var(--line);border-radius:12px;padding:14px;margin:0 0 12px;background:var(--card)}.tomside p{margin:0 0 10px;font-size:15px;line-height:1.45}.tomside .btn{margin:0 8px 8px 0}
 .tipskort{display:flex;gap:10px;align-items:flex-start;background:var(--brand-2);border-radius:10px;padding:10px 12px;margin:8px 0 12px;font-size:14px;line-height:1.45}
 .felthint{margin:4px 2px 0}
 .tipskort .linkbtn{flex:none;white-space:nowrap}
+.kglinje{display:flex;align-items:center;gap:10px;width:100%;min-height:48px;margin:0 0 12px;padding:8px 12px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:inherit;font:inherit;font-size:15px;text-align:left;cursor:pointer}
+.kglinje .kgneste{display:block;font-size:13px;color:var(--warn)}
+.kgring{flex:none;width:22px;height:22px;border-radius:50%;background:conic-gradient(var(--brand) calc(var(--p)*1%),var(--line) 0);-webkit-mask:radial-gradient(circle,transparent 6px,#000 7px);mask:radial-gradient(circle,transparent 6px,#000 7px)}
+.kgprikk{flex:none;width:10px;height:10px;border-radius:50%;background:#c62828}
+.kgprog{height:6px;border-radius:3px;background:var(--line);overflow:hidden;margin-bottom:6px}.kgprog i{display:block;height:100%;background:var(--brand)}
+.kgliste .kgsteg{display:flex;align-items:center;gap:10px;min-height:56px;padding:10px 0;border-top:1px solid var(--line)}
+.kgliste .kgmerke{flex:none;display:inline-grid;place-items:center;width:28px;height:28px;border-radius:50%;border:1.5px solid var(--brand);background:none;color:inherit;font:inherit;font-size:15px;font-weight:700;padding:0;cursor:pointer}
+.kgliste .gjort .kgmerke{background:var(--brand);color:var(--onbrand)}.kgliste .kgmerke[disabled]{cursor:default}
+.kgliste .viktig .kgmerke{border-color:#c62828;color:#c62828;cursor:default}.kgliste .gjort strong{color:var(--muted)}
 .komigang h2{font-size:17px;margin:0 0 2px}
 .komigang .kgsteg{display:flex;align-items:center;gap:10px;width:100%;min-height:48px;padding:8px 0;border:0;border-top:1px solid var(--line);background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}
 .komigang .kgsteg[disabled]{cursor:default;color:var(--muted)}
@@ -841,8 +852,8 @@ body.middels .wrap{max-width:960px}
 .regsp{border:0;padding:0;margin:14px 0 0}.regsp legend{font-weight:600;font-size:15px;margin-bottom:6px;padding:0}
 .regvalg{display:flex;flex-wrap:wrap;gap:6px}.regvalg label{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:6px 12px;border:1px solid var(--line);border-radius:999px;background:var(--card);cursor:pointer;font-size:15px}
 .regvalg label:has(input:checked){border-color:var(--ink);font-weight:600}.regvalg input{margin:0}
-.sikrebar{background:#fff4d6;border-bottom:1px solid #e8c56a;color:#3d2f00}.sikrebar-in{max-width:1100px;margin:0 auto;padding:10px 16px;display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;font-size:14px}
-.sikrebar-in .btn{flex:none}
+.sikrebar{background:#fff4d6;border-bottom:1px solid #e8c56a;color:#3d2f00}.sikrebar-in{max-width:1100px;margin:0 auto;padding:6px 16px;display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;font-size:14px}
+.sikrebar-in .btn,.sikrebar-in .linkbtn{flex:none}.sikrebar-in{flex-wrap:nowrap}
 </style>
 </head>
 <body>
@@ -1917,7 +1928,8 @@ VIEWS.idag = () => {
       <div class="row" style="gap:8px;margin-top:12px">${kontaktKnapper(k, neste)}</div>
       <button class="btn primary stor" style="width:100%;margin-top:8px" onclick="startBesok('${neste.id}')">${p?'Fortsett besøket':'Start besøk'}</button>
       ${valgtKl(neste)?'':`<button class="btn ghost" style="width:100%;margin-top:4px" onclick="apne('${neste.id}')">Se oppdraget</button>`}</section>`;
-  } else h+=`<div class="empty">${ferdige?`Alle dagens besøk er avsluttet (${ferdige}).`:'Ingen besøk i dag.'}${kanSkrive()?' Trykk på pluss-knappen når telefonen ringer.':''}</div>`;
+  } else if(!S.oppdrag.length && kanSkrive()) h+=`<div class="tomside"><p><strong>Her kommer dagens besøk.</strong> Når en bonde ringer, legger du inn bestillingen. Arbeidsdagen viser da besøkene i den rekkefølgen du kjører.</p><button class="btn primary" onclick="nyBestilling()">+ Ny bestilling</button></div>`;
+  else h+=`<div class="empty">${ferdige?`Alle dagens besøk er avsluttet (${ferdige}).`:'Ingen besøk i dag.'}${kanSkrive()?' Trykk på pluss-knappen når telefonen ringer.':''}</div>`;
   h+=dagensRute(idag);
   const kanOrdne = kanSkrive() && idag.filter(o=>!pabegynt(o)).length>=2;
   if(resten.length) h+=`<div class="row between seksjonshode"><h3>Senere i dag</h3>${kanOrdne?`<button class="linkbtn" onclick="UI.rekkeModus=true;render();window.scrollTo(0,0)">Endre rekkefølge</button>`:''}</div><div class="card list0">${resten.map(o=>radOppdrag(o)).join('')}</div>`;
@@ -3148,7 +3160,7 @@ VIEWS.kalender = () => {
     <div class="kgrid">${['ma','ti','on','to','fr','lø','sø'].map(x=>`<div class="kh">${x}</div>`).join('')}${cells}</div>
     <div class="row wrapf small muted" style="gap:14px;margin-top:8px">${lag?[{navn:minNavn(),meg:true}].concat(aktiveKolleger()).map(p=>`<span class="row" style="gap:5px;align-items:center"><b class="klegfarge" style="${fargeStil(p)}"></b>${esc(p.meg?'Du':p.navn.split(' ')[0])}</span>`).join(''):'<span><span class="kleg vakt"></span> Vakt</span>'}<span><span class="kleg n">2</span> Antall oppdrag</span><span class="row" style="gap:5px;align-items:center"><span class="khend" aria-hidden="true"></span> Hendelse</span>
       <button class="linkbtn" style="margin-left:auto" onclick="UI.kal.ym=TODAY.slice(0,7);UI.kal.dag=TODAY;render()">I dag</button></div>
-  </div>${kanSkrive()?`<button class="btn" style="width:100%;margin-top:10px" onclick="icsDialog()">${IK.kalender||''}<span>Eksporter kalender</span></button>`:''}</div><div class="kal-hoyre">
+  </div>${red && !alleVakter().length?`<div class="tomside" style="margin-top:10px"><p><strong>Ingen vakter ennå.</strong> Legg inn vaktene dine, så ser du dem her og på Arbeidsdagen, og vaktbesøk merkes av seg selv.</p><button class="btn primary" onclick="nyVaktDialog(TODAY)">+ Legg inn vakt</button></div>`:''}${kanSkrive()?`<button class="btn" style="width:100%;margin-top:10px" onclick="icsDialog()">${IK.kalender||''}<span>Eksporter kalender</span></button>`:''}</div><div class="kal-hoyre">
   <div class="row between dagtittel" style="margin:16px 0 6px"><h2 style="margin:0">${dag===TODAY?'I dag, '+esc(fmtDag(dag)):esc(stor(fmtDag(dag)))}</h2></div>
   <h3>Vakt</h3>
   ${vs.length?vs.map(vaktKort).join(''):tom(lag?'Ingen i vaktlaget har vakt denne dagen.':'Ingen vakt registrert denne dagen.')}
@@ -3532,7 +3544,7 @@ const MI = {
 };
 ICON.dhp = ICON.dhp || MI.dhp;
 
-const APP_VERSJON = '17.12.2026 16.25';
+const APP_VERSJON = '17.12.2026 17.00';
 // Supportadressen står ikke i koden, som er offentlig på GitHub. Den hentes fra avtalen (Del 1, punkt 7),
 // som bare innloggede brukere kan lese. Endres adressen i en ny avtaleversjon, følger appen med.
 function supportEpost(){
@@ -3565,7 +3577,7 @@ document.addEventListener('DOMContentLoaded', ()=>{ let venter=false; new Mutati
 // Tipsene vises bare på Mye, står rett under overskriften og lukkes med «Skjønner». Lukkede tips følger brukeren.
 // Etter fem lukkede tips spør appen én gang om brukeren vil ha mindre veiledning.
 const TIPS = {
-  idag:{vet:true, t:'Her står dagens besøk i den rekkefølgen du kjører. «Start besøk» åpner det neste.'},
+  idag:{vet:true, t:'Her står dagens besøk i den rekkefølgen du kjører. «Start besøk» åpner det neste.', nar:()=>S.oppdrag.length>0},
   kalender:{vet:true, t:'Trykk på en dag for å se besøkene og legge inn vakt eller hendelse.'},
   kunder:{vet:true, t:'Trykk på en kunde for å se oppdragene og legge inn en ny bestilling.', nar:()=>S.kunder.length>0},
   'detalj:info':{vet:true, t:'Et besøk har tre steg: Info før du drar, Behandling ute på gården og Fullfør til slutt.'},
@@ -3603,20 +3615,42 @@ function tipsLukk(id, knapp){
   }
 }
 function tipsVisAlle(){ settBruker(b=>{ b.tipsLukket=[]; b.komIGangLukket=false; }); render(); toast('Tipsene vises igjen'); }
-// «Kom i gang» på Arbeidsdagen for nye praksiser. Stegene hakes av når de faktisk er gjort.
+// «Kom i gang» på Arbeidsdagen for nye praksiser: én tynn linje som åpner stegene i et panel.
+// Stegene hakes av når de faktisk er gjort, og kan også krysses av for hånd (b.kgGjort). «Sikre kontoen» kan ikke krysses av for hånd,
+// og linjen står så lenge kontoen ikke er sikret, også når resten er skjult.
 function komIGangSteg(){
-  const l=[...(ME.utenToTrinn?[['Sikre kontoen med to-trinns innlogging', false, 'sikreKontoen()']]:[]), ['Legg inn kundene', S.kunder.length>0, "go('kunder')"], ['Legg inn medisinlisten', S.medisiner.length>0, "go('medisiner','meny')"], ['Legg inn den første bestillingen', S.oppdrag.length>0, 'nyBestilling()']];
-  if(vaktlagPa() && DB.v6===true) l.push(['Legg inn kollegaene i vaktlaget (valgfritt)', aktiveKolleger().length>0, "go('vaktlag','meny')", true]);
+  const manuelt = INN.b.kgGjort||[];
+  const l=[];
+  if(ME.utenToTrinn) l.push({id:'sikre', t:'Sikre kontoen', u:'To-trinns innlogging beskytter journalene og kundene dine.', ok:false, gjor:'sikreKontoen()', viktig:true});
+  l.push({id:'kunder', t:'Legg inn kundene', u:'Importer kundelisten, bruk malen eller legg dem inn én og én.', ok:S.kunder.length>0, gjor:"go('kunder')"});
+  l.push({id:'medisiner', t:'Legg inn medisinlisten', u:'Medisinene du bruker, med innkjøpspris og påslag.', ok:S.medisiner.length>0, gjor:"go('medisiner','meny')"});
+  l.push({id:'bestilling', t:'Legg inn den første bestillingen', u:'Trykk på pluss-knappen når en bonde ringer.', ok:S.oppdrag.length>0, gjor:'nyBestilling()'});
+  if(vaktlagPa() && DB.v6===true) l.push({id:'vaktlag', t:'Legg inn kollegaene i vaktlaget', u:'Da ser du hvem som har vakt.', ok:aktiveKolleger().length>0, gjor:"go('vaktlag','meny')", valgfri:true});
+  l.forEach(x=>{ x.manuelt = !x.ok && !x.viktig && manuelt.includes(x.id); if(x.manuelt) x.ok=true; });
   return l;
 }
+const kgVises = () => kanSkrive() && isMia() && (ME.utenToTrinn || (veilNiva()!=='lite' && !INN.b.komIGangLukket && !komIGangSteg().filter(x=>!x.valgfri).every(x=>x.ok)));
 function komIGang(){
-  if(!(kanSkrive() && isMia()) || veilNiva()==='lite' || INN.b.komIGangLukket) return '';
-  const l=komIGangSteg(); if(l.filter(x=>!x[3]).every(x=>x[1])) return '';
-  const gjort=l.filter(x=>x[1]).length;
-  return `<section class="card komigang" aria-labelledby="kg-t"><div class="row between" style="gap:8px;align-items:flex-start"><div><h2 id="kg-t">Kom i gang</h2><p class="small muted" style="margin:0 0 8px">${gjort} av ${l.length} er gjort</p></div><button class="linkbtn" onclick="komIGangLukk()">Skjul</button></div>
-    ${l.map(([t,ok,gjor])=>`<button class="kgsteg" ${ok?'disabled':`onclick="${gjor}"`}><span class="kgmerke" aria-hidden="true">${ok?'✓':''}</span><span class="grow">${t}${ok?'<span class="sr"> (gjort)</span>':''}</span>${ok?'':IK.pil}</button>`).join('')}</section>`;
+  if(!kgVises()) return '';
+  const l=komIGangSteg(), bare = INN.b.komIGangLukket || veilNiva()==='lite' || l.filter(x=>!x.valgfri).every(x=>x.ok);
+  const gjort=l.filter(x=>x.ok).length, sikre=l.find(x=>x.viktig);
+  const tekst = bare ? 'Kontoen er ikke sikret' : `${gjort} av ${l.length} er gjort`;
+  return `<button class="kglinje${sikre?' kgvarsel':''}" onclick="${bare?'sikreKontoen()':'komIGangPanel()'}" aria-haspopup="dialog"><span class="kgring" aria-hidden="true" style="--p:${Math.round(gjort/l.length*100)}"></span><span class="grow"><strong>${bare?'Sikre kontoen':'Kom i gang'}</strong> <span class="muted">· ${tekst}</span>${sikre&&!bare?'<span class="kgneste">Neste: sikre kontoen</span>':''}</span>${sikre?'<span class="kgprikk" aria-label="Kontoen er ikke sikret"></span>':''}${IK.pil}</button>`;
 }
-function komIGangLukk(){ settBruker(b=>{ b.komIGangLukket=true; }); render(); toast('Skjult. Du kan vise den igjen under Innstillinger.'); }
+function komIGangPanel(){
+  const l=komIGangSteg(), gjort=l.filter(x=>x.ok).length;
+  modal(`<h2>Kom i gang</h2>
+    <p class="small muted" style="margin:0 0 8px">${gjort} av ${l.length} er gjort. Stegene hakes av når de er gjort. Du kan også krysse av selv.</p>
+    <div class="kgprog" role="progressbar" aria-valuemin="0" aria-valuemax="${l.length}" aria-valuenow="${gjort}" aria-label="Fremdrift"><i style="width:${Math.round(gjort/l.length*100)}%"></i></div>
+    <div class="kgliste">${l.map(x=>`<div class="kgsteg${x.ok?' gjort':''}${x.viktig?' viktig':''}">
+      ${x.viktig ? `<span class="kgmerke" aria-hidden="true">!</span>` : `<button type="button" class="kgmerke" role="checkbox" aria-checked="${x.ok}" aria-label="${esc(x.t)}: ${x.ok?'gjort':'ikke gjort'}" ${x.ok&&!x.manuelt?'disabled':''} onclick="kgKryss('${x.id}')">${x.ok?'✓':''}</button>`}
+      <div class="grow"><strong class="blk">${esc(x.t)}${x.valgfri?' <span class="muted" style="font-weight:400">(valgfritt)</span>':''}</strong><span class="sub">${x.ok?(x.manuelt?'Krysset av':'Gjort'):esc(x.u)}</span></div>
+      ${x.ok?'':`<button type="button" class="btn sm${x.viktig?' primary':''}" onclick="closeModal();${x.gjor}">${x.viktig?'Sikre nå':'Gjør det'}</button>`}</div>`).join('')}</div>
+    <div class="row between" style="gap:8px;margin-top:14px;flex-wrap:wrap"><button class="linkbtn" onclick="closeModal();komIGangLukk()">Skjul «Kom i gang»</button><button class="btn" onclick="closeModal()">Lukk</button></div>`);
+}
+// Krysser av eller fjerner krysset for et steg som ikke er gjort i appen ennå
+function kgKryss(id){ settBruker(b=>{ const l=b.kgGjort||[]; b.kgGjort = l.includes(id) ? l.filter(x=>x!==id) : l.concat(id); }); render(); komIGangPanel(); }
+function komIGangLukk(){ settBruker(b=>{ b.komIGangLukket=true; }); render(); toast(ME.utenToTrinn?'Skjult. «Sikre kontoen» står til to-trinns er slått på.':'Skjult. Du kan vise den igjen under Innstillinger.'); }
 // Tips i dialoger: slås opp på overskriften og settes inn under den
 const DTIPS = {
   'Ny bestilling':{id:'d:nb', t:'Velg kunden og skriv det bonden forteller. Dag og tidspunkt kan endres senere.'},
@@ -3656,6 +3690,7 @@ function hjelpSkjul(id){ UI.hjelpApen[id]=false; const l=skjulteHjelp(); if(!l.i
   ['ht-','hk-'].forEach(p=>{ const el=document.getElementById(p+id); if(el) el.remove(); }); toast('Skjult. Du kan vise den igjen under Innstillinger.'); }
 function hjelpVisAlle(){ try{ localStorage.removeItem(HJELP_NOKKEL); }catch(e){} render(); toast('Hjelpetekstene vises igjen'); }
 const HVA_NYTT = [
+  ['17.12.2026', '«Kom i gang» er nå én linje på Arbeidsdagen. Trykk på den for å se stegene, gjøre dem eller krysse dem av. Tomme sider forteller hva som hører hjemme der.'],
   ['17.12.2026', 'Under Kunder kan du laste ned en mal (Excel) for kundelisten, fylle den ut og laste den opp. Produsentnummer blir også lest inn fra filen. Vil du ha hjelp, kan du sende kundelisten til oss fra samme sted.'],
   ['17.12.2026', 'Nye kunder kan lage konto selv og svare på noen korte spørsmål, så er praksisen klar. Til to-trinns innlogging er slått på, viser appen «Sikre kontoen» øverst.'],
   ['17.12.2026', 'Appen heter nå ViaVet og får ny adresse: app.viavet.no. Når den nye adressen er klar, får du beskjed i appen. Da åpner du app.viavet.no, logger inn og legger appen på hjemskjermen på nytt.'],
@@ -4120,13 +4155,15 @@ async function sladdFerdig(){
 const FIL_OK = /^[0-9a-z-]{1,40}\/[0-9a-z-]{8,40}\.(xlsx|xls|csv|pdf)$/i;
 const FIL_TYPER = {xlsx:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', xls:'application/vnd.ms-excel', csv:'text/csv', pdf:'application/pdf'};
 const filnavnRens = n => String(n||'').replace(/[^\p{L}\p{N} ._-]/gu,'').slice(0,80);
-const KL = {fil:null};
-function kundelisteHjelp(){
+const KL = {fil:null, hva:'kunde'};
+function kundelisteHjelp(hva){
+  KL.hva = hva==='medisin' ? 'medisin' : 'kunde';
+  const ord = KL.hva==='medisin' ? 'medisinlisten' : 'kundelisten';
   if(MSG.db===false || VEDL.ok===false){ const a=supportEpost();
-    return modal(`<h2>Få hjelp med kundelisten</h2><p class="small">Send kundelisten på e-post${a?` til <strong>${esc(a)}</strong>`:''}, så legger vi den inn for deg.</p><div class="row" style="justify-content:flex-end;margin-top:12px"><button class="btn" onclick="closeModal()">Lukk</button></div>`); }
+    return modal(`<h2>Få hjelp med ${ord}</h2><p class="small">Send ${ord} på e-post${a?` til <strong>${esc(a)}</strong>`:''}, så legger vi den inn for deg.</p><div class="row" style="justify-content:flex-end;margin-top:12px"><button class="btn" onclick="closeModal()">Lukk</button></div>`); }
   KL.fil=null;
-  modal(`<h2>Få hjelp med kundelisten</h2>
-    <p class="small">Send oss kundelisten slik du har den, så legger vi den inn for deg. Det kan være en eksport fra regnskapsprogrammet, et regneark eller en PDF.</p>
+  modal(`<h2>Få hjelp med ${ord}</h2>
+    <p class="small">Send oss ${ord} slik du har den, så legger vi den inn for deg. Det kan være en eksport fra ${KL.hva==='medisin'?'leverandøren eller et annet program':'regnskapsprogrammet'}, et regneark eller en PDF.</p>
     <label class="btn" style="cursor:pointer;width:100%;margin-top:4px">Velg fil …<input type="file" id="kl-f" accept=".xlsx,.xls,.csv,.pdf" style="display:none" onchange="kundelisteValgt(this.files[0])"></label>
     <p class="small" id="kl-navn" style="margin:6px 0 0" aria-live="polite">Excel, CSV eller PDF, høyst 2 MB.</p>
     <label class="f" for="kl-t">Melding <span class="muted">(valgfritt)</span></label>
@@ -4146,14 +4183,14 @@ async function kundelisteSend(){
   if(navigator.onLine===false){ toast('Uten nett. Prøv igjen når du er på nett.'); return; }
   const b=document.getElementById('kl-b'); b.disabled=true; b.textContent='Laster opp …';
   const f=KL.fil, ext=f.name.split('.').pop().toLowerCase(), sti=ME.user.id+'/'+uid()+'.'+ext;
-  const tekst=['Hjelp med å legge inn kundelisten.', (document.getElementById('kl-t').value||'').trim()].filter(Boolean).join('\n\n');
+  const tekst=[KL.hva==='medisin'?'Hjelp med å legge inn medisinlisten.':'Hjelp med å legge inn kundelisten.', (document.getElementById('kl-t').value||'').trim()].filter(Boolean).join('\n\n');
   try{
     const u=await sb.storage.from(VEDL.bot).upload(sti, f, {contentType:FIL_TYPER[ext], upsert:false});
     if(u.error) throw Object.assign(new Error(u.error.message||'Opplastingen feilet'),{vedlegg:true});
     b.textContent='Sender …';
-    const r=await sb.rpc('support_send',{p_traad:null, p_type:'sporsmal', p_tekst:tekst, p_info:{versjon:APP_VERSJON, rolle:'veterinær', enhet:navigator.userAgent, filnavn:filnavnRens(f.name), kundeliste:true}, p_vedlegg:[sti]});
+    const r=await sb.rpc('support_send',{p_traad:null, p_type:'sporsmal', p_tekst:tekst, p_info:{versjon:APP_VERSJON, rolle:'veterinær', enhet:navigator.userAgent, filnavn:filnavnRens(f.name), liste:KL.hva}, p_vedlegg:[sti]});
     if(r.error){ vedlSlettFiler([sti]); throw r.error; }
-    MSG.traad=r.data; closeModal(); await meldHent(); UI.retur='kunder'; UI.view='melding'; render(); toast('Kundelisten er sendt. Du får svar her.');
+    MSG.traad=r.data; closeModal(); await meldHent(); UI.retur=KL.hva==='medisin'?'medisiner':'kunder'; UI.view='melding'; render(); toast((KL.hva==='medisin'?'Medisinlisten':'Kundelisten')+' er sendt. Du får svar her.');
   }catch(e){ b.disabled=false; b.textContent='Send til ViaVet';
     const t=String((e&&e.message)||e);
     if(/mime|type.*not.*(allowed|supported)|invalid.*type/i.test(t)) toast('Denne filtypen kan ikke sendes ennå. Send kundelisten på e-post.');
@@ -4245,8 +4282,9 @@ VIEWS.medisiner = () => {
   const l=S.medisiner.filter(m=>!q||m.navn.toLowerCase().includes(q)).sort((a,b)=>(b.aktiv!==false)-(a.aktiv!==false)||a.navn.localeCompare(b.navn,'nb'));
   return `${tilbakeKnapp('meny')}<h1 style="margin-top:2px">Medisinliste</h1>
   <p class="small muted forkl" style="margin-top:-4px">Salgspriser uten mva, regnet ut fra innkjøpspris og påslag.${ed?' Endret pris gjelder medisiner som legges til fra nå av.':''}</p>
-  <div class="row" style="gap:8px;margin-bottom:10px"><input type="search" placeholder="Søk medisin" value="${esc(UI.mq)}" oninput="UI.mq=this.value;sokRes()">${ed?'<button class="btn primary" onclick="medDialog()">+ Ny</button>':''}</div>
-  <div class="card" style="padding:4px 14px;overflow-x:auto"><table class="lines">${l.map(m=>`<tr class="${ed?'item':''}" ${ed?`onclick="medDialog('${m.id}')"`:''} style="${m.aktiv===false?'opacity:.5':''}"><td>${esc(m.navn)}${m.aktiv===false?' <span class="merke">Inaktiv</span>':''}</td><td class="right">${prisTekst(m)}</td></tr>`).join('')}</table></div>
+  ${S.medisiner.length?`<div class="row" style="gap:8px;margin-bottom:10px"><input type="search" placeholder="Søk medisin" value="${esc(UI.mq)}" oninput="UI.mq=this.value;sokRes()">${ed?'<button class="btn primary" onclick="medDialog()">+ Ny</button>':''}</div>`:''}
+  ${!S.medisiner.length?`<div class="tomside"><p><strong>Ingen medisiner ennå.</strong> Legg inn medisinene du bruker, med innkjøpspris og påslag, så regner appen ut salgsprisen. Medisinene velges så på hvert dyr og kommer med i rapporten til Dyrehelseportalen.</p>${ed?'<button class="btn primary" onclick="medDialog()">+ Ny medisin</button><button class="btn" onclick="kundelisteHjelp(\'medisin\')">Få hjelp med medisinlisten</button>':''}</div>`:''}
+  <div class="card" style="padding:4px 14px;overflow-x:auto${!S.medisiner.length?';display:none':''}"><table class="lines">${l.map(m=>`<tr class="${ed?'item':''}" ${ed?`onclick="medDialog('${m.id}')"`:''} style="${m.aktiv===false?'opacity:.5':''}"><td>${esc(m.navn)}${m.aktiv===false?' <span class="merke">Inaktiv</span>':''}</td><td class="right">${prisTekst(m)}</td></tr>`).join('')}</table></div>
   ${ed && medEnheterPa() && !q ? dublettKort() : ''}
   <div style="height:40px"></div>`;
 };
@@ -5383,7 +5421,20 @@ async function regFullfor(){
   const b=document.getElementById('rg-b'); b.disabled=true; b.textContent='Gjør klar ViaVet …';
   const {error}=await sb.rpc('registrering_fullfor',{p_data:REG.data});
   if(error){ b.disabled=false; b.textContent='Start ViaVet'; regLagre(2); return loginErr(oversett(error.message)); }
+  try{ sessionStorage.setItem('vv-velkommen', (REG.data.navn||'').split(' ')[0]); }catch(e){}
   toast('Praksisen er opprettet'); fortsett();
+}
+// Én skjerm rett etter registreringen: ikke en omvisning, bare et valg om hvor kunden vil begynne
+function velkomst(){
+  let navn=null; try{ navn=sessionStorage.getItem('vv-velkommen'); if(navn!==null) sessionStorage.removeItem('vv-velkommen'); }catch(e){}
+  if(navn===null || !(kanSkrive() && isMia())) return;
+  modal(`<h2>Velkommen${navn?', '+esc(navn):''}</h2>
+    <p>ViaVet er klart. Hvor vil du begynne?</p>
+    <div class="velkvalg">
+      <button class="btn primary" onclick="closeModal();go('kunder')">Legg inn kundene</button>
+      <button class="btn" onclick="closeModal();go('medisiner','meny')">Legg inn medisinene</button>
+      <button class="btn" onclick="closeModal()">Se deg rundt først</button></div>
+    <p class="small muted" style="margin:12px 0 0">Stegene finner du igjen under «Kom i gang» på Arbeidsdagen.</p>`);
 }
 // ---------- Sikre kontoen (to-trinns innlogging for selvregistrerte) ----------
 function sikreKontoen(){ closeModal(); if(!ME.utenToTrinn) return toast('To-trinns innlogging er allerede slått på'); visMfaOppsett(); }
@@ -5394,8 +5445,10 @@ function krevToTrinn(hva){
 }
 function sikreBanner(){
   const el=document.getElementById('sikrebar'); if(!el) return;
-  el.innerHTML = ME.medlem && ME.utenToTrinn && loginEl().style.display==='none'
-    ? `<div class="sikrebar" role="region" aria-label="Kontoen er ikke sikret"><div class="sikrebar-in"><span><strong>Sikre kontoen.</strong> Kontoen er bare beskyttet med passordet. Slå på to-trinns innlogging, så er journalene og kundene dine tryggere.</span><button class="btn sm primary" onclick="sikreKontoen()">Sikre kontoen</button></div></div>`
+  // På Arbeidsdagen står «Sikre kontoen» i linjen «Kom i gang». Ellers en smal stripe.
+  const iLinjen = UI.view==='idag' && kanSkrive() && isMia();
+  el.innerHTML = ME.medlem && ME.utenToTrinn && !iLinjen && loginEl().style.display==='none'
+    ? `<div class="sikrebar" role="region" aria-label="Kontoen er ikke sikret"><div class="sikrebar-in"><span><span class="kgprikk" aria-hidden="true" style="display:inline-block;margin-right:6px"></span>Kontoen er ikke sikret.</span><button class="linkbtn" onclick="sikreKontoen()">Sikre kontoen</button></div></div>`
     : '';
 }
 let MFA_ENROLL=null;
@@ -5531,6 +5584,7 @@ async function nettStartInn(lok){
   loginEl().style.display='none'; cacheLoad(); innLastLokal(); render(); sync();
   // Lenken i e-posten om to-trinns innlogging (?sikre=1) åpner oppsettet med en gang
   if(/[?&]sikre=1/.test(location.search)){ history.replaceState(null,'',location.pathname); setTimeout(sikreKontoen, 300); }
+  else setTimeout(velkomst, 400);
 }
 // ================= Stengt tilgang og avtale =================
 function visStengt(m){
