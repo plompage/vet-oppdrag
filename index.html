@@ -1834,6 +1834,12 @@ function sjekk(o){
   return ut;
 }
 function vaktNa(){ const t=Date.now(); return aktiveVakter().find(v=>new Date(v.fra).getTime()<=t && t<new Date(v.til).getTime()); }
+// Hvilke typer gjøremål som vises, velges av brukeren (ønske 17.12). Standard: alle på.
+const GJ_TYPER = [['dhp','Rapportere til Dyrehelseportalen','Tallet står fortsatt på «Rapport til Dyrehelseportalen» i Mer.'],['pab','Påbegynte besøk fra tidligere dager',''],['id','Dyr som mangler eller venter på øremerke',''],
+  ['dvp','DVP: registrering, avvik og frister',''],['kundenr','Kunder som mangler kundenummer fra Duett',''],['fors','Oppdrag fra tidligere dager som ikke er avsluttet','']];
+const gjType = k => { const t=String(k).split(':')[0]; return t==='idvent' ? 'id' : t.startsWith('dvp') ? 'dvp' : t; };
+const gjTypePa = t => (INN.b.gjTyper||{})[t]!==false;
+function settGjType(t, pa){ settBruker(b=>{ b.gjTyper=Object.assign({}, b.gjTyper||{}, {[t]:!!pa}); }); render(); }
 function gjoremal(){
   const ut=[];
   const urap=S.oppdrag.filter(dhpGjenstar);
@@ -1866,7 +1872,7 @@ function gjoremal(){
   if(mk.length) ut.push({k:'kundenr:'+mk.map(k=>k.nr).join(','), tittel:`${mk.length} ${mk.length===1?'kunde mangler':'kunder mangler'} kundenummer fra Duett`, under:`${mk.slice(0,2).map(k=>k.navn).join(', ')}${mk.length>2?' …':''} · oppdragene faktureres ikke før det er lagt inn`, gjor:`visKunde(${mk[0].nr})`});
   const fors=S.oppdrag.filter(o=>apen(o) && !pabegynt(o) && o.dato<TODAY);
   if(fors.length) ut.push({k:'fors', tittel:`${fors.length} oppdrag fra tidligere dager er ikke avsluttet`, under:`Det eldste er fra ${fmtDag(fors.map(o=>o.dato).sort()[0])}`, gjor:`go('oppdrag','idag')`});
-  return ut;
+  return ut.filter(x=>gjTypePa(gjType(x.k)));
 }
 function apneDhp(fra){ UI.dhp={fra, til:TODAY, vis:false, valg:{}}; go('dhp','idag'); }
 // Fra oppdraget: rapporten viser bare dette oppdraget, og «Tilbake» går til oppdraget igjen
@@ -3526,7 +3532,7 @@ const MI = {
 };
 ICON.dhp = ICON.dhp || MI.dhp;
 
-const APP_VERSJON = '17.12.2026 16.10';
+const APP_VERSJON = '17.12.2026 16.25';
 // Supportadressen står ikke i koden, som er offentlig på GitHub. Den hentes fra avtalen (Del 1, punkt 7),
 // som bare innloggede brukere kan lese. Endres adressen i en ny avtaleversjon, følger appen med.
 function supportEpost(){
@@ -3653,6 +3659,7 @@ const HVA_NYTT = [
   ['17.12.2026', 'Under Kunder kan du laste ned en mal (Excel) for kundelisten, fylle den ut og laste den opp. Produsentnummer blir også lest inn fra filen. Vil du ha hjelp, kan du sende kundelisten til oss fra samme sted.'],
   ['17.12.2026', 'Nye kunder kan lage konto selv og svare på noen korte spørsmål, så er praksisen klar. Til to-trinns innlogging er slått på, viser appen «Sikre kontoen» øverst.'],
   ['17.12.2026', 'Appen heter nå ViaVet og får ny adresse: app.viavet.no. Når den nye adressen er klar, får du beskjed i appen. Da åpner du app.viavet.no, logger inn og legger appen på hjemskjermen på nytt.'],
+  ['17.12.2026', 'Velg hva som skal stå i gjøremål på Arbeidsdagen: Mer → Innstillinger → Gjøremål.'],
   ['17.12.2026', 'Med veiledning på Mye står det korte tips øverst på sidene, i de viktigste vinduene og under feltene når du registrerer et dyr. Lukk dem med «Skjønner». Nye praksiser får et «Kom i gang»-kort på Arbeidsdagen.'],
   ['17.12.2026', 'Velg hvor mye veiledning du vil ha under Mer → Innstillinger: Mye, Noe eller Lite. På Lite ligger forklaringene bak «Forklaring», og advarsler vises alltid.'],
   ['17.12.2026', 'Kollegaer kan legges inn rett fra vaktvinduet i kalenderen: velg «+ Ny kollega» under «Hvem». Med «Lagre og legg til en til» legges hele vaktlaget inn på rad.'],
@@ -3852,6 +3859,7 @@ VIEWS.innstillinger = () => {
       `<div class="innblokk"><strong class="blk">Visning av gjøremål</strong>${innSeg([['alltid','Alltid'],['tider','Noen timer'],['av','Av']], g.modus, 'settGjModus', 'Visning av gjøremål')}
         ${g.modus==='tider'?`<div class="grid2"><div><label class="f" for="gj-fra">Fra kl.</label><input type="time" id="gj-fra" value="${g.fra}" onchange="settGjTid('fra',this.value)"></div><div><label class="f" for="gj-til">Til kl.</label><input type="time" id="gj-til" value="${g.til}" onchange="settGjTid('til',this.value)"></div></div>`:''}
         <span class="sub">${g.modus==='av'?'Gjøremålene vises ikke på Arbeidsdagen. Tallet på legemidler som ikke er rapportert, står fortsatt på «Rapport til Dyrehelseportalen» i Mer.':g.modus==='tider'?'Gjøremålene vises øverst på I dag bare mellom disse klokkeslettene.':'Gjøremålene vises alltid øverst på I dag. Hvert gjøremål kan slumres til i morgen.'}</span></div>`
+      + (g.modus==='av' ? '' : `<div class="innblokk"><strong class="blk">Hva skal stå i gjøremål?</strong></div>` + GJ_TYPER.filter(([t])=>t!=='dvp'||dvpPa()).map(([t,navn,sub])=>innRad('gj-'+t, navn, sub, bryter('gj-'+t, gjTypePa(t), `settGjType('${t}',this.checked)`))).join(''))
       + (slumretN ? `<div class="innrad"><div class="grow"><strong class="blk">${slumretN} ${slumretN===1?'gjøremål er':'gjøremål er'} slumret</strong><span class="sub">Kommer tilbake i morgen.</span></div><button class="btn sm" onclick="visSlumretIgjen()">Vis igjen nå</button></div>` : ''),
       'Gjelder deg, på alle enhetene dine.');
   }
