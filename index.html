@@ -801,6 +801,7 @@ body.middels .wrap{max-width:960px}
 }
 
 /* ---- Liste og detalj side om side fra 960 px (nettbrett liggende, Mac og PC) ---- */
+  .rute-lukk{display:none}
 @media (min-width:960px){
   .wrap.to{max-width:none;margin:0;padding:0;display:grid;grid-template-columns:minmax(340px,400px) minmax(0,1fr);height:calc(100vh - var(--over));height:calc(100dvh - var(--over))}
   .wrap.to>.rute-liste,.wrap.to>.rute-detalj{overflow-y:auto;overscroll-behavior:contain;padding:0 20px 32px;min-width:0}
@@ -808,6 +809,8 @@ body.middels .wrap{max-width:960px}
   .wrap.to>.rute-detalj{padding:0 28px 0;display:flex;flex-direction:column}
   .wrap.to>.rute-detalj>.detaljinn{max-width:880px;width:100%;margin:0 auto;flex:1 0 auto;padding:20px 0 32px}
   .wrap.to>.rute-detalj .tilbake.lukk{display:none}
+  .wrap.to .rute-lukk{position:sticky;top:0;z-index:3;display:flex;justify-content:flex-end;margin:-8px 0 4px}
+  .wrap.to .rute-lukk .btn{min-height:40px;background:var(--bg,#fff)}
   .wrap.to .handling{position:sticky;bottom:0;left:auto;right:auto;margin:0 -28px;padding:12px 28px;box-shadow:0 -1px 0 var(--line)}
   .wrap.to .handling .in{max-width:880px}
 }
@@ -1451,7 +1454,7 @@ function render(){
   if(to){
     const lKey=UI.fra||'idag', dKey=UI.current+'|'+UI.fane;
     main.className='wrap to';
-    main.innerHTML=`<section class="rute-liste" id="rute-liste" aria-label="Liste">${(VIEWS[lKey]||VIEWS.oppdrag)()}</section><section class="rute-detalj" id="rute-detalj" aria-label="Oppdraget"><div class="detaljinn" id="detaljinn">${VIEWS.detalj()}</div>${besok?handlingslinje(o):''}</section>`;
+    main.innerHTML=`<section class="rute-liste" id="rute-liste" aria-label="Liste">${(VIEWS[lKey]||VIEWS.oppdrag)()}</section><section class="rute-detalj" id="rute-detalj" aria-label="Oppdraget"><div class="detaljinn" id="detaljinn">${lKey!=='idag'?`<div class="rute-lukk noprint"><button class="btn liten" onclick="lukkRuteDetalj()" aria-label="Lukk oppdraget og vis ${lKey==='kalender'?'kalenderen':'listen'} i full bredde">✕ Lukk</button></div>`:''}${VIEWS.detalj()}</div>${besok?handlingslinje(o):''}</section>`;
     if(RUTE.liste===lKey) document.getElementById('rute-liste').scrollTop=lTopp;
     if(RUTE.detalj===dKey) document.getElementById('rute-detalj').scrollTop=dTopp;
     const nyListe = RUTE.liste!==lKey;
@@ -1471,6 +1474,8 @@ function render(){
   document.body.classList.toggle('besok', besok);
   holdSkjermPa(besok && skjermPaInn() && (UI.fane!=='info' || pabegynt(o)));
 }
+// Lukk oppdraget i høyre rute og vis kalenderen eller listen i full bredde igjen (ønske 17.12)
+function lukkRuteDetalj(){ UI.view=UI.fra||'idag'; UI.current=null; UI.dyrApen=null; UI.prisApen=null; OVERGANG='inn-fade'; render(); }
 function animer(el, k){ if(!el) return; el.classList.remove('inn-fram','inn-bak','inn-fade'); void el.offsetWidth; el.classList.add(k); }
 if(MQ_TO.addEventListener) MQ_TO.addEventListener('change', ()=>{ if(ME.medlem && !erIRedigering()) render(); });
 // Skjermen holdes på under besøket, så den ikke slukker mens journalen skrives. Slippes når besøket er ferdig.
@@ -3110,7 +3115,7 @@ VIEWS.kalender = () => {
     <div class="kgrid">${['ma','ti','on','to','fr','lø','sø'].map(x=>`<div class="kh">${x}</div>`).join('')}${cells}</div>
     <div class="row wrapf small muted" style="gap:14px;margin-top:8px">${lag?[{navn:minNavn(),meg:true}].concat(aktiveKolleger()).map(p=>`<span class="row" style="gap:5px;align-items:center"><b class="klegfarge" style="${fargeStil(p)}"></b>${esc(p.meg?'Du':p.navn.split(' ')[0])}</span>`).join(''):'<span><span class="kleg vakt"></span> Vakt</span>'}<span><span class="kleg n">2</span> Antall oppdrag</span><span class="row" style="gap:5px;align-items:center"><span class="khend" aria-hidden="true"></span> Hendelse</span>
       <button class="linkbtn" style="margin-left:auto" onclick="UI.kal.ym=TODAY.slice(0,7);UI.kal.dag=TODAY;render()">I dag</button></div>
-  </div></div><div class="kal-hoyre">
+  </div>${kanSkrive()?`<button class="btn" style="width:100%;margin-top:10px" onclick="icsDialog()">${IK.kalender||''}<span>Til egen kalender</span></button>`:''}</div><div class="kal-hoyre">
   <div class="row between dagtittel" style="margin:16px 0 6px"><h2 style="margin:0">${dag===TODAY?'I dag, '+esc(fmtDag(dag)):esc(stor(fmtDag(dag)))}</h2></div>
   <h3>Vakt</h3>
   ${vs.length?vs.map(vaktKort).join(''):tom(lag?'Ingen i vaktlaget har vakt denne dagen.':'Ingen vakt registrert denne dagen.')}
@@ -3466,7 +3471,7 @@ const MI = {
 };
 ICON.dhp = ICON.dhp || MI.dhp;
 
-const APP_VERSJON = '16.12.2026 10.30';
+const APP_VERSJON = '17.12.2026 07.40';
 // Supportadressen står ikke i koden, som er offentlig på GitHub. Den hentes fra avtalen (Del 1, punkt 7),
 // som bare innloggede brukere kan lese. Endres adressen i en ny avtaleversjon, følger appen med.
 function supportEpost(){
@@ -3492,6 +3497,8 @@ function hjelpSkjul(id){ UI.hjelpApen[id]=false; const l=skjulteHjelp(); if(!l.i
   ['ht-','hk-'].forEach(p=>{ const el=document.getElementById(p+id); if(el) el.remove(); }); toast('Skjult. Du kan vise den igjen under Innstillinger.'); }
 function hjelpVisAlle(){ try{ localStorage.removeItem(HJELP_NOKKEL); }catch(e){} render(); toast('Hjelpetekstene vises igjen'); }
 const HVA_NYTT = [
+  ['17.12.2026', 'På bred skjerm har oppdraget til høyre fått «✕ Lukk», så kalenderen eller listen vises i full bredde igjen.'],
+  ['17.12.2026', '«Til egen kalender» under kalenderen: last ned en kalenderfil med vakter, hendelser og eventuelt oppdrag, og legg den inn i kalenderen på telefonen eller i Google Kalender.'],
   ['16.12.2026', 'Medisiner legges inn slik de kjøpes: pakning (for eksempel flaske), innhold i ml og innkjøpspris uten mva, med påslag i % på pakningen og per ml. Appen regner ut salgsprisene, uten avrunding. Medisinlisten er regnet om med 10 % påslag.'],
   ['16.12.2026', 'Søppelbøtte ved «Endre» på dyret under Behandling: sletter dyret fra oppdraget etter bekreftelse.'],
   ['16.12.2026', 'Skriv ut journal og fakturagrunnlag for en valgt periode, under Mer → Data og sikkerhet. Kan også lagres som PDF. Fakturering kan skrive ut fakturagrunnlaget.'],
@@ -5283,6 +5290,54 @@ const settV9 = v => { if(DB.v9===v) return; const var_=DB.v9; DB.v9=v; try{ loca
   if(v===true && var_===false) S.vakter.filter(erHendelse).forEach(w=>{ delete SYNC.base['w:'+w.id]; }); };
 const v9Feil = e => !!e && /emne|vakter_type_check/i.test(e.message||'');
 const erHendelse = w => w && w.type==='hendelse';
+// ================= Kalenderfil (.ics) til egen kalender (ønske 17.12) =================
+// Lages på enheten og lastes ned eller deles. Filen er et øyeblikksbilde: senere endringer kommer ikke med av seg selv.
+// Oppdrag tas bare med når brukeren krysser av, og da bare kundenavn og sted, aldri henvendelse eller journal.
+function icsDialog(){
+  if(!UI.ics) UI.ics={vakter:true, hendelser:true, oppdrag:false, fra:addDays(-7), til:addDays(90)};
+  const f=UI.ics, sett=k=>`UI.ics.${k}=this.checked;icsDialog()`;
+  const n=icsHendelser(f).length;
+  modal(`<h2>Til egen kalender</h2>
+    <p class="small muted" style="margin-top:0">Lag en kalenderfil som telefonen eller Google Kalender kan legge inn. Filen viser det som ligger i ViaVet nå. Endringer senere må legges inn med en ny fil.</p>
+    <label class="check"><input type="checkbox" ${f.vakter?'checked':''} onchange="${sett('vakter')}"> Mine vakter</label>
+    <label class="check"><input type="checkbox" ${f.hendelser?'checked':''} onchange="${sett('hendelser')}"> Hendelser</label>
+    <label class="check"><input type="checkbox" ${f.oppdrag?'checked':''} onchange="${sett('oppdrag')}"> Oppdrag (bare kundenavn og sted)</label>
+    ${f.oppdrag?'<p class="ts" style="margin:4px 2px 0">Kundenavn kommer da inn i kalenderen på telefonen, og i Google Kalender hvis du bruker den. Henvendelse og journal kommer aldri med.</p>':''}
+    <div class="grid2" style="margin-top:8px"><div><label class="f" for="ics-fra">Fra</label><input type="date" id="ics-fra" value="${f.fra}" onchange="UI.ics.fra=this.value;icsDialog()"></div>
+      <div><label class="f" for="ics-til">Til</label><input type="date" id="ics-til" value="${f.til}" onchange="UI.ics.til=this.value;icsDialog()"></div></div>
+    <p class="small" style="margin:10px 2px 0">${n} ${n===1?'oppføring':'oppføringer'}</p>
+    <div class="row" style="justify-content:flex-end;gap:8px;margin-top:14px"><button class="btn" onclick="closeModal()">Lukk</button><button class="btn primary" onclick="icsLastNed()" ${n?'':'disabled'}>Last ned kalenderfil</button></div>`);
+}
+function icsHendelser(f){
+  const ut=[], fraMs=new Date(f.fra+'T00:00').getTime(), tilMs=new Date(addDays(1,f.til)+'T00:00').getTime();
+  const iPeriode=(a,b)=>a<tilMs && b>fraMs;
+  if(f.vakter) aktiveVakter().forEach(v=>{ const a=new Date(v.fra).getTime(), b=new Date(v.til).getTime(); if(iPeriode(a,b)) ut.push({uid:'vakt-'+v.id, fra:new Date(a), til:new Date(b), tittel:'Vakt'}); });
+  if(f.hendelser) S.vakter.filter(v=>!v.deleted && erHendelse(v) && !v.kollegaId).forEach(v=>{ const a=new Date(v.fra).getTime(), b=new Date(v.til).getTime(); if(!iPeriode(a,b)) return;
+    const heldag=new Date(v.fra).getHours()===0 && new Date(v.fra).getMinutes()===0 && (b-a)%864e5===0;
+    ut.push({uid:'hendelse-'+v.id, fra:new Date(a), til:new Date(b), heldag, tittel:v.emne||'Hendelse'}); });
+  if(f.oppdrag) S.oppdrag.filter(o=>o.status!=='avlyst' && o.dato>=f.fra && o.dato<=f.til).forEach(o=>{ const k=kunde(o.kundenr);
+    const tid=o.startTs || o.tid; const fra=tid?oppdragTid(o):null;
+    ut.push({uid:'oppdrag-'+o.id, fra:fra||new Date(o.dato+'T00:00'), til:fra?new Date(fra.getTime()+36e5):new Date(addDays(1,o.dato)+'T00:00'), heldag:!fra, tittel:`${typeTekst(o)}: ${k.navn}`, sted:[k.adresse,k.sted].filter(Boolean).join(', ')}); });
+  return ut;
+}
+const icsTekst = t => String(t||'').replace(/\\/g,'\\\\').replace(/;/g,'\\;').replace(/,/g,'\\,').replace(/\r?\n/g,'\\n');
+const icsUtc = d => d.toISOString().replace(/[-:]/g,'').replace(/\.\d{3}/,'');
+const icsDato = d => iso(d).replace(/-/g,'');
+function icsFold(l){ const ut=[]; while(l.length>74){ ut.push(l.slice(0,74)); l=' '+l.slice(74); } ut.push(l); return ut.join('\r\n'); }
+function icsFil(f){
+  const naa=icsUtc(new Date()), l=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Daltek//ViaVet//NO','CALSCALE:GREGORIAN','METHOD:PUBLISH','X-WR-CALNAME:ViaVet'];
+  icsHendelser(f).forEach(e=>{ l.push('BEGIN:VEVENT','UID:'+e.uid+'@viavet.no','DTSTAMP:'+naa);
+    if(e.heldag){ l.push('DTSTART;VALUE=DATE:'+icsDato(e.fra),'DTEND;VALUE=DATE:'+icsDato(e.til)); } else { l.push('DTSTART:'+icsUtc(e.fra),'DTEND:'+icsUtc(e.til)); }
+    l.push('SUMMARY:'+icsTekst(e.tittel)); if(e.sted) l.push('LOCATION:'+icsTekst(e.sted)); l.push('END:VEVENT'); });
+  l.push('END:VCALENDAR'); return l.map(icsFold).join('\r\n')+'\r\n';
+}
+async function icsLastNed(){
+  const f=UI.ics, tekst=icsFil(f), navn=`viavet-kalender-${TODAY}.ics`, blob=new Blob([tekst],{type:'text/calendar;charset=utf-8'});
+  try{ const fil=new File([blob], navn, {type:'text/calendar'});
+    if(navigator.canShare && navigator.canShare({files:[fil]}) && /Android|iPhone|iPad/i.test(navigator.userAgent)){ await navigator.share({files:[fil], title:'ViaVet-kalender'}); closeModal(); return; } }catch(e){ if(e && e.name==='AbortError') return; }
+  const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=navn; document.body.appendChild(a); a.click(); setTimeout(()=>{ URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+  closeModal(); toast('Kalenderfilen er lastet ned. Åpne den for å legge inn i kalenderen.');
+}
 const v6Feil = e => !!e && (manglerTabell(e) || /kollega_id|'type'|semin/i.test(e.message||''));
 const tilVakt = w => Object.assign({id:w.id, praksis_id:P(), fra:w.fra, til:w.til, serie:w.serie||null, deleted:!!w.deleted},
   DB.v6===false ? {} : {kollega_id:w.kollegaId||null, type:w.type||'vakt'}, erHendelse(w) ? {emne:w.emne||''} : {});
