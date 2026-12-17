@@ -465,6 +465,14 @@ nav.tabs button>span{white-space:nowrap;letter-spacing:-.01em}
 .hjelpetikett{margin:10px 0 4px}
 .hjelpetikett label.f{margin:0}
 .hjelpikon{display:inline-grid;place-items:center;width:28px;height:28px;border-radius:50%;border:1.5px solid var(--brand);background:transparent;color:var(--brandink);font:700 15px/1 Georgia,serif;font-style:italic;cursor:pointer;position:relative}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.tipskort{display:flex;gap:10px;align-items:flex-start;background:var(--brand-2);border-radius:10px;padding:10px 12px;margin:8px 0 12px;font-size:14px;line-height:1.45}
+.tipskort .linkbtn{flex:none;white-space:nowrap}
+.komigang h2{font-size:17px;margin:0 0 2px}
+.komigang .kgsteg{display:flex;align-items:center;gap:10px;width:100%;min-height:48px;padding:8px 0;border:0;border-top:1px solid var(--line);background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}
+.komigang .kgsteg[disabled]{cursor:default;color:var(--muted)}
+.komigang .kgmerke{flex:none;display:inline-grid;place-items:center;width:24px;height:24px;border-radius:50%;border:1.5px solid var(--brand);font-size:14px;font-weight:700}
+.komigang .kgsteg[disabled] .kgmerke{background:var(--brand);color:var(--onbrand)}
 .forklknapp{display:inline-flex;align-items:center;gap:6px;border:0;background:none;color:var(--brandink);font:600 13px/1 inherit;padding:6px 2px;min-height:32px;cursor:pointer}
 .forklknapp i{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;border:1.5px solid var(--brand);font:700 12px/1 Georgia,serif}
 .forklknapp[aria-expanded="true"] i{background:var(--brand);color:var(--onbrand)}
@@ -1881,6 +1889,7 @@ VIEWS.idag = () => {
   const g=gjVises() ? gjoremal().filter(x=>!slumret(x.k)) : [], v=vaktNa(), ferdige=S.oppdrag.filter(o=>o.dato===TODAY && !apen(o)).length;
   const lv = !v && vaktlagPa() ? lagVaktNa() : null, lk = lv ? kollega(lv.kollegaId) : null;
   let h=`<h1 style="margin-bottom:0">Arbeidsdagen</h1><div class="small muted" style="margin-bottom:12px">${esc(stor(fmtDag(TODAY)))} · ${v?'På vakt til '+esc(fmtKort(iso(new Date(v.til))))+' kl. '+fmtKl(v.til):'Ikke på vakt'+nesteVaktTekst()}${lk?` · Vakt nå: ${lk.tlf?`<a class="vaktna" href="${telLenke(lk.tlf)}" aria-label="Vakt nå: ${esc(lk.navn)}. Ring">${esc(lk.navn)}</a>`:esc(lk.navn)}`:''}</div>`;
+  h+=komIGang()+'<!--tips-->';
   const hi=dagHendelser(TODAY);
   if(hi.length) h+=`<div class="hendidag">${hi.map(x=>`<button class="hendlinje" onclick="UI.kal.ym=TODAY.slice(0,7);UI.kal.dag=TODAY;go('kalender')"><span class="khend" aria-hidden="true"></span><span class="grow"><strong>${esc(x.emne||'Hendelse')}</strong>${hendTid(x)?` · ${esc(hendTid(x))}`:''}</span>${IK.pil}</button>`).join('')}</div>`;
   if(g.length){ const lukket=!!INN.b.gjSammen;
@@ -1979,7 +1988,7 @@ VIEWS.oppdrag = () => {
     let any=false;
     for(const [t,f] of [['Fra tidligere dager',o=>o.dato<TODAY],['I dag',o=>o.dato===TODAY],['Kommende',o=>o.dato>TODAY]]){
       const l=open.filter(f); if(!l.length) continue; any=true; h+=`<h3>${t}</h3>`+l.map(oppdragKort).join(''); }
-    if(!any) h+=`<div class="empty">Ingen åpne oppdrag.${kanSkrive()?' Trykk på pluss-knappen for å legge inn en bestilling.':''}</div>`;
+    if(!any) h+=`<div class="empty">Ingen åpne oppdrag.</div>${kanSkrive()?'<button class="btn primary" style="width:100%" onclick="nyBestilling()">+ Ny bestilling</button>':''}`;
   } else {
     const done=S.oppdrag.filter(o=>!apen(o)).sort((a,b)=>b.dato.localeCompare(a.dato));
     h+= done.length ? done.map(oppdragKort).join('') : '<div class="empty">Ingen avsluttede oppdrag ennå.</div>';
@@ -2213,7 +2222,7 @@ VIEWS.detalj = () => {
     ${planMerker(o)?`<div class="planmerker">${planMerker(o)}</div>`:''}
     ${dhpGjenstar(o) ? `<button class="dhplenke noprint" onclick="apneDhpFor('${o.id}')"><span class="merke varsel">Ikke rapportert</span><span>til Dyrehelseportalen</span>${IK.pil}</button>` : ''}
     <div class="row noprint" style="gap:8px;margin:10px 0 12px">${kontaktKnapper(k, o)}${ed?`<button class="btn ikon" aria-label="Flere valg: flytt, ny kontroll, avlys" onclick="besokMeny()">${IK.mer}</button>`:''}</div>
-    <div class="seg noprint" role="tablist">${[['info','Info'],['behandling','Behandling'+(n?' · '+n:'')],['avslutt','Fullfør']].map(([f,t])=>`<button role="tab" aria-selected="${fane===f}" class="${fane===f?'on':''}" onclick="byttFane('${f}')">${t}</button>`).join('')}</div>`;
+    <div class="seg noprint" role="tablist">${[['info','Info'],['behandling','Behandling'+(n?' · '+n:'')],['avslutt','Fullfør']].map(([f,t])=>`<button role="tab" aria-selected="${fane===f}" class="${fane===f?'on':''}" onclick="byttFane('${f}')">${t}</button>`).join('')}</div><!--tips-->`;
   h += fane==='info' ? faneInfo(o,k,ed) : fane==='behandling' ? faneBehandling(o,k,ed) : faneAvslutt(o,k,ed);
   return h+'<div style="height:60px"></div>';
 };
@@ -2996,7 +3005,7 @@ function brukMal(i,id){
 VIEWS.maler = () => `${tilbakeKnapp('meny')}<h1 style="margin-top:2px">Journalmaler</h1>
   <p class="small muted forkl" style="margin-top:-4px">En mal fyller ut diagnose og behandling på et dyr og foreslår medisiner. Koble malen til tjenester, så foreslås den når tjenesten legges på oppdraget.</p>
   <button class="btn primary" onclick="nyMal()" style="margin-bottom:12px">+ Ny mal</button>
-  ${aktiveMaler().length?`<div class="card list0">${aktiveMaler().map(m=>`<button class="rad" onclick="redigerMal('${m.id}')"><span class="grow"><strong class="blk">${esc(m.navn)}</strong><span class="sub">${m.tjenester.length} tjenester · ${m.medisiner.length} medisiner${malResultat(m)?' · resultat: '+esc(malResultat(m).join(' / ').toLowerCase()):''}</span></span>${IK.pil}</button>`).join('')}</div>`:'<div class="empty">Ingen maler ennå.</div>'}`;
+  ${aktiveMaler().length?`<div class="card list0">${aktiveMaler().map(m=>`<button class="rad" onclick="redigerMal('${m.id}')"><span class="grow"><strong class="blk">${esc(m.navn)}</strong><span class="sub">${m.tjenester.length} tjenester · ${m.medisiner.length} medisiner${malResultat(m)?' · resultat: '+esc(malResultat(m).join(' / ').toLowerCase()):''}</span></span>${IK.pil}</button>`).join('')}</div>`:'<div class="empty">Ingen maler ennå. Lag den første med «+ Ny mal», eller trykk «Lagre som mal» på et dyr under Behandling.</div>'}`;
 // Lagre det som er registrert på dyret som journalmal (ønske 10.12): diagnose med kode, behandling og medisiner med mengde og enhet.
 // Øremerke, notat og resultat gjelder bare dette dyret og tas ikke med.
 const kanLagreSomMal = d => !!((d.diagnose||'').trim() || (d.behandling||'').trim() || (d.medisiner||[]).length);
@@ -3505,7 +3514,7 @@ const MI = {
 };
 ICON.dhp = ICON.dhp || MI.dhp;
 
-const APP_VERSJON = '17.12.2026 09.10';
+const APP_VERSJON = '17.12.2026 10.30';
 // Supportadressen står ikke i koden, som er offentlig på GitHub. Den hentes fra avtalen (Del 1, punkt 7),
 // som bare innloggede brukere kan lese. Endres adressen i en ny avtaleversjon, følger appen med.
 function supportEpost(){
@@ -3534,6 +3543,54 @@ function veilPass(){
   });
 }
 document.addEventListener('DOMContentLoaded', ()=>{ let venter=false; new MutationObserver(()=>{ if(venter) return; venter=true; Promise.resolve().then(()=>{ venter=false; veilPass(); }); }).observe(document.body, {childList:true, subtree:true}); });
+// ---------- Tips på stedet og «Kom i gang» (runde 2, 17.12) ----------
+// Tipsene vises bare på Mye, står rett under overskriften og lukkes med «Skjønner». Lukkede tips følger brukeren.
+// Etter fem lukkede tips spør appen én gang om brukeren vil ha mindre veiledning.
+const TIPS = {
+  idag:{vet:true, t:'Her står dagens besøk i den rekkefølgen du kjører. «Start besøk» åpner det neste.'},
+  kalender:{vet:true, t:'Trykk på en dag for å se besøkene og legge inn vakt eller hendelse.'},
+  kunder:{vet:true, t:'Trykk på en kunde for å se oppdragene og legge inn en ny bestilling.', nar:()=>S.kunder.length>0},
+  'detalj:info':{vet:true, t:'Et besøk har tre steg: Info før du drar, Behandling ute på gården og Fullfør til slutt.'},
+  'detalj:behandling':{vet:true, t:'Legg inn dyrene først. Diagnose, behandling og medisin fører du på hvert dyr.'},
+  'detalj:avslutt':{vet:true, t:'Sjekk tjenester og priser. Når du fullfører, går oppdraget videre til fakturering.'},
+  medisiner:{vet:true, t:'Trykk på en medisin for å endre innkjøpspris, påslag og enheter.', nar:()=>S.medisiner.length>0},
+  meny:{t:'Lister, rapporter og innstillinger ligger her. Hvor mye veiledning du får, velger du under Innstillinger.'} };
+const tipsLukket = () => INN.b.tipsLukket||[];
+function tipsKort(id){
+  const x=TIPS[id]; if(!x || veilNiva()!=='mye' || tipsLukket().includes(id)) return '';
+  if(x.vet && !(kanSkrive() && isMia())) return '';
+  if(x.nar && !x.nar()) return '';
+  return `<div class="tipskort noprint" role="note"><span class="grow">${esc(x.t)}</span><button type="button" class="linkbtn" onclick="tipsLukk('${id}')">Skjønner</button></div>`;
+}
+function tipsLukk(id){
+  settBruker(b=>{ b.tipsLukket=(b.tipsLukket||[]).filter(x=>x!==id).concat(id); });
+  render();
+  if(tipsLukket().length>=5 && !INN.b.veilSpurt && veilNiva()==='mye'){
+    settBruker(b=>{ b.veilSpurt=true; });
+    modal(`<h2>Vil du ha mindre veiledning?</h2><p>Du har lukket flere tips. Du kan skjule resten av tipsene og beholde forklaringene. Du kan endre det når som helst under Mer → Innstillinger.</p>
+      <div class="row wrapf" style="justify-content:flex-end;gap:8px;margin-top:16px"><button class="btn" onclick="closeModal()">Behold tipsene</button><button class="btn primary" onclick="closeModal();settVeiledning('noe');toast('Tipsene er skjult')">Skjul tipsene</button></div>`);
+  }
+}
+function tipsVisAlle(){ settBruker(b=>{ b.tipsLukket=[]; b.komIGangLukket=false; }); render(); toast('Tipsene vises igjen'); }
+// «Kom i gang» på Arbeidsdagen for nye praksiser. Stegene hakes av når de faktisk er gjort.
+function komIGangSteg(){
+  const l=[['Legg inn kundene', S.kunder.length>0, "go('kunder')"], ['Legg inn medisinlisten', S.medisiner.length>0, "go('medisiner','meny')"], ['Legg inn den første bestillingen', S.oppdrag.length>0, 'nyBestilling()']];
+  if(vaktlagPa() && DB.v6===true) l.push(['Legg inn kollegaene i vaktlaget (valgfritt)', aktiveKolleger().length>0, "go('vaktlag','meny')", true]);
+  return l;
+}
+function komIGang(){
+  if(!(kanSkrive() && isMia()) || veilNiva()==='lite' || INN.b.komIGangLukket) return '';
+  const l=komIGangSteg(); if(l.filter(x=>!x[3]).every(x=>x[1])) return '';
+  const gjort=l.filter(x=>x[1]).length;
+  return `<section class="card komigang" aria-labelledby="kg-t"><div class="row between" style="gap:8px;align-items:flex-start"><div><h2 id="kg-t">Kom i gang</h2><p class="small muted" style="margin:0 0 8px">${gjort} av ${l.length} er gjort</p></div><button class="linkbtn" onclick="komIGangLukk()">Skjul</button></div>
+    ${l.map(([t,ok,gjor])=>`<button class="kgsteg" ${ok?'disabled':`onclick="${gjor}"`}><span class="kgmerke" aria-hidden="true">${ok?'✓':''}</span><span class="grow">${t}${ok?'<span class="sr"> (gjort)</span>':''}</span>${ok?'':IK.pil}</button>`).join('')}</section>`;
+}
+function komIGangLukk(){ settBruker(b=>{ b.komIGangLukket=true; }); render(); toast('Skjult. Du kan vise den igjen under Innstillinger.'); }
+// Tipset settes inn ved <!--tips--> i siden, ellers rett under overskriften
+function medTips(navn, f){ return () => { const h=f(); if(typeof h!=='string') return h;
+  const t=tipsKort(navn==='detalj' ? 'detalj:'+(UI.fane||'info') : navn);
+  if(h.includes('<!--tips-->')) return h.replace('<!--tips-->', t);
+  if(!t) return h; const i=h.indexOf('</h1>'); return i<0 ? t+h : h.slice(0,i+5)+t+h.slice(i+5); }; }
 // ---------- Hjelpetekster bak et i-ikon ----------
 // Teksten vises når man trykker på ikonet. «Ikke vis igjen» skjuler ikonet på denne enheten. Innstillinger kan vise dem igjen.
 const HJELP = {
@@ -3553,6 +3610,7 @@ function hjelpSkjul(id){ UI.hjelpApen[id]=false; const l=skjulteHjelp(); if(!l.i
 function hjelpVisAlle(){ try{ localStorage.removeItem(HJELP_NOKKEL); }catch(e){} render(); toast('Hjelpetekstene vises igjen'); }
 const HVA_NYTT = [
   ['17.12.2026', 'Appen heter nå ViaVet og får ny adresse: app.viavet.no. Når den nye adressen er klar, får du beskjed i appen. Da åpner du app.viavet.no, logger inn og legger appen på hjemskjermen på nytt.'],
+  ['17.12.2026', 'Med veiledning på Mye står det korte tips øverst på de viktigste sidene. Lukk dem med «Skjønner». Nye praksiser får et «Kom i gang»-kort på Arbeidsdagen.'],
   ['17.12.2026', 'Velg hvor mye veiledning du vil ha under Mer → Innstillinger: Mye, Noe eller Lite. På Lite ligger forklaringene bak «Forklaring», og advarsler vises alltid.'],
   ['17.12.2026', 'Kollegaer kan legges inn rett fra vaktvinduet i kalenderen: velg «+ Ny kollega» under «Hvem». Med «Lagre og legg til en til» legges hele vaktlaget inn på rad.'],
   ['17.12.2026', 'På bred skjerm har oppdraget til høyre fått «✕ Lukk», så kalenderen eller listen vises i full bredde igjen.'],
@@ -3745,7 +3803,7 @@ VIEWS.innstillinger = () => {
   h+=innGruppe('Veiledning',
     `<div class="innblokk"><strong class="blk">Hvor mye veiledning vil du ha?</strong>${innSeg([['mye','Mye'],['noe','Noe'],['lite','Lite']], veilNiva(), 'settVeiledning', 'Veiledning')}
       <span class="sub">${VEIL_TEKST[veilNiva()]}</span></div>`,
-    'Gjelder deg, på alle enhetene dine.');
+    'Gjelder deg, på alle enhetene dine.' + (tipsLukket().length || INN.b.komIGangLukket ? ` <button class="linkbtn" style="font-size:inherit" onclick="tipsVisAlle()">Vis lukkede tips igjen</button>` : ''));
   if(vet){
     h+=innGruppe('Gjøremål',
       `<div class="innblokk"><strong class="blk">Visning av gjøremål</strong>${innSeg([['alltid','Alltid'],['tider','Noen timer'],['av','Av']], g.modus, 'settGjModus', 'Visning av gjøremål')}
@@ -5620,6 +5678,7 @@ async function flyttemelding(){
   document.body.appendChild(d);
   d.querySelector('a').focus();
 }
+Object.keys(VIEWS).forEach(k=>{ VIEWS[k]=medTips(k, VIEWS[k]); });
 brukTema();
 fortsett();
 setTimeout(flyttemelding, 1500);
