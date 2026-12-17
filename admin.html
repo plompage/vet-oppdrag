@@ -772,8 +772,21 @@ async function apneSak(id){
 }
 // Skjermbilder fra kunden ligger i en privat lagringsplass og hentes bare når saken vises
 const VEDL_BOT='support-vedlegg', BILDER={}, STI_OK=/^[0-9a-z-]{1,40}\/[0-9a-z-]{8,40}\.jpg$/i;
-const sakStier = () => (A.sup.meldinger||[]).flatMap(m=>(m.vedlegg||[]).filter(p=>STI_OK.test(p)));
+// Filer kunden har sendt (kundelisten): Excel, CSV eller PDF. Slettes sammen med bildene når saken lukkes.
+const FIL_OK=/^[0-9a-z-]{1,40}\/[0-9a-z-]{8,40}\.(xlsx|xls|csv|pdf)$/i;
+const sakStier = () => (A.sup.meldinger||[]).flatMap(m=>(m.vedlegg||[]).filter(p=>STI_OK.test(p)||FIL_OK.test(p)));
+const filnavnRens = n => String(n||'').replace(/[^\p{L}\p{N} ._-]/gu,'').slice(0,80);
+async function sakFilLast(p, navn){
+  const r=await sb.storage.from(VEDL_BOT).download(p);
+  if(r.error || !r.data){ alert(/not.?found|404/i.test(String(r.error&&(r.error.message||r.error.statusCode)||''))?'Filen er slettet.':'Kunne ikke hente filen.'); return; }
+  const u=URL.createObjectURL(r.data), el=document.createElement('a'); el.href=u; el.download=navn||p.split('/').pop(); document.body.appendChild(el); el.click(); setTimeout(()=>{ URL.revokeObjectURL(u); el.remove(); },2000);
+}
 function sakBilder(m){
+  const f=(m.vedlegg||[]).filter(p=>FIL_OK.test(p)), fn=filnavnRens(m.info&&m.info.filnavn);
+  const filer = f.length ? `<div class="vedl-vis">${f.map(p=>`<button type="button" class="btn sm" onclick="sakFilLast('${p}','${esc(fn)}')">Last ned ${esc(fn||'filen')}</button>`).join('')}</div>` : '';
+  return filer + sakBilderVis(m);
+}
+function sakBilderVis(m){
   const l=(m.vedlegg||[]).filter(p=>STI_OK.test(p)), n=m.info && +m.info.vedlegg_slettet;
   if(!l.length && !n) return '';
   setTimeout(sakBilderFyll,0);

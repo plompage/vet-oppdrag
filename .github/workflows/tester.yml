@@ -33,3 +33,6 @@ jobs:
       - name: Registrering i appen og Sikre kontoen
         if: always()
         run: python3 tests/registrering.py
+      - name: Kundeliste, mal og hjelp med import
+        if: always()
+        run: python3 tests/kundeliste.py

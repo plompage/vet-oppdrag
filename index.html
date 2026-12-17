@@ -3373,7 +3373,9 @@ const importKnapp = stor => `<label class="btn${stor?' primary stor':''}" style=
 VIEWS.kunder = () => {
   const q=(UI.kq||'').trim(), ed=isMia()&&kanSkrive();
   let h=`<h1>Kunder</h1><input type="search" placeholder="${isMia()?'Søk kunde, øremerke eller oppdragsnr.':'Søk kunde eller oppdragsnr.'}" value="${esc(UI.kq||'')}" oninput="UI.kq=this.value;sokRes()" style="margin-bottom:10px" aria-label="Søk">`;
-  if(!S.kunder.length) return h+`<div class="empty">Ingen kunder ennå.${ed?'<br>Importer kundelisten fra Duett for å komme i gang.':''}</div>${ed?importKnapp(true)+'<button class="btn" style="width:100%;margin-top:8px" onclick="nyKundeDialog(false)">+ Ny kunde</button>':''}<div style="height:40px"></div>`;
+  if(!S.kunder.length) return h+`<div class="empty">Ingen kunder ennå.</div>${ed?`<div class="card" style="margin-bottom:12px"><p class="small" style="margin:0 0 6px"><strong>Har du en kundeliste?</strong> Last den opp som Excel-fil (.xlsx) eller CSV-fil.</p>
+    <p class="small" style="margin:0">Du kan bruke kundeeksporten fra regnskapsprogrammet, for eksempel Duett. Har du ikke det, last ned malen, fyll inn kundene og last den opp igjen. Vil du heller at vi gjør det, send oss listen.</p></div>
+    ${importKnapp(true)}<button class="btn" style="width:100%;margin-top:8px" onclick="lastNedKundemal()">Last ned mal (Excel)</button><button class="btn" style="width:100%;margin-top:8px" onclick="kundelisteHjelp()">Få hjelp med kundelisten</button><button class="btn" style="width:100%;margin-top:8px" onclick="nyKundeDialog(false)">+ Ny kunde</button>`:''}<div style="height:40px"></div>`;
   const kl = q ? rangert(S.kunder, q, k=>[k.navn,k.nr,k.sted,k.kontakt,k.produsentnr,k.tlf].filter(Boolean).join(' ')) : S.kunder.slice().sort((x,y)=>(erMidl(y)-erMidl(x)) || x.navn.localeCompare(y.navn,'nb'));
   const dt = q.length>=3 ? dyrTreff(q) : [], ot = q.length>=3 ? S.oppdrag.filter(o=>o.nr && String(o.nr).includes(q)).slice(0,6) : [];
   const ant={}; S.oppdrag.forEach(o=>{ ant[o.kundenr]=(ant[o.kundenr]||0)+1; });
@@ -3397,7 +3399,7 @@ VIEWS.kunder = () => {
   if(q && (dt.length||ot.length) && kl.length) h+=`<h3>Kunder</h3>`;
   if(kl.length) h+=`<div class="card list0">${kl.slice(0,q?50:5000).map(k=>`<button class="rad" onclick="visKunde(${k.nr})"><span class="grow"><strong class="blk">${esc(k.navn)}</strong><span class="sub">${erMidl(k)?'<span class="varseltekst">Mangler kundenr.</span>':k.nr}${k.sted?' · '+esc(k.sted):''}${k.kontakt?' · '+esc(k.kontakt):''}</span></span>${dvpMerke(k.nr)}${ant[k.nr]?`<span class="ts">${ant[k.nr]} oppdrag</span>`:''}${IK.pil}</button>`).join('')}</div>`;
   else if(!dt.length && !ot.length) h+=`<div class="empty">Ingenting passer søket.</div>`;
-  h+=`<div class="row wrapf" style="gap:8px;margin-top:12px">${ed?'<button class="btn" onclick="nyKundeDialog(false,UI.kq||\'\')">+ Ny kunde</button>':''}<button class="btn" onclick="avansertSok()">Avansert søk</button>${ed?importKnapp(false):''}</div>
+  h+=`<div class="row wrapf" style="gap:8px;margin-top:12px">${ed?'<button class="btn" onclick="nyKundeDialog(false,UI.kq||\'\')">+ Ny kunde</button>':''}<button class="btn" onclick="avansertSok()">Avansert søk</button>${ed?importKnapp(false)+'<button class="btn" onclick="lastNedKundemal()">Last ned mal</button><button class="btn" onclick="kundelisteHjelp()">Få hjelp med import</button>':''}</div>
     <div class="ts" style="margin:10px 2px 0">${S.kunder.length} kunder.</div>`;
   return h+'<div style="height:40px"></div>';
 };
@@ -3616,6 +3618,7 @@ function hjelpSkjul(id){ UI.hjelpApen[id]=false; const l=skjulteHjelp(); if(!l.i
   ['ht-','hk-'].forEach(p=>{ const el=document.getElementById(p+id); if(el) el.remove(); }); toast('Skjult. Du kan vise den igjen under Innstillinger.'); }
 function hjelpVisAlle(){ try{ localStorage.removeItem(HJELP_NOKKEL); }catch(e){} render(); toast('Hjelpetekstene vises igjen'); }
 const HVA_NYTT = [
+  ['17.12.2026', 'Under Kunder kan du laste ned en mal (Excel) for kundelisten, fylle den ut og laste den opp. Produsentnummer blir også lest inn fra filen. Vil du ha hjelp, kan du sende kundelisten til oss fra samme sted.'],
   ['17.12.2026', 'Nye kunder kan lage konto selv og svare på noen korte spørsmål, så er praksisen klar. Til to-trinns innlogging er slått på, viser appen «Sikre kontoen» øverst.'],
   ['17.12.2026', 'Appen heter nå ViaVet og får ny adresse: app.viavet.no. Når den nye adressen er klar, får du beskjed i appen. Da åpner du app.viavet.no, logger inn og legger appen på hjemskjermen på nytt.'],
   ['17.12.2026', 'Med veiledning på Mye står det korte tips øverst på de viktigste sidene. Lukk dem med «Skjønner». Nye praksiser får et «Kom i gang»-kort på Arbeidsdagen.'],
@@ -4071,9 +4074,65 @@ async function sladdFerdig(){
   try{ await vedlTegn(b); }catch(e){ toast('Kunne ikke lagre bildet'); }
   closeModal(); vedlOppdater(SLADD.k); sladdNeste();
 }
+// ---------- Hjelp med kundelisten: kunden sender filen til support ----------
+// Filen lastes opp som den er til den private lagringsplassen for vedlegg (schema_v7.sql), i brukerens egen mappe,
+// og legges ved en supportmelding. Bare kunden og administrator kan hente den, og den slettes når saken lukkes.
+const FIL_OK = /^[0-9a-z-]{1,40}\/[0-9a-z-]{8,40}\.(xlsx|xls|csv|pdf)$/i;
+const FIL_TYPER = {xlsx:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', xls:'application/vnd.ms-excel', csv:'text/csv', pdf:'application/pdf'};
+const filnavnRens = n => String(n||'').replace(/[^\p{L}\p{N} ._-]/gu,'').slice(0,80);
+const KL = {fil:null};
+function kundelisteHjelp(){
+  if(MSG.db===false || VEDL.ok===false){ const a=supportEpost();
+    return modal(`<h2>Få hjelp med kundelisten</h2><p class="small">Send kundelisten på e-post${a?` til <strong>${esc(a)}</strong>`:''}, så legger vi den inn for deg.</p><div class="row" style="justify-content:flex-end;margin-top:12px"><button class="btn" onclick="closeModal()">Lukk</button></div>`); }
+  KL.fil=null;
+  modal(`<h2>Få hjelp med kundelisten</h2>
+    <p class="small">Send oss kundelisten slik du har den, så legger vi den inn for deg. Det kan være en eksport fra regnskapsprogrammet, et regneark eller en PDF.</p>
+    <label class="btn" style="cursor:pointer;width:100%;margin-top:4px">Velg fil …<input type="file" id="kl-f" accept=".xlsx,.xls,.csv,.pdf" style="display:none" onchange="kundelisteValgt(this.files[0])"></label>
+    <p class="small" id="kl-navn" style="margin:6px 0 0" aria-live="polite">Excel, CSV eller PDF, høyst 2 MB.</p>
+    <label class="f" for="kl-t">Melding <span class="muted">(valgfritt)</span></label>
+    <textarea id="kl-t" rows="3" placeholder="For eksempel hvilket program listen kommer fra"></textarea>
+    <p class="small muted" style="margin:8px 0 0">Bare du og ViaVet kan åpne filen. Den slettes når saken er lukket. Du får svar under Mer → Hjelp og kontakt.</p>
+    <div class="row" style="justify-content:flex-end;gap:8px;margin-top:12px"><button class="btn" onclick="closeModal()">Avbryt</button><button class="btn primary" id="kl-b" onclick="kundelisteSend()">Send til ViaVet</button></div>`);
+}
+function kundelisteValgt(f){
+  const el=document.getElementById('kl-navn'); KL.fil=null; if(!f) return;
+  const ext=(f.name.split('.').pop()||'').toLowerCase();
+  if(!FIL_TYPER[ext]){ el.textContent='Velg en Excel-, CSV- eller PDF-fil.'; return; }
+  if(f.size>2*1024*1024){ el.textContent='Filen er større enn 2 MB. Send den på e-post i stedet, eller del den opp.'; return; }
+  KL.fil=f; el.innerHTML=`Valgt: <strong>${esc(filnavnRens(f.name))}</strong>`;
+}
+async function kundelisteSend(){
+  if(!KL.fil){ toast('Velg filen først'); return; }
+  if(navigator.onLine===false){ toast('Uten nett. Prøv igjen når du er på nett.'); return; }
+  const b=document.getElementById('kl-b'); b.disabled=true; b.textContent='Laster opp …';
+  const f=KL.fil, ext=f.name.split('.').pop().toLowerCase(), sti=ME.user.id+'/'+uid()+'.'+ext;
+  const tekst=['Hjelp med å legge inn kundelisten.', (document.getElementById('kl-t').value||'').trim()].filter(Boolean).join('\n\n');
+  try{
+    const u=await sb.storage.from(VEDL.bot).upload(sti, f, {contentType:FIL_TYPER[ext], upsert:false});
+    if(u.error) throw Object.assign(new Error(u.error.message||'Opplastingen feilet'),{vedlegg:true});
+    b.textContent='Sender …';
+    const r=await sb.rpc('support_send',{p_traad:null, p_type:'sporsmal', p_tekst:tekst, p_info:{versjon:APP_VERSJON, rolle:'veterinær', enhet:navigator.userAgent, filnavn:filnavnRens(f.name), kundeliste:true}, p_vedlegg:[sti]});
+    if(r.error){ vedlSlettFiler([sti]); throw r.error; }
+    MSG.traad=r.data; closeModal(); await meldHent(); UI.retur='kunder'; UI.view='melding'; render(); toast('Kundelisten er sendt. Du får svar her.');
+  }catch(e){ b.disabled=false; b.textContent='Send til ViaVet';
+    const t=String((e&&e.message)||e);
+    if(/mime|type.*not.*(allowed|supported)|invalid.*type/i.test(t)) toast('Denne filtypen kan ikke sendes ennå. Send kundelisten på e-post.');
+    else if(/size|too large|exceeded/i.test(t)) toast('Filen er for stor. Send den på e-post i stedet.');
+    else toast('Kunne ikke sende filen: '+oversett(t)); }
+}
+async function vedlFilLast(p, navn){
+  const r=await sb.storage.from(VEDL.bot).download(p);
+  if(r.error || !r.data){ toast(/not.?found|404/i.test(String(r.error&&(r.error.message||r.error.statusCode)||''))?'Filen er slettet':'Kunne ikke hente filen'); return; }
+  lastNedBlob(r.data, navn || p.split('/').pop());
+}
 // Bildene i en sendt melding hentes fra lagringsplassen når tråden vises
 function vedlVis(m){
   const l=(m.vedlegg||[]).filter(p=>STI_OK.test(p)), s=m.info && +m.info.vedlegg_slettet;
+  const f=(m.vedlegg||[]).filter(p=>FIL_OK.test(p));
+  if(f.length) return `<div class="vedl-vis">${f.map(p=>`<button type="button" class="btn sm" onclick="vedlFilLast('${p}','${esc(filnavnRens(m.info&&m.info.filnavn)||'')}')">${IK.fil||''}Last ned ${esc(filnavnRens(m.info&&m.info.filnavn)||'vedlegget')}</button>`).join('')}</div>`+(l.length||s?vedlVisBilder(l,s):'');
+  return vedlVisBilder(l,s);
+}
+function vedlVisBilder(l,s){
   if(!l.length && !s) return '';
   setTimeout(vedlFyll,0);
   return `<div class="vedl-vis">${l.map((p,i)=>`<a href="#" onclick="bildeApne('${p}');return false" aria-label="Åpne skjermbilde ${i+1}"><img data-sti="${p}" alt="Skjermbilde ${i+1}"></a>`).join('')}
@@ -5037,21 +5096,22 @@ async function utforGjenoppretting(){
 async function importerKunder(fil){
   if(!fil) return; if(!window.XLSX){ toast('Excel-biblioteket er ikke lastet. Sjekk nettet.'); return; }
   let rader; try{ const wb=XLSX.read(await fil.arrayBuffer()); rader=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,raw:false,defval:''}); }catch(e){ toast('Filen kunne ikke leses'); return; }
-  const hi=rader.findIndex(r=>r.some(c=>/^(kundenummer|kundenr\.?|kunde ?nr\.?)\*?$/i.test(String(c).trim()))); if(hi<0){ toast('Fant ikke kolonnen «Kundenummer» eller «Kundenr» i filen'); return; }
+  const hi=rader.findIndex(r=>r.some(c=>/^(kundenummer|kundenr\.?|kunde ?nr\.?)\*?$/i.test(String(c).trim()))); if(hi<0){ modal(`<h2>Fant ikke kundenummer i filen</h2><p class="small">Filen må ha en kolonne som heter «Kundenummer». Bruk kundeeksporten fra regnskapsprogrammet, eller last ned malen og fyll den ut.</p><div class="row" style="justify-content:flex-end;gap:8px;margin-top:12px"><button class="btn" onclick="closeModal()">Lukk</button><button class="btn primary" onclick="closeModal();lastNedKundemal()">Last ned mal</button></div>`); return; }
   const H=rader[hi].map(c=>String(c).trim().replace(/\*$/,'').toLowerCase());
   const col = (...navn) => { for(const n of navn){ const i=H.indexOf(n.toLowerCase()); if(i>=0) return i; } return -1; };
-  const c={nr:col('Kundenummer','Kundenr','Kundenr.','Kunde nr','Kundenr'), navn:col('Kundenavn','Navn'), a1:col('Adresse 1','Adresse'), a2:col('Adresse 2'), pn:col('Postnummer','Postnr'), ps:col('Poststed','Sted'), t1:col('Telefon 1','Telefon'), mob:col('Mobil','Kontakt mobil'), kontakt:col('Kontaktperson','Kontaktperson navn','Kontakt')};
+  const c={nr:col('Kundenummer','Kundenr','Kundenr.','Kunde nr','Kundenr'), navn:col('Kundenavn','Navn'), a1:col('Adresse 1','Adresse'), a2:col('Adresse 2'), pn:col('Postnummer','Postnr'), ps:col('Poststed','Sted'), t1:col('Telefon 1','Telefon'), mob:col('Mobil','Kontakt mobil'), kontakt:col('Kontaktperson','Kontaktperson navn','Kontakt'), prod:col('Produsentnummer','Produsentnr','Produsentnr.')};
   // Duetts kundeeksport har to kolonner som heter «Poststed»: den første er postnummeret, den andre poststedet
   const ps2=H.indexOf('poststed', c.ps+1); if(c.pn<0 && c.ps>=0 && ps2>c.ps){ c.pn=c.ps; c.ps=ps2; }
   const stor = t => t && t===t.toUpperCase() && /[A-ZÆØÅ]/.test(t) ? t.toLowerCase().replace(/(^|[\s-])(\S)/g,(m,a,b)=>a+b.toUpperCase()) : t;
   const g=(r,i)=> i<0 ? '' : String(r[i]??'').trim();
-  const liste=[];
+  const liste=[]; let hoppet=0;
   for(const r of rader.slice(hi+1)){
-    const nr=parseInt(g(r,c.nr),10), navn=g(r,c.navn); if(!nr || !navn) continue;
+    if(!r.some(x=>String(x).trim())) continue;
+    const nr=parseInt(g(r,c.nr),10), navn=g(r,c.navn); if(!nr || !navn){ hoppet++; continue; }
     let pn=g(r,c.pn); if(/^\d{1,4}$/.test(pn)) pn=pn.padStart(4,'0');
-    liste.push({nr, navn, adresse:[g(r,c.a1),g(r,c.a2)].filter(Boolean).join(', '), postnr:pn, sted:stor(g(r,c.ps)), tlf:g(r,c.t1)||g(r,c.mob), kontakt:g(r,c.kontakt)});
+    liste.push({nr, navn, adresse:[g(r,c.a1),g(r,c.a2)].filter(Boolean).join(', '), postnr:pn, sted:stor(g(r,c.ps)), tlf:g(r,c.t1)||g(r,c.mob), kontakt:g(r,c.kontakt), produsentnr:g(r,c.prod)});
   }
-  if(!liste.length){ toast('Fant ingen kunder i filen'); return; }
+  if(!liste.length){ toast(hoppet?'Ingen rader har både kundenummer og navn':'Fant ingen kunder i filen'); return; }
   const nye=liste.filter(k=>!S.kunder.some(x=>x.nr===k.nr)).length;
   UI._imp=liste;
   // Kunder lagt inn i appen uten kundenummer: finnes de i filen (samme navn eller telefonnummer), kobles de til nummeret fra Duett
@@ -5060,14 +5120,34 @@ async function importerKunder(fil){
   UI._kobl=kobl;
   const koblHtml = kobl.length ? `<div class="card" style="margin-top:10px"><p class="small" style="margin:0 0 6px"><strong>${kobl.length===1?'Denne kunden':'Disse kundene'} er lagt inn i appen uten kundenummer, og ser ut til å finnes i filen.</strong> Oppdragene flyttes til kunden fra Duett.</p>${kobl.map((x,i)=>`<label class="check"><input type="checkbox" id="kobl-${i}" checked> ${esc(x.navn)} → ${x.til} ${esc(x.nyNavn)}</label>`).join('')}</div>` : '';
   modal(`<h2>Importere kunder?</h2><p>Fant <strong>${liste.length}</strong> kunder i filen: ${nye} nye og ${liste.length-nye} som oppdateres.</p>
-    <p class="small muted">Kunder som finnes fra før, får oppdatert navn og adresse. Produsentnummer og oppdrag beholdes.${c.ps<0?' Filen har ikke poststed, så det feltet blir stående tomt.':''}${liste.some(k=>k.tlf)?'':' Filen har ingen telefonnumre, så telefonnumrene som står i appen, beholdes.'}</p>
+    <p class="small muted">Kunder som finnes fra før, får oppdatert navn og adresse. Oppdragene beholdes, og produsentnummeret beholdes hvis filen ikke har det.${hoppet?` ${hoppet} ${hoppet===1?'rad':'rader'} uten kundenummer eller navn blir hoppet over.`:''}${c.ps<0?' Filen har ikke poststed, så det feltet blir stående tomt.':''}${liste.some(k=>k.tlf)?'':' Filen har ingen telefonnumre, så telefonnumrene som står i appen, beholdes.'}</p>
     ${koblHtml}
     <div class="row" style="justify-content:flex-end;gap:8px;margin-top:12px"><button class="btn" onclick="closeModal()">Avbryt</button><button class="btn primary" onclick="bekreftImport()">Importer</button></div>`);
+}
+// Mal for kundelisten. Kolonnene er de samme som importen kjenner igjen. Ingen eksempelrad i arket, så ingenting importeres ved et uhell.
+function lastNedKundemal(){
+  if(!window.XLSX){ toast('Excel-biblioteket er ikke lastet. Sjekk nettet.'); return; }
+  const kol=['Kundenummer*','Kundenavn*','Adresse','Postnummer','Poststed','Telefon','Kontaktperson','Produsentnummer'];
+  const ark=XLSX.utils.aoa_to_sheet([kol]); ark['!cols']=[14,30,30,12,18,14,22,16].map(w=>({wch:w}));
+  // Postnummer som tekst, så 0 foran ikke forsvinner
+  for(let r=1;r<=500;r++){ ark[XLSX.utils.encode_cell({r,c:3})]={t:'s',v:'',z:'@'}; }
+  ark['!ref']=XLSX.utils.encode_range({s:{r:0,c:0},e:{r:500,c:kol.length-1}});
+  const hjelp=XLSX.utils.aoa_to_sheet([['Slik fyller du ut malen'],[],
+    ['1. Skriv én kunde per rad i arket «Kunder». La overskriftene i første rad stå.'],
+    ['2. Kundenummer og kundenavn må fylles ut. Resten er valgfritt.'],
+    ['3. Bruk samme kundenummer som i regnskapsprogrammet. Har du ikke kundenummer, nummerer fra 1 og oppover.'],
+    ['4. Produsentnummer er gårdens nummer hos Mattilsynet, og brukes i rapporten til Dyrehelseportalen.'],
+    ['5. Lagre filen og last den opp i ViaVet under Kunder → «Importer kunder fra fil».'],[],
+    ['Laster du opp en ny liste senere, oppdateres kundene med samme kundenummer. Oppdrag og journaler endres ikke.']]);
+  hjelp['!cols']=[{wch:100}];
+  const wb=XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb,ark,'Kunder'); XLSX.utils.book_append_sheet(wb,hjelp,'Slik fyller du ut');
+  lastNedBlob(new Blob([XLSX.write(wb,{type:'array',bookType:'xlsx'})],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}),'ViaVet-kundeliste-mal.xlsx');
+  toast('Malen er lastet ned');
 }
 function bekreftImport(){
   const kobl=(UI._kobl||[]).filter((x,i)=>{ const c=document.getElementById('kobl-'+i); return c && c.checked; }); UI._kobl=null;
   for(const k of UI._imp){ const x=S.kunder.find(y=>y.nr===k.nr);
-    if(x) Object.assign(x,{navn:k.navn,adresse:k.adresse||x.adresse||'',postnr:k.postnr||x.postnr||'',sted:k.sted||x.sted||'',tlf:k.tlf||x.tlf||'',kontakt:k.kontakt||x.kontakt||''});
+    if(x) Object.assign(x,{navn:k.navn,adresse:k.adresse||x.adresse||'',postnr:k.postnr||x.postnr||'',sted:k.sted||x.sted||'',tlf:k.tlf||x.tlf||'',kontakt:k.kontakt||x.kontakt||'',produsentnr:k.produsentnr||x.produsentnr||''});
     else S.kunder.push(Object.assign({produsentnr:''},k)); }
   kobl.forEach(x=>kobleKunde(x.fra, x.til, false));
   S.kunder.sort((a,b)=>a.nr-b.nr); const n=UI._imp.length; UI._imp=null; save(); closeModal(); render(); toast(n+' kunder importert'+(kobl.length?`, ${kobl.length} koblet til kundenummer`:''));
