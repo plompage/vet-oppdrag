@@ -837,6 +837,11 @@ body.middels .wrap{max-width:960px}
 .nklike .rad:first-of-type{border-top:0}
 .testmiljo{display:inline-block;background:#FFD84D;color:#111;font-size:12px;font-weight:700;border-radius:6px;padding:3px 8px;white-space:nowrap}
 .flytt{position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:16px}.flytt-boks{background:var(--card,#fff);color:inherit;max-width:420px;width:100%;border-radius:14px;padding:22px;box-shadow:0 10px 40px rgba(0,0,0,.3)}.flytt-boks h2{margin:0 0 8px}.flytt-boks ol{padding-left:20px;margin:10px 0}
+.regsp{border:0;padding:0;margin:14px 0 0}.regsp legend{font-weight:600;font-size:15px;margin-bottom:6px;padding:0}
+.regvalg{display:flex;flex-wrap:wrap;gap:6px}.regvalg label{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:6px 12px;border:1px solid var(--line);border-radius:999px;background:var(--card);cursor:pointer;font-size:15px}
+.regvalg label:has(input:checked){border-color:var(--ink);font-weight:600}.regvalg input{margin:0}
+.sikrebar{background:#fff4d6;border-bottom:1px solid #e8c56a;color:#3d2f00}.sikrebar-in{max-width:1100px;margin:0 auto;padding:10px 16px;display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;font-size:14px}
+.sikrebar-in .btn{flex:none}
 </style>
 </head>
 <body>
@@ -845,6 +850,7 @@ body.middels .wrap{max-width:960px}
   <button class="lagre" id="lagre" type="button" onclick="visLagreStatus()" aria-label="Lagrestatus" style="display:none"></button>
 </div></header>
 <div id="syncbar"></div>
+<div id="sikrebar"></div>
 <main class="wrap" id="main"></main>
 <div class="login" id="login" style="display:none"><div class="login-card">
   <div class="login-logo"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M11 2h10a3 3 0 0 1 3 3v4h1.5A3.5 3.5 0 0 1 29 12.5V25a5 5 0 0 1-5 5H8a5 5 0 0 1-5-5V12.5A3.5 3.5 0 0 1 6.5 9H8V5a3 3 0 0 1 3-3z" fill="#E8B93A" stroke="#111111" stroke-width="1.6"/><circle cx="16" cy="6.2" r="2" style="fill:var(--hull,var(--header))" stroke="#111111" stroke-width="1.4"/><path d="M10 14.5l6 10 6-10" fill="none" stroke="#111111" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round"/></svg></div>
@@ -1423,6 +1429,7 @@ function aktivFane(){
 }
 // Rollen vises i Mer. Testbrukere bytter visning der.
 function renderFrame(){
+  sikreBanner();
   const bt=document.getElementById('beta'); if(bt) bt.style.display = ME.medlem && !ME.medlem.live ? '' : 'none';
   const a=aktivFane();
   document.getElementById('tabs').innerHTML = faner().map(([k,t])=> k==='ny'
@@ -3514,7 +3521,7 @@ const MI = {
 };
 ICON.dhp = ICON.dhp || MI.dhp;
 
-const APP_VERSJON = '17.12.2026 10.30';
+const APP_VERSJON = '17.12.2026 11.00';
 // Supportadressen står ikke i koden, som er offentlig på GitHub. Den hentes fra avtalen (Del 1, punkt 7),
 // som bare innloggede brukere kan lese. Endres adressen i en ny avtaleversjon, følger appen med.
 function supportEpost(){
@@ -3574,7 +3581,7 @@ function tipsLukk(id){
 function tipsVisAlle(){ settBruker(b=>{ b.tipsLukket=[]; b.komIGangLukket=false; }); render(); toast('Tipsene vises igjen'); }
 // «Kom i gang» på Arbeidsdagen for nye praksiser. Stegene hakes av når de faktisk er gjort.
 function komIGangSteg(){
-  const l=[['Legg inn kundene', S.kunder.length>0, "go('kunder')"], ['Legg inn medisinlisten', S.medisiner.length>0, "go('medisiner','meny')"], ['Legg inn den første bestillingen', S.oppdrag.length>0, 'nyBestilling()']];
+  const l=[...(ME.utenToTrinn?[['Sikre kontoen med to-trinns innlogging', false, 'sikreKontoen()']]:[]), ['Legg inn kundene', S.kunder.length>0, "go('kunder')"], ['Legg inn medisinlisten', S.medisiner.length>0, "go('medisiner','meny')"], ['Legg inn den første bestillingen', S.oppdrag.length>0, 'nyBestilling()']];
   if(vaktlagPa() && DB.v6===true) l.push(['Legg inn kollegaene i vaktlaget (valgfritt)', aktiveKolleger().length>0, "go('vaktlag','meny')", true]);
   return l;
 }
@@ -3609,6 +3616,7 @@ function hjelpSkjul(id){ UI.hjelpApen[id]=false; const l=skjulteHjelp(); if(!l.i
   ['ht-','hk-'].forEach(p=>{ const el=document.getElementById(p+id); if(el) el.remove(); }); toast('Skjult. Du kan vise den igjen under Innstillinger.'); }
 function hjelpVisAlle(){ try{ localStorage.removeItem(HJELP_NOKKEL); }catch(e){} render(); toast('Hjelpetekstene vises igjen'); }
 const HVA_NYTT = [
+  ['17.12.2026', 'Nye kunder kan lage konto selv og svare på noen korte spørsmål, så er praksisen klar. Til to-trinns innlogging er slått på, viser appen «Sikre kontoen» øverst.'],
   ['17.12.2026', 'Appen heter nå ViaVet og får ny adresse: app.viavet.no. Når den nye adressen er klar, får du beskjed i appen. Da åpner du app.viavet.no, logger inn og legger appen på hjemskjermen på nytt.'],
   ['17.12.2026', 'Med veiledning på Mye står det korte tips øverst på de viktigste sidene. Lukk dem med «Skjønner». Nye praksiser får et «Kom i gang»-kort på Arbeidsdagen.'],
   ['17.12.2026', 'Velg hvor mye veiledning du vil ha under Mer → Innstillinger: Mye, Noe eller Lite. På Lite ligger forklaringene bak «Forklaring», og advarsler vises alltid.'],
@@ -4979,6 +4987,7 @@ VIEWS.kopi = () => {
   <div style="height:40px"></div>`;
 };
 async function lastNedKopi(){
+  if(ME.utenToTrinn) return krevToTrinn('laste ned alle data');
   const b=document.getElementById('kopi-b'); b.disabled=true; b.textContent='Henter data …';
   try{
     const tabeller={};
@@ -4993,6 +5002,7 @@ async function lastNedKopi(){
   }catch(e){ console.error(e); toast('Kunne ikke lage kopi: '+oversett(e.message||e)); b.disabled=false; b.textContent='Last ned sikkerhetskopi'; }
 }
 async function gjenopprettFil(fil){
+  if(ME.utenToTrinn) return krevToTrinn('gjenopprette fra en sikkerhetskopi');
   if(!fil) return;
   let data; try{ data=JSON.parse(await fil.text()); }catch(e){ toast('Filen kunne ikke leses'); return; }
   if(data.app!=='vet-oppdrag' || !data.tabeller){ toast('Dette er ikke en sikkerhetskopi fra ViaVet'); return; }
@@ -5100,6 +5110,11 @@ const oversett = m => { m=String(m||'');
   if(/Email not confirmed/i.test(m)) return 'E-posten er ikke bekreftet ennå. Sjekk innboksen.';
   if(/Invalid TOTP|invalid.*code|expired/i.test(m)) return 'Koden stemmer ikke. Prøv den nye koden i appen.';
   if(/Password should be at least/i.test(m)) return 'Passordet er for kort.';
+  if(/already registered|already been registered|user_already_exists/i.test(m)) return 'Det finnes allerede en konto med denne e-postadressen. Logg inn, eller bruk «Glemt passord?».';
+  if(/signups? not allowed|signup.*disabled/i.test(m)) return 'Registreringen er ikke åpnet ennå. Kontakt oss på viavet.no.';
+  if(/captcha/i.test(m)) return 'Robotsjekken ble ikke godkjent. Last siden på nytt og prøv igjen.';
+  if(/weak|pwned|leaked|known to be/i.test(m)) return 'Passordet er for lett å gjette eller finnes i lister over lekkede passord. Velg et annet.';
+  if(/invalid.*email|email.*invalid|unable to validate email/i.test(m)) return 'E-postadressen ser ikke riktig ut.';
   if(/rate limit|too many/i.test(m)) return 'For mange forsøk. Vent litt og prøv igjen.';
   if(/fetch|network/i.test(m)) return 'Ingen kontakt med serveren. Sjekk nettet.';
   if(/column .* does not exist|relation .* does not exist|schema cache/i.test(m)) return 'Databasen er ikke oppdatert. Kjør schema_v2.sql i Supabase.';
@@ -5110,6 +5125,7 @@ function visLogin(){
     <label class="f">Passord</label><input type="password" id="li-p" autocomplete="current-password">
     <button class="btn primary" style="width:100%;margin-top:16px" id="li-b">Logg inn</button></form>
     <div style="text-align:center;margin-top:12px"><button class="linkbtn" onclick="visGlemt()">Glemt passord?</button></div>
+    <div style="text-align:center;margin-top:16px;padding-top:14px;border-top:1px solid var(--line)"><span class="small">Ny kunde?</span> <button class="linkbtn" onclick="visOpprett()">Prøv ViaVet gratis</button></div>
     <p class="small muted" id="li-hjelp" style="text-align:center;margin:12px 0 0"></p>`);
   // Supportadressen hentes fra avtalen i databasen (schema_v6.sql), fordi koden er offentlig
   sb.rpc('support_adresse').then(r=>{ const el=document.getElementById('li-hjelp'); if(el && !r.error && r.data) el.textContent='Får du ikke logget inn? Skriv til '+r.data+'.'; }).catch(()=>{});
@@ -5142,6 +5158,126 @@ async function lagrePassord(){
   const {error}=await sb.auth.updateUser({password:a}); if(error) return loginErr(oversett(error.message));
   ME.trengerPassord=false; history.replaceState(null,'',location.pathname); toast('Passordet er lagret'); fortsett();
 }
+
+// ================= Registrering: ny kunde lager konto selv (registrering_v1.sql) =================
+// 1. Opprett konto med e-post og passord. Kunden er da innlogget.
+// 2. Et kort spørreskjema i to steg. Svarene lagres underveis, så kunden kan fortsette senere.
+// 3. registrering_fullfor oppretter praksisen (ekte drift, uten eksempeldata) og gjør kunden til eier og veterinær.
+//    Deretter går kunden videre som alle andre: avtalen, journalpassordet og appen.
+// To-trinns innlogging kreves ikke for selvregistrerte praksiser, men kunden blir bedt om å slå det på (se sikreKontoen).
+const REGISTRER = /[?&]registrer(=|&|$)/.test(location.search);
+// Cloudflare Turnstile (usynlig robotsjekk). Nøkkelen for nettsiden er offentlig. Tom: ingen robotsjekk (før den er satt opp i Supabase).
+const TURNSTILE_NOKKEL = '';
+let TS_TOKEN = null;
+function lastTurnstile(){
+  if(!TURNSTILE_NOKKEL) return;
+  const vis=()=>{ const el=document.getElementById('ts'); if(el && window.turnstile) window.turnstile.render(el,{sitekey:TURNSTILE_NOKKEL, language:'nb', callback:t=>{ TS_TOKEN=t; }, 'expired-callback':()=>{ TS_TOKEN=null; }}); };
+  if(window.turnstile) return vis();
+  if(document.getElementById('ts-skript')) return;
+  const sc=document.createElement('script'); sc.id='ts-skript'; sc.async=true; sc.src='https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit'; sc.onload=vis; document.head.appendChild(sc);
+}
+function visOpprett(){
+  TS_TOKEN=null;
+  loginBody(`<p style="margin-top:0"><strong>Prøv ViaVet gratis i 30 dager</strong></p>
+    <p class="small">Lag en konto med e-post og passord. Du betaler ingenting nå og trenger ikke betalingskort.</p>
+    <form onsubmit="event.preventDefault();opprettKonto()" novalidate>
+    <label class="f" for="op-e">E-post</label><input type="email" id="op-e" autocomplete="email" inputmode="email" autocapitalize="none" spellcheck="false">
+    <label class="f" for="op-p">Passord</label><input type="password" id="op-p" autocomplete="new-password" minlength="10" aria-describedby="op-ph">
+    <div class="small muted" id="op-ph" style="margin-top:4px">Minst 10 tegn. La gjerne nettleseren foreslå et sterkt passord.</div>
+    <label class="check" style="margin-top:8px"><input type="checkbox" onchange="document.getElementById('op-p').type=this.checked?'text':'password'"> Vis passordet</label>
+    <div id="ts" style="margin-top:12px"></div>
+    <button class="btn primary" style="width:100%;margin-top:14px" id="op-b">Opprett konto</button></form>
+    <div style="text-align:center;margin-top:12px"><span class="small">Har du allerede konto?</span> <button class="linkbtn" onclick="visLogin()">Logg inn</button></div>`);
+  lastTurnstile();
+}
+async function opprettKonto(){
+  const e=document.getElementById('op-e').value.trim(), pw=document.getElementById('op-p').value;
+  if(!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(e)) return loginErr('Skriv e-postadressen din, for eksempel navn@eksempel.no.');
+  if(pw.length<10) return loginErr('Passordet må være på minst 10 tegn.');
+  if(TURNSTILE_NOKKEL && !TS_TOKEN) return loginErr('Vent til robotsjekken er ferdig, og prøv igjen.');
+  const b=document.getElementById('op-b'); b.disabled=true; b.textContent='Oppretter konto …';
+  const {data,error}=await sb.auth.signUp({email:e, password:pw, options:{captchaToken:TS_TOKEN||undefined, emailRedirectTo:location.origin+location.pathname}});
+  b.disabled=false; b.textContent='Opprett konto';
+  if(error){ TS_TOKEN=null; if(TURNSTILE_NOKKEL && window.turnstile) try{ window.turnstile.reset(); }catch(x){} return loginErr(oversett(error.message)); }
+  if(REGISTRER) history.replaceState(null,'',location.pathname);
+  // Krever Supabase at e-posten bekreftes først, kommer det ingen innlogging tilbake
+  if(!data || !data.session) return loginBody(`<p style="margin-top:0"><strong>Sjekk e-posten din</strong></p><p class="small">Vi har sendt en lenke til ${esc(e)}. Trykk på den for å fortsette registreringen.</p><div style="text-align:center;margin-top:12px"><button class="linkbtn" onclick="visLogin()">Til innlogging</button></div>`);
+  fortsett();
+}
+const REG_VALG = {
+  dyr: ['Storfe','Sau','Geit','Gris','Hest','Annet'],
+  vaktlag: ['Nei','Ja, 2–4 veterinærer','Ja, 5 eller flere'],
+  regnskap: ['Duett','Fiken','Tripletex','Annet','Vet ikke'],
+  kundeliste: ['Ja, jeg har en liste','Ja, men trenger hjelp','Nei, jeg starter uten']
+};
+let REG = {data:{}, steg:1};
+function visRegistrering(r){
+  REG = {data:(r && r.data) || {}, steg: r && r.steg>=2 ? 2 : 1};
+  if(REG.steg===2 && !(REG.data.navn && REG.data.praksis)) REG.steg=1;
+  regVis();
+}
+function regVis(){
+  const d=REG.data, a=v=>esc(v||'');
+  const valg=(navn,type)=>`<div class="regvalg" role="group">${REG_VALG[navn].map(v=>{
+    const pa = type==='checkbox' ? (d[navn]||[]).includes(v) : d[navn]===v;
+    return `<label><input type="${type}" name="rg-${navn}" value="${esc(v)}"${pa?' checked':''}> ${esc(v)}</label>`; }).join('')}</div>`;
+  const topp=`<p class="small muted" style="margin:0 0 4px" role="status">Steg ${REG.steg} av 2</p>`;
+  if(REG.steg===1) loginBody(`${topp}<p style="margin-top:0"><strong>Velkommen til ViaVet</strong></p>
+    <p class="small">To korte steg, så er praksisen klar. Du er logget inn som ${esc(ME.user?ME.user.email:'')}.</p>
+    <form onsubmit="event.preventDefault();regNeste()" novalidate>
+    <label class="f" for="rg-navn">Navnet ditt</label><input type="text" id="rg-navn" autocomplete="name" autocapitalize="words" value="${a(d.navn)}">
+    <label class="f" for="rg-praksis">Praksis eller foretak</label><input type="text" id="rg-praksis" autocomplete="organization" value="${a(d.praksis)}">
+    <div class="small muted" style="margin-top:4px">Navnet står på utskrifter og fakturagrunnlag. Du kan endre det senere.</div>
+    <label class="f" for="rg-mobil">Mobil <span class="muted">(valgfritt)</span></label><input type="tel" id="rg-mobil" autocomplete="tel" inputmode="tel" value="${a(d.mobil)}">
+    <button class="btn primary" style="width:100%;margin-top:16px">Neste</button></form>
+    <div style="text-align:center;margin-top:12px"><button class="linkbtn" onclick="loggUtNa()">Logg ut</button></div>`);
+  else loginBody(`${topp}<p style="margin-top:0"><strong>Slik jobber du</strong></p>
+    <p class="small">Svarene gjør at vi kan ha det riktige klart. Hopp over det du ikke vet.</p>
+    <form onsubmit="event.preventDefault();regFullfor()" novalidate>
+    <fieldset class="regsp"><legend>Hvilke dyr jobber du mest med?</legend>${valg('dyr','checkbox')}</fieldset>
+    <fieldset class="regsp"><legend>Er du med i et vaktlag?</legend>${valg('vaktlag','radio')}</fieldset>
+    <fieldset class="regsp"><legend>Hvilket regnskapsprogram bruker du eller regnskapsføreren?</legend>${valg('regnskap','radio')}</fieldset>
+    <fieldset class="regsp"><legend>Vil du ha med kundene dine fra start?</legend>${valg('kundeliste','radio')}</fieldset>
+    <button class="btn primary" style="width:100%;margin-top:16px" id="rg-b">Start ViaVet</button></form>
+    <div style="text-align:center;margin-top:12px"><button class="linkbtn" onclick="regLes();REG.steg=1;regVis()">Tilbake</button></div>`);
+  setTimeout(()=>{ const i=document.getElementById(REG.steg===1?(d.navn?'rg-praksis':'rg-navn'):'rg-b'); if(i && REG.steg===1) i.focus(); },50);
+}
+// Leser det som står på skjermen inn i REG.data
+function regLes(){
+  const d=REG.data, v=id=>{ const el=document.getElementById(id); return el?el.value.trim():undefined; };
+  if(REG.steg===1){ d.navn=v('rg-navn'); d.praksis=v('rg-praksis'); d.mobil=v('rg-mobil'); }
+  else {
+    d.dyr=[...document.querySelectorAll('input[name="rg-dyr"]:checked')].map(i=>i.value);
+    for(const n of ['vaktlag','regnskap','kundeliste']){ const i=document.querySelector(`input[name="rg-${n}"]:checked`); d[n]=i?i.value:''; }
+  }
+}
+async function regLagre(steg){ try{ await sb.rpc('registrering_lagre',{p_data:REG.data, p_steg:steg}); }catch(e){} }
+async function regNeste(){
+  regLes();
+  if(!REG.data.navn){ document.getElementById('rg-navn').focus(); return loginErr('Skriv navnet ditt.'); }
+  if(!REG.data.praksis){ document.getElementById('rg-praksis').focus(); return loginErr('Skriv navnet på praksisen eller foretaket. Har du ikke et eget navn, kan du skrive ditt eget navn.'); }
+  regLagre(2); REG.steg=2; regVis();
+}
+async function regFullfor(){
+  regLes();
+  const b=document.getElementById('rg-b'); b.disabled=true; b.textContent='Gjør klar ViaVet …';
+  const {error}=await sb.rpc('registrering_fullfor',{p_data:REG.data});
+  if(error){ b.disabled=false; b.textContent='Start ViaVet'; regLagre(2); return loginErr(oversett(error.message)); }
+  toast('Praksisen er opprettet'); fortsett();
+}
+// ---------- Sikre kontoen (to-trinns innlogging for selvregistrerte) ----------
+function sikreKontoen(){ closeModal(); if(!ME.utenToTrinn) return toast('To-trinns innlogging er allerede slått på'); visMfaOppsett(); }
+function krevToTrinn(hva){
+  modal(`<h2>Slå på to-trinns innlogging først</h2>
+    <p class="small">For å ${esc(hva)} må kontoen være sikret med to-trinns innlogging. Da trenger den som logger inn både passordet og en kode fra telefonen.</p>
+    <div class="row" style="gap:8px;flex-wrap:wrap;margin-top:12px"><button class="btn primary" onclick="sikreKontoen()">Sikre kontoen</button><button class="btn" onclick="closeModal()">Ikke nå</button></div>`);
+}
+function sikreBanner(){
+  const el=document.getElementById('sikrebar'); if(!el) return;
+  el.innerHTML = ME.medlem && ME.utenToTrinn && loginEl().style.display==='none'
+    ? `<div class="sikrebar" role="region" aria-label="Kontoen er ikke sikret"><div class="sikrebar-in"><span><strong>Sikre kontoen.</strong> Kontoen er bare beskyttet med passordet. Slå på to-trinns innlogging, så er journalene og kundene dine tryggere.</span><button class="btn sm primary" onclick="sikreKontoen()">Sikre kontoen</button></div></div>`
+    : '';
+}
 let MFA_ENROLL=null;
 const mfaNokkel = () => 'vet5-mfa-'+(ME.user?ME.user.id:'');
 async function visMfaOppsett(){
@@ -5165,7 +5301,7 @@ async function visMfaOppsett(){
     <div class="small muted" style="margin-top:8px;word-break:break-all;text-align:center">Kode for å legge inn manuelt:<br><strong style="user-select:all">${esc(MFA_ENROLL.totp.secret)}</strong></div>
     <div style="text-align:center;margin-top:8px"><button type="button" class="btn sm" onclick="kopierTekst(MFA_ENROLL.totp.secret)">Kopier koden</button></div>
     <form onsubmit="event.preventDefault();bekreftMfaOppsett()"><label class="f">Sekssifret kode</label><input type="text" id="mf-c" inputmode="numeric" autocomplete="one-time-code" maxlength="6">
-    <button class="btn primary" style="width:100%;margin-top:14px">Bekreft</button></form>`);
+    <button class="btn primary" style="width:100%;margin-top:14px">Bekreft</button></form>${ME.utenToTrinn&&ME.medlem?`<div style="text-align:center;margin-top:12px"><button class="linkbtn" onclick="loginEl().style.display='none';sikreBanner()">Ikke nå</button></div>`:''}`);
 }
 async function bekreftMfaOppsett(){
   const {error}=await sb.auth.mfa.challengeAndVerify({factorId:MFA_ENROLL.id, code:document.getElementById('mf-c').value.trim()});
@@ -5225,14 +5361,25 @@ async function nettStartInn(lok){
   const {data:{session}, error:oktFeil}=await sb.auth.getSession();
   if(!session){
     if(oktFeil && oktFeil.name==='AuthRetryableFetchError'){ if(LOKAL_START) return renderSync(); if(lok) return startLokalt(lok); visLogin(); return loginErr('Ingen kontakt med serveren. Sjekk nettet, og prøv igjen.'); }
-    ME.user=null; return visLogin(); }
+    ME.user=null; return REGISTRER ? visOpprett() : visLogin(); }
   ME.user=session.user;
   const {data:aal}=await sb.auth.mfa.getAuthenticatorAssuranceLevel();
   if(!aal){ if(LOKAL_START) return renderSync(); if(lok) return startLokalt(lok); }
   const harFaktor = aal && aal.nextLevel==='aal2';
   if(harFaktor && aal.currentLevel!=='aal2') return visMfaKode();
   if(ME.trengerPassord) return visNyttPassord();
-  if(!harFaktor) return visMfaOppsett();
+  ME.utenToTrinn=false;
+  if(!harFaktor){
+    // Ny konto uten praksis får spørreskjemaet. Selvregistrerte praksiser kan bruke appen før to-trinns er slått på.
+    // Før registrering_v1.sql er kjørt, finnes ikke min_tilgang, og to-trinns kreves som før.
+    let t=null;
+    try{ const r=await sb.rpc('min_tilgang'); if(r.error){ if(!(r.error.code==='PGRST202' || /could not find the function/i.test(r.error.message||''))) throw r.error; } else t=r.data; }
+    catch(e){ visLogin(); return loginErr('Ingen kontakt med serveren. Sjekk nettet, og prøv igjen.'); }
+    if(!t) return visMfaOppsett();
+    if(!t.medlem) return visRegistrering(t.registrering);
+    if(!t.to_trinn_valgfritt) return visMfaOppsett();
+    ME.utenToTrinn=true;
+  }
   let m=null, spurt=true;
   try{
     const {data,error}=await sb.from('medlemmer').select('*').eq('user_id',ME.user.id).maybeSingle(); if(error) throw error; m=data;
@@ -5262,6 +5409,8 @@ async function nettStartInn(lok){
   if(LOKAL_START && S_EIER===ME.user.id){ LOKAL_START=false; loginEl().style.display='none'; renderSync(); return sync(); }
   LOKAL_START=false;
   loginEl().style.display='none'; cacheLoad(); innLastLokal(); render(); sync();
+  // Lenken i e-posten om to-trinns innlogging (?sikre=1) åpner oppsettet med en gang
+  if(/[?&]sikre=1/.test(location.search)){ history.replaceState(null,'',location.pathname); setTimeout(sikreKontoen, 300); }
 }
 // ================= Stengt tilgang og avtale =================
 function visStengt(m){
