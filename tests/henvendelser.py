@@ -57,7 +57,7 @@ async def main():
             await p.click("button.chip:has-text('Alle')"); await p.wait_for_timeout(100)
             sjekk(navn+': skadelig tekst vises som tekst', await p.evaluate("window.__xss")!=1 and '<img' in await p.inner_text('#main'))
             await p.click("button.chip:has-text('Nye')"); await p.click("tr.klikk"); await p.wait_for_timeout(300)
-            t=await p.inner_text('#main'); sjekk(navn+': detalj med melding, avsender og svarfelt', 'Hvor lagres dataene?' in t and '900 00 000' in t and 'Send svar' in t and 'post@viavet.no' in t, t[:300])
+            t=await p.inner_text('#main'); sjekk(navn+': detalj med melding, avsender og svarfelt', 'Hvor lagres dataene?' in t and '900 00 000' in t and 'Send svar' in t and 'kontakt@daltek.no' in t, t[:300])
             sjekk(navn+': merket som lest', await p.evaluate("__DB.henv[0].lest!==null"))
             href=__import__('urllib.parse').parse.unquote(await p.get_attribute("a:has-text('åpne et utkast der')",'href'))
             sjekk(navn+': utkast i eget e-postprogram med sitat', href.startswith('mailto:kari@eksempel.no?subject=Re: Personvern og data') and '> Hvor lagres dataene?' in href, href[:120])

@@ -678,7 +678,7 @@ function visHenvendelse(){
       <textarea id="hn-svar" rows="6" placeholder="Skriv svaret ditt her">${esc(A.henv.utkast[h.id]||'')}</textarea>
       <div class="row" style="gap:8px;flex-wrap:wrap;margin-top:10px;align-items:center">
         <button class="btn primary" id="hn-send" onclick="sendHenvendelseSvar(${id})">Send svar</button>
-        <span class="small muted">Sendes fra post@viavet.no til ${esc(h.epost)}. Svarer kunden, kommer svaret hit.</span></div></div>
+        <span class="small muted">Sendes fra kontakt@daltek.no til ${esc(h.epost)}. Svarer kunden, kommer svaret hit.</span></div></div>
     <div class="row" style="gap:8px;flex-wrap:wrap;margin-top:12px">
       ${h.status!=='besvart'?`<button class="btn" onclick="settHenvendelse(${id},{status:'besvart'},'Merket som besvart')">Merk som besvart</button>`:''}
       ${h.status!=='lukket'?`<button class="btn" onclick="settHenvendelse(${id},{status:'lukket'},'Henvendelsen er lukket')">Lukk</button>`:''}
