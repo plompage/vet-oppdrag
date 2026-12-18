@@ -706,9 +706,10 @@ function henvBoble(retning, hvem, tid, tekst, m){
 async function kallFunksjon(navn, body){
   const {data,error}=await sb.functions.invoke(navn,{body});
   if(error){
-    let m=error.message||String(error);
-    try{ if(error.context && typeof error.context.json==='function'){ const j=await error.context.json(); if(j && j.error) m=j.error; } }catch(e){}
-    if(/not found|404|Failed to send a request/i.test(m)) m='Serverfunksjonen «'+navn+'» er ikke lagt inn i Supabase ennå. Se oppskriften for henvendelser.';
+    let m=error.message||String(error), fraFunksjon=false, status=error.context && error.context.status;
+    // Feil som funksjonen selv sender ({error:"…"}), vises som de er. Bare når Supabase ikke finner funksjonen, vises meldingen om oppsett.
+    try{ if(error.context && typeof error.context.json==='function'){ const j=await error.context.clone().json(); if(j && j.error){ m=j.error; fraFunksjon=true; } } }catch(e){}
+    if(!fraFunksjon && (status===404 || /Failed to send a request/i.test(m))) m='Serverfunksjonen «'+navn+'» er ikke lagt inn i Supabase ennå. Se oppskriften for henvendelser.';
     throw new Error(m);
   }
   if(data && data.error) throw new Error(data.error);
