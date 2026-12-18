@@ -39,3 +39,6 @@ jobs:
       - name: Kom i gang, tomme sider og velkomst
         if: always()
         run: python3 tests/komigang.py
+      - name: Tilbakehold, medisinliste og innsending til Dyrehelseportalen
+        if: always()
+        run: python3 tests/dhp.py
