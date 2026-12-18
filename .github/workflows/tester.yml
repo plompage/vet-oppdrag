@@ -30,3 +30,15 @@ jobs:
       - name: Ny adresse app.viavet.no og flyttemelding
         if: always()
         run: python3 tests/ny_adresse.py
+      - name: Registrering i appen og Sikre kontoen
+        if: always()
+        run: python3 tests/registrering.py
+      - name: Kundeliste, mal og hjelp med import
+        if: always()
+        run: python3 tests/kundeliste.py
+      - name: Kom i gang, tomme sider og velkomst
+        if: always()
+        run: python3 tests/komigang.py
+      - name: Tilbakehold, medisinliste og innsending til Dyrehelseportalen
+        if: always()
+        run: python3 tests/dhp.py

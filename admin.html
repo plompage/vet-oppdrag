@@ -678,7 +678,7 @@ function visHenvendelse(){
       <textarea id="hn-svar" rows="6" placeholder="Skriv svaret ditt her">${esc(A.henv.utkast[h.id]||'')}</textarea>
       <div class="row" style="gap:8px;flex-wrap:wrap;margin-top:10px;align-items:center">
         <button class="btn primary" id="hn-send" onclick="sendHenvendelseSvar(${id})">Send svar</button>
-        <span class="small muted">Sendes fra post@viavet.no til ${esc(h.epost)}. Svarer kunden, kommer svaret hit.</span></div></div>
+        <span class="small muted">Sendes fra kontakt@daltek.no til ${esc(h.epost)}. Svarer kunden, kommer svaret hit.</span></div></div>
     <div class="row" style="gap:8px;flex-wrap:wrap;margin-top:12px">
       ${h.status!=='besvart'?`<button class="btn" onclick="settHenvendelse(${id},{status:'besvart'},'Merket som besvart')">Merk som besvart</button>`:''}
       ${h.status!=='lukket'?`<button class="btn" onclick="settHenvendelse(${id},{status:'lukket'},'Henvendelsen er lukket')">Lukk</button>`:''}
@@ -706,9 +706,10 @@ function henvBoble(retning, hvem, tid, tekst, m){
 async function kallFunksjon(navn, body){
   const {data,error}=await sb.functions.invoke(navn,{body});
   if(error){
-    let m=error.message||String(error);
-    try{ if(error.context && typeof error.context.json==='function'){ const j=await error.context.json(); if(j && j.error) m=j.error; } }catch(e){}
-    if(/not found|404|Failed to send a request/i.test(m)) m='Serverfunksjonen «'+navn+'» er ikke lagt inn i Supabase ennå. Se oppskriften for henvendelser.';
+    let m=error.message||String(error), fraFunksjon=false, status=error.context && error.context.status;
+    // Feil som funksjonen selv sender ({error:"…"}), vises som de er. Bare når Supabase ikke finner funksjonen, vises meldingen om oppsett.
+    try{ if(error.context && typeof error.context.json==='function'){ const j=await error.context.clone().json(); if(j && j.error){ m=j.error; fraFunksjon=true; } } }catch(e){}
+    if(!fraFunksjon && (status===404 || /Failed to send a request/i.test(m))) m='Serverfunksjonen «'+navn+'» er ikke lagt inn i Supabase ennå. Se oppskriften for henvendelser.';
     throw new Error(m);
   }
   if(data && data.error) throw new Error(data.error);
@@ -772,8 +773,21 @@ async function apneSak(id){
 }
 // Skjermbilder fra kunden ligger i en privat lagringsplass og hentes bare når saken vises
 const VEDL_BOT='support-vedlegg', BILDER={}, STI_OK=/^[0-9a-z-]{1,40}\/[0-9a-z-]{8,40}\.jpg$/i;
-const sakStier = () => (A.sup.meldinger||[]).flatMap(m=>(m.vedlegg||[]).filter(p=>STI_OK.test(p)));
+// Filer kunden har sendt (kundelisten): Excel, CSV eller PDF. Slettes sammen med bildene når saken lukkes.
+const FIL_OK=/^[0-9a-z-]{1,40}\/[0-9a-z-]{8,40}\.(xlsx|xls|csv|pdf)$/i;
+const sakStier = () => (A.sup.meldinger||[]).flatMap(m=>(m.vedlegg||[]).filter(p=>STI_OK.test(p)||FIL_OK.test(p)));
+const filnavnRens = n => String(n||'').replace(/[^\p{L}\p{N} ._-]/gu,'').slice(0,80);
+async function sakFilLast(p, navn){
+  const r=await sb.storage.from(VEDL_BOT).download(p);
+  if(r.error || !r.data){ alert(/not.?found|404/i.test(String(r.error&&(r.error.message||r.error.statusCode)||''))?'Filen er slettet.':'Kunne ikke hente filen.'); return; }
+  const u=URL.createObjectURL(r.data), el=document.createElement('a'); el.href=u; el.download=navn||p.split('/').pop(); document.body.appendChild(el); el.click(); setTimeout(()=>{ URL.revokeObjectURL(u); el.remove(); },2000);
+}
 function sakBilder(m){
+  const f=(m.vedlegg||[]).filter(p=>FIL_OK.test(p)), fn=filnavnRens(m.info&&m.info.filnavn);
+  const filer = f.length ? `<div class="vedl-vis">${f.map(p=>`<button type="button" class="btn sm" onclick="sakFilLast('${p}','${esc(fn)}')">Last ned ${esc(fn||'filen')}</button>`).join('')}</div>` : '';
+  return filer + sakBilderVis(m);
+}
+function sakBilderVis(m){
   const l=(m.vedlegg||[]).filter(p=>STI_OK.test(p)), n=m.info && +m.info.vedlegg_slettet;
   if(!l.length && !n) return '';
   setTimeout(sakBilderFyll,0);
